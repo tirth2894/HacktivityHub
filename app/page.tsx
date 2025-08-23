@@ -16,8 +16,8 @@ export default function Home() {
     <div className="flex flex-col min-h-screen relative overflow-hidden text-foreground">
 
       {/* 🌌 Background Gradient */}
-      <div className="absolute top-56 left-56 h-44 w-44 bg-primary -rotate-45 blur-3xl" />
-      <div className="absolute top-4/12 right-32 h-44 w-44 bg-primary rotate-45 blur-3xl" />
+      <div className="absolute top-56 left-56 h-44 w-44 bg-primary -rotate-45 blur-3xl animate-pulse" />
+      <div className="absolute top-4/12 right-32 h-44 w-44 bg-primary rotate-45 blur-3xl animate-pulse" />
 
 
       <div className="bg-white/-10 backdrop-blur-3xl rounded-2xl">
@@ -40,7 +40,7 @@ export default function Home() {
             transparency, security, and rewards.
           </p>
           <div className="flex gap-4">
-            <Button onClick={handleGetStarted} size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90">
+            <Button onClick={handleGetStarted} size="lg" className="bg-primary cursor-pointer text-primary-foreground hover:bg-primary/90">
               Get Started
             </Button>
           </div>
@@ -123,7 +123,7 @@ export default function Home() {
           <p className="text-muted-foreground mb-8">
             Whether you are a hacker, a company, or an admin — our platform empowers you to collaborate securely.
           </p>
-          <Button onClick={handleGetStarted} size="lg" className="px-8 py-6 text-lg bg-primary text-primary-foreground hover:bg-primary/90">
+          <Button onClick={handleGetStarted} size="lg" className="bg-primary cursor-pointer text-primary-foreground hover:bg-primary/90">
             Get Started Now
           </Button>
         </section>
