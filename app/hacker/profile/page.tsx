@@ -2,7 +2,7 @@
 
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Mail, ShieldCheck, Trophy, Star } from "lucide-react"
+import { Mail, ShieldCheck, Trophy, Star, DollarSign } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -14,51 +14,63 @@ import {
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog"
+import { Separator } from "@/components/ui/separator"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 export default function HackerProfile() {
+  const stats = [
+    { title: "Global Rank", value: "#5", icon: <Trophy className="w-6 h-6 text-primary" /> },
+    { title: "Reputation", value: "345", icon: <ShieldCheck className="w-6 h-6 text-primary" /> },
+    { title: "Reports", value: "56", icon: <Mail className="w-6 h-6 text-primary" /> },
+    { title: "Rewards", value: "1321", icon: <DollarSign className="w-6 h-6 text-primary" /> },
+  ]
+
+  const specialThanks = [
+    { name: "Google", logo: "/logos/google.png", rewards: 5000, reports: 12 },
+    { name: "Meta", logo: "/logos/meta.png", rewards: 3200, reports: 8 },
+    { name: "Microsoft", logo: "/logos/ms.png", rewards: 2100, reports: 6 },
+    { name: "Apple", logo: "/logos/apple.png", rewards: 1800, reports: 5 },
+    { name: "Tesla", logo: "/logos/tesla.png", rewards: 1500, reports: 3 },
+  ]
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6">
-
-      {/* Left: Profile + Personal Info */}
-      <Card className="col-span-1 border border-border/50 shadow-lg rounded-2xl flex flex-col items-center p-6">
-
+    <div className="grid max-w-7xl grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Left: Profile (Full screen height) */}
+      <Card className="col-span-1 h-full border border-border/50 shadow-lg rounded-2xl flex flex-col items-center p-6">
         <div className="flex flex-col items-center">
+          <Avatar className="w-28 h-28 border-4 border-primary/50">
+            <AvatarImage src="/placeholder-avatar.jpg" alt="Hacker avatar" />
+            <AvatarFallback className="bg-primary/20 text-primary text-4xl font-bold">
+              N
+            </AvatarFallback>
+          </Avatar>
 
-          {/* Avatar */}
-          <div className="w-28 h-28 rounded-full bg-primary/20 flex items-center justify-center text-4xl font-bold text-primary">
-            N
-          </div>
-
-          {/* Name + Email */}
-          <h2 className="mt-4 text-2xl font-bold tracking-tight">Neo</h2>
+          <h2 className="mt-4 text-3xl font-bold tracking-tight">Neo</h2>
           <p className="text-muted-foreground flex items-center gap-2 text-sm">
             <Mail className="w-4 h-4" /> neo@hackmail.com
           </p>
 
+          <Separator className="my-4 w-full" />
+
+          {/* Badges */}
+          <div className="flex flex-wrap justify-center gap-2 mt-2">
+            <Badge className="px-3 py-1 flex items-center gap-1 bg-green-500/10 text-green-500 border-green-500/20">
+              <ShieldCheck className="w-4 h-4" /> Verified
+            </Badge>
+            <Badge className="px-3 py-1 flex items-center gap-1 bg-amber-500/10 text-amber-500 border-amber-500/20">
+              <Trophy className="w-4 h-4" /> Top 10
+            </Badge>
+            <Badge className="px-3 py-1 flex items-center gap-1 bg-sky-500/10 text-sky-500 border-sky-500/20">
+              <Star className="w-4 h-4" /> 100+ Reports
+            </Badge>
+          </div>
         </div>
 
-        {/* Badges */}
-        <div className="flex flex-wrap justify-center gap-2 mt-6">
-          <Badge variant="outline" className="px-3 py-1 flex items-center gap-1">
-            <ShieldCheck className="w-4 h-4" /> Verified
-          </Badge>
-          <Badge variant="outline" className="px-3 py-1 flex items-center gap-1">
-            <Trophy className="w-4 h-4" /> Top 10
-          </Badge>
-          <Badge variant="outline" className="px-3 py-1 flex items-center gap-1">
-            <Star className="w-4 h-4" /> 100+ Reports
-          </Badge>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex flex-col gap-4 mt-6 w-full items-center">
-
-
-          {/* Edit Profile Modal */}
+        {/* Push actions to bottom */}
+        <div className="flex flex-col gap-4 mt-auto w-full">
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="flex items-center py-4 w-full gap-1">
+              <Button variant="outline" size="sm" className="w-full py-4 gap-2">
                 Edit Profile
               </Button>
             </DialogTrigger>
@@ -82,10 +94,9 @@ export default function HackerProfile() {
             </DialogContent>
           </Dialog>
 
-          {/* Change Password Modal */}
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="flex items-center py-4 w-full gap-1">
+              <Button variant="outline" size="sm" className="w-full py-4 gap-2">
                 Change Password
               </Button>
             </DialogTrigger>
@@ -113,37 +124,58 @@ export default function HackerProfile() {
             </DialogContent>
           </Dialog>
 
-
-          <Button variant="outline" size="sm" className="flex w-full items-center py-4 gap-1">
+          <Button variant="destructive" size="sm" className="w-full py-4 gap-2">
             Log out
           </Button>
-
         </div>
       </Card>
 
-      {/* Right: Stats Grid */}
-      <div className="col-span-2 grid grid-cols-2 gap-6">
-        <Card className="flex flex-col items-center justify-center p-6 border border-border/50 shadow-lg rounded-2xl">
-          <p className="text-4xl font-bold text-primary">#5</p>
-          <p className="text-sm text-muted-foreground mt-2">Global Rank</p>
-        </Card>
+      {/* Right Section */}
+      <div className="col-span-2 flex flex-col gap-6 h-full">
+        {/* Stats */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {stats.map((stat, index) => (
+            <Card key={index} className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
+              <div className="p-2 bg-primary/10 rounded-full">{stat.icon}</div>
+              <p className="text-xl font-bold text-primary">{stat.value}</p>
+              <p className="text-xs text-muted-foreground">{stat.title}</p>
+            </Card>
+          ))}
+        </div>
 
-        <Card className="flex flex-col items-center justify-center p-6 border border-border/50 shadow-lg rounded-2xl">
-          <p className="text-4xl font-bold text-primary">345</p>
-          <p className="text-sm text-muted-foreground mt-2">Reputation</p>
-        </Card>
+        {/* Companies */}
+        <Card className="flex-1 p-4 border border-border/50 shadow-md rounded-2xl bg-card flex flex-col">
+          <h3 className="text-base font-semibold mb-3 flex items-center gap-2">
+            🎉 Special Thanks
+          </h3>
 
-        <Card className="flex flex-col items-center justify-center p-6 border border-border/50 shadow-lg rounded-2xl">
-          <p className="text-4xl font-bold text-primary">56</p>
-          <p className="text-sm text-muted-foreground mt-2">Reports</p>
-        </Card>
+          <div className="flex-1 overflow-y-auto max-h-[calc(100vh-14rem)] space-y-3 pr-1">
+            {specialThanks.map((c, i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between p-3 rounded-xl border border-border/40 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
+              >
+                <div className="flex items-center gap-3">
+                  <Avatar className="w-9 h-9">
+                    <AvatarImage src={c.logo} alt={c.name} />
+                    <AvatarFallback className="bg-primary/20 text-primary text-sm font-bold">
+                      {c.name[0]}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="text-sm font-medium">{c.name}</p>
+                    <p className="text-xs text-muted-foreground">Rewarded: ${c.rewards}</p>
+                  </div>
+                </div>
 
-        <Card className="flex flex-col items-center justify-center p-6 border border-border/50 shadow-lg rounded-2xl">
-          <p className="text-4xl font-bold text-primary">1321</p>
-          <p className="text-sm text-muted-foreground mt-2">Total Rewards</p>
+                <Badge variant="outline" className="text-xs px-2 py-0.5">
+                  {c.reports} Reports
+                </Badge>
+              </div>
+            ))}
+          </div>
         </Card>
       </div>
-
     </div>
   )
 }

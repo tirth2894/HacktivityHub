@@ -1,30 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  FileText,
-  User,
-  Calendar,
-  Gift,
-  ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { Award, Star, TrendingUp, User } from "lucide-react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -36,6 +18,8 @@ import {
   PieChart,
   Pie,
   Cell,
+  BarChart,
+  Bar,
 } from "recharts";
 
 type ReportData = {
@@ -43,29 +27,28 @@ type ReportData = {
   reports: number;
 };
 
-type RewardData = {
+type VulnerabilityData = {
   type: string;
-  reward: number;
+  count: number;
 };
 
+type SeverityData = {
+  severity: string;
+  count: number;
+};
 
-type Report = {
-  id: string;
-  title: string;
-  hacker: string;
-  date: Date;
-  type: string;
-  reward: number;
+type StatusData = {
+  [key: string]: number;
+};
+
+type LeaderboardData = {
+  rank: number;
+  name: string;
+  points: number;
+  reputation: number;
 };
 
 export default function HackerDashboard() {
-  const [sortField, setSortField] = useState<"date" | "hacker" | "reward" | null>(null);
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const pageSize = 10;
-
-
   const reportsOverTime: ReportData[] = [
     { month: "Jan", reports: 4 },
     { month: "Feb", reports: 6 },
@@ -81,102 +64,63 @@ export default function HackerDashboard() {
     { month: "Dec", reports: 3 },
   ];
 
-  const rewardDistribution: RewardData[] = [
-    { type: "SQL Injection", reward: 1200 },
-    { type: "Privilege Escalation", reward: 1500 },
-    { type: "CSRF", reward: 600 },
-    { type: "RCE", reward: 2500 },
-    { type: "IDOR", reward: 900 },
+  const topVulnerabilities: VulnerabilityData[] = [
+    { type: "RCE", count: 12 },
+    { type: "SQLi", count: 9 },
+    { type: "IDOR", count: 6 },
+    { type: "CSRF", count: 5 },
   ];
 
-
-  const reports: Report[] = [
-    { id: "1", title: "SQL Injection in Login", hacker: "John Doe", date: new Date("2025-08-15"), type: "SQL Injection", reward: 500 },
-    { id: "2", title: "Privilege Escalation in Dashboard", hacker: "Alice Smith", date: new Date("2025-08-20"), type: "Privilege Escalation", reward: 800 },
-    { id: "3", title: "CSRF on Payment Page", hacker: "David Miller", date: new Date("2025-08-25"), type: "CSRF", reward: 300 },
-    { id: "4", title: "XSS in Profile Section", hacker: "Sophia Taylor", date: new Date("2025-08-26"), type: "Cross-Site Scripting", reward: 450 },
-    { id: "5", title: "Sensitive Data Exposure via API", hacker: "Michael Brown", date: new Date("2025-08-22"), type: "Sensitive Data Exposure", reward: 1200 },
-    { id: "6", title: "IDOR in User Settings", hacker: "Emma Johnson", date: new Date("2025-08-19"), type: "IDOR", reward: 600 },
-    { id: "7", title: "SSRF in File Upload", hacker: "Daniel Wilson", date: new Date("2025-08-21"), type: "SSRF", reward: 950 },
-    { id: "8", title: "Open Redirect on Login", hacker: "Olivia Martinez", date: new Date("2025-08-23"), type: "Open Redirect", reward: 200 },
-    { id: "9", title: "Weak Password Reset Token", hacker: "Liam Anderson", date: new Date("2025-08-18"), type: "Authentication Bypass", reward: 700 },
-    { id: "10", title: "RCE in Report Generator", hacker: "Ava Thompson", date: new Date("2025-08-27"), type: "Remote Code Execution", reward: 2500 },
-    { id: "11", title: "Clickjacking on Settings Page", hacker: "Ethan Garcia", date: new Date("2025-08-16"), type: "Clickjacking", reward: 350 },
-    { id: "12", title: "Directory Traversal in File Viewer", hacker: "Isabella Martinez", date: new Date("2025-08-24"), type: "Directory Traversal", reward: 900 },
+  const vulnerabilitySeverity: SeverityData[] = [
+    { severity: "Critical", count: 7 },
+    { severity: "High", count: 12 },
+    { severity: "Medium", count: 15 },
+    { severity: "Low", count: 6 },
   ];
 
-  // filter + sort
-  const filteredReports = reports
-    .filter(
-      (r) =>
-        r.title.toLowerCase().includes(search.toLowerCase()) ||
-        r.hacker.toLowerCase().includes(search.toLowerCase()) ||
-        r.type.toLowerCase().includes(search.toLowerCase())
-    )
-    .sort((a, b) => {
-      if (!sortField) return 0;
-      let valA: number | string;
-      let valB: number | string;
-
-      if (sortField === "date") {
-        valA = a.date.getTime();
-        valB = b.date.getTime();
-      } else {
-        valA = a[sortField];
-        valB = b[sortField];
-      }
-
-      if (valA < valB) return sortOrder === "asc" ? -1 : 1;
-      if (valA > valB) return sortOrder === "asc" ? 1 : -1;
-      return 0;
-    });
-
-  // pagination
-  const totalPages = Math.ceil(filteredReports.length / pageSize);
-  const paginatedReports = filteredReports.slice(
-    (page - 1) * pageSize,
-    page * pageSize
-  );
-
-  const handleSort = (field: "date" | "hacker" | "reward") => {
-    if (sortField === field) {
-      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
-    } else {
-      setSortField(field);
-      setSortOrder("asc");
-    }
+  const reportStatus: StatusData = {
+    Accepted: 25,
+    Rejected: 10,
   };
 
-  return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="grid gap-3 md:grid-cols-3">
+  const leaderboard: LeaderboardData[] = [
+    { rank: 1, name: "Alice", points: 1450, reputation: 420 },
+    { rank: 2, name: "Bob", points: 1321, reputation: 390 },
+    { rank: 3, name: "Charlie", points: 1205, reputation: 365 },
+    { rank: 4, name: "You", points: 900, reputation: 295 },
+    { rank: 5, name: "Tirth", points: 790, reputation: 245 },
+    { rank: 6, name: "Bharvy", points: 750, reputation: 215 },
+  ];
 
-        {/* Overview */}
-        <Card className="border border-border/50 shadow-xl rounded-2xl h-full p-6 flex flex-col justify-center items-center space-y-6">
+  return (
+    <div className="px-6 max-w-7xl mx-auto space-y-6">
+      {/* Header + Overview */}
+      <div className="grid gap-6 md:grid-cols-3">
+        {/* Overview Card */}
+        <Card className="border border-border/50 shadow-lg hover:shadow-2xl transition-shadow duration-300 rounded-2xl h-full p-6 flex flex-col justify-center items-center space-y-6">
           {/* Rank */}
           <div className="flex flex-col justify-center items-center space-y-2">
-            <p className="text-8xl font-extrabold text-primary tracking-tight drop-shadow-sm">
+            <p className="text-sm uppercase text-muted-foreground font-medium">Global Rank</p>
+            <p className="text-5xl font-extrabold text-primary tracking-tight drop-shadow-sm">
               #5
             </p>
-            <p className="text-lg text-muted-foreground font-medium">Global Rank</p>
           </div>
 
           {/* Reputation */}
           <div className="flex flex-col justify-center items-center space-y-1">
-            <p className="text-sm uppercase tracking-wide text-muted-foreground">Reputation</p>
-            <p className="text-2xl font-bold text-primary">345</p>
+            <p className="text-sm uppercase font-medium tracking-wide text-muted-foreground">Reputation</p>
+            <p className="text-5xl font-bold text-primary">345</p>
           </div>
 
           {/* Rewards */}
           <div className="flex flex-col justify-center items-center space-y-1">
-            <p className="text-sm uppercase tracking-wide text-muted-foreground">Reward Points</p>
-            <p className="text-2xl font-bold text-primary">1321</p>
+            <p className="text-sm uppercase font-medium tracking-wide text-muted-foreground">Reward Points</p>
+            <p className="text-5xl font-bold text-primary">1321</p>
           </div>
         </Card>
 
-        {/* Reports Over Time (Line Chart) */}
-        <Card>
+        {/* Reports Over Time */}
+        <Card className="shadow-lg rounded-2xl">
           <CardHeader>
             <CardTitle>Reports Over Time</CardTitle>
           </CardHeader>
@@ -191,12 +135,13 @@ export default function HackerDashboard() {
                     backgroundColor: "var(--card)",
                     border: "1px solid var(--foreground)",
                     padding: "0px 5px",
-                    fontSize: "13px"
+                    fontSize: "13px",
                   }}
                   itemStyle={{
                     color: "var(--primary)",
                     fontWeight: 500,
-                  }} />
+                  }}
+                />
                 <Line
                   type="monotone"
                   dataKey="reports"
@@ -208,170 +153,219 @@ export default function HackerDashboard() {
           </CardContent>
         </Card>
 
-        {/* Reward Distribution (Bar Chart) */}
-        <Card>
+        {/* Report Status */}
+        <Card className="shadow-lg rounded-2xl relative">
           <CardHeader>
-            <CardTitle>Reward Distribution</CardTitle>
+            <CardTitle>Report Status</CardTitle>
+          </CardHeader>
+          <CardContent className="h-[280px] relative">
+            {(() => {
+              const chartData = Object.entries(reportStatus).map(([status, count]) => ({
+                status,
+                count,
+              }));
+              const total = chartData.reduce((sum, entry) => sum + entry.count, 0);
+              const successRate = Math.round((reportStatus["Accepted"] / total) * 100);
+
+              return (
+                <>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={chartData}
+                        dataKey="count"
+                        nameKey="status"
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={100}
+                        stroke="none"
+                        innerRadius={70}
+                        label
+                      >
+                        {chartData.map((entry, index) => (
+                          <Cell key={index} fill={`var(--chart-${index + 1})`} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--card)",
+                          border: "1px solid var(--foreground)",
+                          padding: "0px 5px",
+                          fontSize: "13px",
+                        }}
+                        itemStyle={{
+                          color: "var(--primary)",
+                          fontWeight: 500,
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+
+                  {/* Center Text */}
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="text-center">
+                      <p className="text-4xl font-bold text-primary">{successRate}%</p>
+                      <p className="text-sm text-muted-foreground">Success Rate</p>
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Analytics Row */}
+      <div className="grid gap-6 md:grid-cols-3">
+        {/* Top Vulnerabilities */}
+        <Card className="shadow-lg rounded-2xl">
+          <CardHeader>
+            <CardTitle>Top Vulnerabilities</CardTitle>
           </CardHeader>
           <CardContent className="h-[280px]">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={rewardDistribution}
-                  dataKey="reward"
-                  nameKey="type"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={100}
-                  fill="#3B2F6"
-                  label
-                  stroke="none"
-                >
-                  {rewardDistribution.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={`var(--chart-${(index % 5) + 1})`} // cycle colors
-                    />
-                  ))}
-                </Pie>
+              <BarChart layout="vertical" data={topVulnerabilities}>
+                <XAxis type="number" stroke="var(--foreground)" />
+                <YAxis dataKey="type" type="category" stroke="var(--foreground)" />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "var(--card)",
                     border: "1px solid var(--foreground)",
                     padding: "0px 5px",
-                    fontSize: "13px"
+                    fontSize: "13px",
                   }}
                   itemStyle={{
                     color: "var(--primary)",
                     fontWeight: 500,
                   }}
                 />
-              </PieChart>
+                <Bar 
+                  dataKey="count" 
+                  fill="var(--primary)" 
+                  radius={[0, 6, 6, 0]}
+                  />
+              </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
+
+        {/* Vulnerability Severity */}
+        <Card className="shadow-lg rounded-2xl">
+          <CardHeader>
+            <CardTitle>Vulnerability Severity</CardTitle>
+          </CardHeader>
+          <CardContent className="h-[280px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={vulnerabilitySeverity}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#303849a1" />
+                <XAxis dataKey="severity" stroke="var(--foreground)" />
+                <YAxis stroke="var(--foreground)" />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "var(--card)",
+                    border: "1px solid var(--foreground)",
+                    padding: "0px 5px",
+                    fontSize: "13px",
+                  }}
+                  itemStyle={{
+                    color: "var(--primary)",
+                    fontWeight: 500,
+                  }}
+                />
+                <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {/* Leaderboard */}
+        <Card className="shadow-lg rounded-2xl">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Award className="w-5 h-5 text-yellow-500" />
+              Leaderboard
+            </CardTitle>
+          </CardHeader>
+
+          <CardContent className="h-[280px] overflow-y-auto">
+            <table className="w-full text-sm border-collapse">
+              {/* Table Head */}
+              <thead className="sticky top-0 z-10 border-b bg-card">
+                <tr className="text-left ">
+                  <th className="py-2 px-2">
+                    <div className="flex items-center gap-1">
+                      <Award className="w-4 h-4" /> Rank
+                    </div>
+                  </th>
+                  <th className="py-2 px-2">
+                    <div className="flex items-center gap-1">
+                      <User className="w-4 h-4" /> Name
+                    </div>
+                  </th>
+                  <th className="py-2 px-2">
+                    <div className="flex items-center gap-1">
+                      <Star className="w-4 h-4 text-yellow-500" /> Points
+                    </div>
+                  </th>
+                  <th className="py-2 px-2">
+                    <div className="flex items-center gap-1">
+                      <TrendingUp className="w-4 h-4 text-green-500" /> Rep
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+
+              {/* Table Body */}
+              <tbody>
+                {leaderboard.map((user) => {
+                  // Rank color styles
+                  const rankColors: Record<number, string> = {
+                    1: "text-yellow-500 font-bold",
+                    2: "text-gray-400 font-semibold",
+                    3: "text-amber-600 font-semibold",
+                  };
+
+                  return (
+                    <tr
+                      key={user.rank}
+                      className={`transition-colors border-b last:border-none ${user.name === "You"
+                        ? "bg-primary/10 font-semibold"
+                        : "hover:bg-muted/50"
+                        }`}
+                    >
+                      {/* Rank */}
+                      <td className={`py-2 px-2 ${rankColors[user.rank] || ""}`}>
+                        #{user.rank}
+                      </td>
+
+                      {/* Name */}
+                      <td className="py-2 px-2 flex items-center gap-2">
+                        <User className="w-4 h-4 text-primary" />
+                        {user.name}
+                        {user.name === "You" && (
+                          <span className="ml-2 text-xs px-2 py-0.5 bg-primary text-primary-foreground rounded-full">
+                            You
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Points */}
+                      <td className="py-2 px-2 font-medium">{user.points}</td>
+
+                      {/* Reputation */}
+                      <td className="py-2 px-2 text-muted-foreground">
+                        {user.reputation}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+
+
       </div>
-
-      {/* Public Reports */}
-      <Card>
-        <CardHeader className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-primary" />
-            Public Reports
-          </CardTitle>
-
-          {/* Search */}
-          <input
-            type="text"
-            placeholder="Search by title, type or hacker... "
-            value={search}
-            onChange={(e) => {
-              setPage(1); // reset on search
-              setSearch(e.target.value);
-            }}
-            className="h-8 w-64 text-sm focus:outline-none border-b border-[var(--primary)]"
-          />
-        </CardHeader>
-
-        <CardContent>
-          <div className="overflow-x-auto">
-            <div className="max-h-[400px] overflow-y-auto">
-              <Table className="border-separate border-spacing-y-3 ">
-                <TableHeader className="bg-transparent sticky top-0 z-20">
-                  <TableRow>
-                    <TableHead>Sr no.</TableHead>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead
-                      className="cursor-pointer select-none"
-                      onClick={() => handleSort("hacker")}
-                    >
-                      <div className="flex items-center gap-1">
-                        Hacker <ArrowUpDown className="h-4 w-4" />
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer select-none"
-                      onClick={() => handleSort("reward")}
-                    >
-                      <div className="flex items-center gap-1">
-                        Reward <ArrowUpDown className="h-4 w-4" />
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer select-none"
-                      onClick={() => handleSort("date")}
-                    >
-                      <div className="flex items-center gap-1">
-                        Date <ArrowUpDown className="h-4 w-4" />
-                      </div>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-
-                <TableBody>
-                  {paginatedReports.map((report, idx) => (
-                    <TableRow key={idx} className="hover:bg-primary/10 transition rounded-lg">
-                      <TableCell>2</TableCell>
-                      <TableCell>{report.title}</TableCell>
-                      <TableCell>{report.type}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <User className="h-4 w-4" />
-                          {report.hacker}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Gift className="h-4 w-4" />
-                          ${report.reward.toLocaleString()}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4" />
-                          {report.date.toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Pagination */}
-            <div className="flex items-center justify-center mt-4 gap-4">
-              <Button
-                variant="ghost"
-                size="icon"
-                disabled={page === 1}
-                onClick={() => setPage((p) => p - 1)}
-                className="h-8 w-8 cursor-pointer hover:bg-primary/20 transition"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-
-              <span className="text-sm">
-                Page {page} of {totalPages}
-              </span>
-
-              <Button
-                variant="ghost"
-                size="icon"
-                disabled={page === totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="h-8 w-8 cursor-pointer hover:bg-primary/20 transition"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

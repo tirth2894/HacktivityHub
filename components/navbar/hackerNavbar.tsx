@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   User,
   X,
+  FileText 
 } from "lucide-react"; // updated icons
 import Link from "next/link";
 import { useState } from "react";
@@ -24,6 +25,7 @@ export default function Navbar() {
     { name: "Dashboard", href: "/hacker/dashboard", icon: LayoutDashboard },
     { name: "Companies", href: "/hacker/companies", icon: Building2 },
     { name: "Activity", href: "/hacker/activity", icon: Activity },
+    { name: "Reports", href: "/hacker/report", icon: FileText  },
     { name: "LeaderBoard", href: "/hacker/leaderboard", icon: Trophy },
   ];
 
