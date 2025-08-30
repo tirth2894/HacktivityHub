@@ -4,8 +4,6 @@ import { useState } from "react"
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card"
 import {
   Table,
@@ -18,9 +16,8 @@ import {
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-import { ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight } from "lucide-react"
+import { ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react"
 
 type Hacker = {
   id: string
@@ -77,37 +74,25 @@ export default function LeaderboardPage() {
     }
   }
 
-  const renderSortIcon = (key: SortKey) => {
-    if (sortKey !== key) return <ArrowUpDown className="w-4 h-4 ml-1 inline-block opacity-60" />
-    return sortOrder === "asc" ? (
-      <ArrowUp className="w-4 h-4 ml-1 inline-block text-primary" />
-    ) : (
-      <ArrowDown className="w-4 h-4 ml-1 inline-block text-primary" />
-    )
-  }
-
   return (
-    <div className="max-w-5xl mx-auto px-6 space-y-6">
-      <Card className="shadow-md border-border/50 rounded-xl">
-        <CardHeader>
-          <CardTitle className="text-xl font-bold flex items-center gap-2">
-            🏆 Leaderboard
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {/* Search Input */}
-          <div className="flex justify-end items-center mb-4">
-            <Input
-              placeholder="Search hacker..."
-              value={search}
-              onChange={(e) => {
-                setPage(1) // reset to first page when searching
-                setSearch(e.target.value)
-              }}
-              className="max-w-xs "
-            />
-          </div>
+    <div className="container p-6 max-w-5xl mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
+        <h1 className="text-3xl text-primary font-bold">LeaderBoard</h1>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4 space-y-4 sm:space-y-0">
+          <Input
+            placeholder="Search hacker..."
+            value={search}
+            onChange={(e) => {
+              setPage(1) // reset to first page when searching
+              setSearch(e.target.value)
+            }}
+            className="h-9 w-64"
+          />
+        </div>
+      </div>
 
+      <Card className="shadow-md border space-y-2 border-border/50">
+        <CardContent>
           {/* Table */}
           <Table>
             <TableHeader>
@@ -119,7 +104,8 @@ export default function LeaderboardPage() {
                     onClick={() => toggleSort("reward")}
                     className="flex items-center hover:text-primary transition"
                   >
-                    Reward {renderSortIcon("reward")}
+                    Reward <ArrowUpDown className="w-4 h-4 ml-1 inline-block opacity-60" />
+
                   </button>
                 </TableHead>
                 <TableHead>
@@ -127,7 +113,8 @@ export default function LeaderboardPage() {
                     onClick={() => toggleSort("reports")}
                     className="flex items-center hover:text-primary transition"
                   >
-                    Reports {renderSortIcon("reports")}
+                    Reports <ArrowUpDown className="w-4 h-4 ml-1 inline-block opacity-60" />
+
                   </button>
                 </TableHead>
               </TableRow>
@@ -137,7 +124,7 @@ export default function LeaderboardPage() {
                 <TableRow
                   key={hacker.id}
                   className={cn(
-                    hacker.isCurrentUser && "bg-primary/10 border-primary"
+                    hacker.isCurrentUser && "bg-primary/10 border-primary "
                   )}
                 >
                   <TableCell className="font-semibold">{(page - 1) * pageSize + index + 1}</TableCell>
@@ -159,10 +146,10 @@ export default function LeaderboardPage() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="secondary">{hacker.reward.toLocaleString()} pts</Badge>
+                    {hacker.reward.toLocaleString()} Points
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline">📄 {hacker.reports}</Badge>
+                    {hacker.reports}
                   </TableCell>
                 </TableRow>
               ))}

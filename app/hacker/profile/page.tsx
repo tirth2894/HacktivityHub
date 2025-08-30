@@ -34,147 +34,141 @@ export default function HackerProfile() {
   ]
 
   return (
-    <div className="grid max-w-7xl grid-cols-1 lg:grid-cols-3 gap-6">
-      {/* Left: Profile (Full screen height) */}
-      <Card className="col-span-1 h-full border border-border/50 shadow-lg rounded-2xl flex flex-col items-center p-6">
-        <div className="flex flex-col items-center">
-          <Avatar className="w-28 h-28 border-4 border-primary/50">
-            <AvatarImage src="/placeholder-avatar.jpg" alt="Hacker avatar" />
-            <AvatarFallback className="bg-primary/20 text-primary text-4xl font-bold">
-              N
-            </AvatarFallback>
-          </Avatar>
-
-          <h2 className="mt-4 text-3xl font-bold tracking-tight">Neo</h2>
-          <p className="text-muted-foreground flex items-center gap-2 text-sm">
-            <Mail className="w-4 h-4" /> neo@hackmail.com
-          </p>
-
-          <Separator className="my-4 w-full" />
-
-          {/* Badges */}
-          <div className="flex flex-wrap justify-center gap-2 mt-2">
-            <Badge className="px-3 py-1 flex items-center gap-1 bg-green-500/10 text-green-500 border-green-500/20">
-              <ShieldCheck className="w-4 h-4" /> Verified
-            </Badge>
-            <Badge className="px-3 py-1 flex items-center gap-1 bg-amber-500/10 text-amber-500 border-amber-500/20">
-              <Trophy className="w-4 h-4" /> Top 10
-            </Badge>
-            <Badge className="px-3 py-1 flex items-center gap-1 bg-sky-500/10 text-sky-500 border-sky-500/20">
-              <Star className="w-4 h-4" /> 100+ Reports
-            </Badge>
+    <div className="container mx-auto p-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
+        <h1 className="text-3xl text-primary font-bold">Profile</h1>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Left Section: Profile Card */}
+        <Card className="col-span-1 border border-border/50 shadow-lg rounded-2xl flex flex-col items-center p-6">
+          <div className="flex flex-col items-center">
+            <Avatar className="w-28 h-28 border-4 border-primary/50">
+              <AvatarImage src="/placeholder-avatar.jpg" alt="Hacker avatar" />
+              <AvatarFallback className="bg-primary/20 text-primary text-4xl font-bold">
+                N
+              </AvatarFallback>
+            </Avatar>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight">Neo</h2>
+            <p className="text-muted-foreground flex items-center gap-2 text-sm">
+              <Mail className="w-4 h-4" /> neo@hackmail.com
+            </p>
+            <Separator className="my-4 w-full" />
+            <div className="flex flex-wrap justify-center gap-2 mt-2">
+              <Badge className="px-3 py-1 flex items-center gap-1 bg-green-500/10 text-green-500 border-green-500/20">
+                <ShieldCheck className="w-4 h-4" /> Verified
+              </Badge>
+              <Badge className="px-3 py-1 flex items-center gap-1 bg-amber-500/10 text-amber-500 border-amber-500/20">
+                <Trophy className="w-4 h-4" /> Top 10
+              </Badge>
+              <Badge className="px-3 py-1 flex items-center gap-1 bg-sky-500/10 text-sky-500 border-sky-500/20">
+                <Star className="w-4 h-4" /> 100+ Reports
+              </Badge>
+            </div>
           </div>
-        </div>
-
-        {/* Push actions to bottom */}
-        <div className="flex flex-col gap-4 mt-auto w-full">
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="w-full py-4 gap-2">
-                Edit Profile
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle>Edit Profile</DialogTitle>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div>
-                  <Label htmlFor="name">Name</Label>
-                  <Input id="name" placeholder="Neo" className="mt-1" />
-                </div>
-                <div>
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" placeholder="neo@hackmail.com" className="mt-1" />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button className="w-full">Save Changes</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="w-full py-4 gap-2">
-                Change Password
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle>Change Password</DialogTitle>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div>
-                  <Label htmlFor="current-password">Current Password</Label>
-                  <Input id="current-password" type="password" placeholder="••••••••" className="mt-1" />
-                </div>
-                <div>
-                  <Label htmlFor="new-password">New Password</Label>
-                  <Input id="new-password" type="password" placeholder="••••••••" className="mt-1" />
-                </div>
-                <div>
-                  <Label htmlFor="confirm-password">Confirm Password</Label>
-                  <Input id="confirm-password" type="password" placeholder="••••••••" className="mt-1" />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button className="w-full">Update Password</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-
-          <Button variant="destructive" size="sm" className="w-full py-4 gap-2">
-            Log out
-          </Button>
-        </div>
-      </Card>
-
-      {/* Right Section */}
-      <div className="col-span-2 flex flex-col gap-6 h-full">
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {stats.map((stat, index) => (
-            <Card key={index} className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
-              <div className="p-2 bg-primary/10 rounded-full">{stat.icon}</div>
-              <p className="text-xl font-bold text-primary">{stat.value}</p>
-              <p className="text-xs text-muted-foreground">{stat.title}</p>
-            </Card>
-          ))}
-        </div>
-
-        {/* Companies */}
-        <Card className="flex-1 p-4 border border-border/50 shadow-md rounded-2xl bg-card flex flex-col">
-          <h3 className="text-base font-semibold mb-3 flex items-center gap-2">
-            🎉 Special Thanks
-          </h3>
-
-          <div className="flex-1 overflow-y-auto max-h-[calc(100vh-14rem)] space-y-3 pr-1">
-            {specialThanks.map((c, i) => (
-              <div
-                key={i}
-                className="flex items-center justify-between p-3 rounded-xl border border-border/40 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
-              >
-                <div className="flex items-center gap-3">
-                  <Avatar className="w-9 h-9">
-                    <AvatarImage src={c.logo} alt={c.name} />
-                    <AvatarFallback className="bg-primary/20 text-primary text-sm font-bold">
-                      {c.name[0]}
-                    </AvatarFallback>
-                  </Avatar>
+          <div className="flex flex-col gap-4 mt-auto w-full">
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className="w-full py-4 gap-2">
+                  Edit Profile
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Edit Profile</DialogTitle>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
                   <div>
-                    <p className="text-sm font-medium">{c.name}</p>
-                    <p className="text-xs text-muted-foreground">Rewarded: ${c.rewards}</p>
+                    <Label htmlFor="name">Name</Label>
+                    <Input id="name" placeholder="Neo" className="mt-1" />
+                  </div>
+                  <div>
+                    <Label htmlFor="email">Email</Label>
+                    <Input id="email" type="email" placeholder="neo@hackmail.com" className="mt-1" />
                   </div>
                 </div>
-
-                <Badge variant="outline" className="text-xs px-2 py-0.5">
-                  {c.reports} Reports
-                </Badge>
-              </div>
-            ))}
+                <DialogFooter>
+                  <Button className="w-full">Save Changes</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className="w-full py-4 gap-2">
+                  Change Password
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Change Password</DialogTitle>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div>
+                    <Label htmlFor="current-password">Current Password</Label>
+                    <Input id="current-password" type="password" placeholder="••••••••" className="mt-1" />
+                  </div>
+                  <div>
+                    <Label htmlFor="new-password">New Password</Label>
+                    <Input id="new-password" type="password" placeholder="••••••••" className="mt-1" />
+                  </div>
+                  <div>
+                    <Label htmlFor="confirm-password">Confirm Password</Label>
+                    <Input id="confirm-password" type="password" placeholder="••••••••" className="mt-1" />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button className="w-full">Update Password</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            <Button variant="destructive" size="sm" className="w-full py-4 gap-2">
+              Log out
+            </Button>
           </div>
         </Card>
+
+        {/* Right Section: Stats and Companies */}
+        <div className="col-span-1 md:col-span-2 flex flex-col gap-6">
+          {/* Stats */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {stats.map((stat, index) => (
+              <Card key={index} className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
+                <div className="p-2 bg-primary/10 rounded-full">{stat.icon}</div>
+                <p className="text-xl font-bold text-primary">{stat.value}</p>
+                <p className="text-xs text-muted-foreground text-center">{stat.title}</p>
+              </Card>
+            ))}
+          </div>
+          {/* Companies */}
+          <Card className="flex-1 p-4 border border-border/50 shadow-md rounded-2xl bg-card flex flex-col">
+            <h3 className="text-base font-semibold mb-3 flex items-center gap-2">
+              🎉 Special Thanks
+            </h3>
+            <div className="flex-1 space-y-3">
+              {specialThanks.map((c, i) => (
+                <div
+                  key={i}
+                  className="flex items-center justify-between p-3 rounded-xl border border-border/40 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
+                >
+                  <div className="flex items-center gap-3">
+                    <Avatar className="w-9 h-9">
+                      <AvatarImage src={c.logo} alt={c.name} />
+                      <AvatarFallback className="bg-primary/20 text-primary text-sm font-bold">
+                        {c.name[0]}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="text-sm font-medium">{c.name}</p>
+                      <p className="text-xs text-muted-foreground">Rewarded: ${c.rewards}</p>
+                    </div>
+                  </div>
+                  <Badge variant="outline" className="text-xs px-2 py-0.5">
+                    {c.reports} Reports
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
       </div>
     </div>
   )

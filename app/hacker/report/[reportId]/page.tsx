@@ -1,6 +1,6 @@
 "use client"
 
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import {
   Card,
   CardContent,
@@ -17,6 +17,7 @@ import {
   FileText,
   Award,
   Share2,
+  ChevronLeft,
 } from "lucide-react"
 import Link from "next/link"
 import { Separator } from "@/components/ui/separator"
@@ -60,23 +61,10 @@ const reports: Report[] = [
   },
 ]
 
-// const getSeverityColor = (severity: Report["severity"]) => {
-//   switch (severity) {
-//     case "Critical":
-//       return "bg-red-600 text-white"
-//     case "High":
-//       return "bg-orange-500 text-white"
-//     case "Medium":
-//       return "bg-yellow-400 text-black"
-//     case "Low":
-//       return "bg-green-500 text-white"
-//     default:
-//       return "bg-gray-500 text-white"
-//   }
-// }
-
 export default function ReportDetailPage() {
   const params = useParams()
+  const router = useRouter();
+
   const reportId = params?.reportId as string
   const report = reports.find((r) => r.id === reportId)
 
@@ -114,12 +102,9 @@ export default function ReportDetailPage() {
       <Card className="shadow-xl rounded-2xl border border-border/40 bg-card/95 backdrop-blur">
         <CardHeader className="pb-4 border-b border-border/40">
           <div className="flex items-center justify-between">
-            <Link href="/hacker/report">
-              <Button variant="ghost" size="sm">
-                <ArrowLeft className="w-4 h-4 mr-1" />
-                Back
-              </Button>
-            </Link>
+            <Button variant="ghost" onClick={() => router.back()} className="h-10 w-10 p-0">
+              <ChevronLeft className="h-6 w-6" />
+            </Button>
             <Button variant="ghost" size="sm" onClick={handleShare}>
               <Share2 className="w-4 h-4 mr-1" /> Share
             </Button>

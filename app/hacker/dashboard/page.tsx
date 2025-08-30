@@ -1,371 +1,331 @@
 "use client";
 
+import { useState } from "react";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Award, Star, TrendingUp, User } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   ResponsiveContainer,
-  LineChart,
-  Line,
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip,
   PieChart,
   Pie,
   Cell,
   BarChart,
   Bar,
+  Label,
+  Area,
+  AreaChart
 } from "recharts";
+import { ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-type ReportData = {
-  month: string;
-  reports: number;
-};
 
-type VulnerabilityData = {
-  type: string;
-  count: number;
-};
-
-type SeverityData = {
-  severity: string;
-  count: number;
-};
-
-type StatusData = {
-  [key: string]: number;
-};
-
-type LeaderboardData = {
-  rank: number;
-  name: string;
-  points: number;
-  reputation: number;
+type Report = {
+  id: number;
+  title: string;
+  company: string;
+  reward: number;
+  reputationChange: number;
+  date: string;
 };
 
 export default function HackerDashboard() {
-  const reportsOverTime: ReportData[] = [
-    { month: "Jan", reports: 4 },
-    { month: "Feb", reports: 6 },
-    { month: "Mar", reports: 3 },
-    { month: "Apr", reports: 7 },
-    { month: "May", reports: 5 },
-    { month: "Jun", reports: 8 },
-    { month: "Jul", reports: 6 },
-    { month: "Aug", reports: 3 },
-    { month: "Sep", reports: 2 },
-    { month: "Oct", reports: 6 },
-    { month: "Nov", reports: 8 },
-    { month: "Dec", reports: 3 },
+  // Sample data
+  const reportsOverTime = [
+    { month: "Jan", reports: 8 },
+    { month: "Feb", reports: 12 },
+    { month: "Mar", reports: 9 },
+    { month: "Apr", reports: 15 },
+    { month: "May", reports: 10 },
+    { month: "Jun", reports: 18 },
+    { month: "Jul", reports: 20 },
+    { month: "Aug", reports: 7 },
   ];
 
-  const topVulnerabilities: VulnerabilityData[] = [
-    { type: "RCE", count: 12 },
-    { type: "SQLi", count: 9 },
-    { type: "IDOR", count: 6 },
-    { type: "CSRF", count: 5 },
+  const topVulnerabilities = [
+    { type: "RCE", count: 18 },
+    { type: "SQLi", count: 14 },
+    { type: "IDOR", count: 10 },
+    { type: "CSRF", count: 8 },
+    { type: "XSS", count: 12 },
+    { type: "Open Redirect", count: 6 },
   ];
 
-  const vulnerabilitySeverity: SeverityData[] = [
+
+  const vulnerabilitySeverity = [
     { severity: "Critical", count: 7 },
     { severity: "High", count: 12 },
     { severity: "Medium", count: 15 },
     { severity: "Low", count: 6 },
   ];
 
-  const reportStatus: StatusData = {
+  const reportStatus = {
     Accepted: 25,
     Rejected: 10,
   };
 
-  const leaderboard: LeaderboardData[] = [
-    { rank: 1, name: "Alice", points: 1450, reputation: 420 },
-    { rank: 2, name: "Bob", points: 1321, reputation: 390 },
-    { rank: 3, name: "Charlie", points: 1205, reputation: 365 },
-    { rank: 4, name: "You", points: 900, reputation: 295 },
-    { rank: 5, name: "Tirth", points: 790, reputation: 245 },
-    { rank: 6, name: "Bharvy", points: 750, reputation: 215 },
+
+
+
+  const recentReports: Report[] = [
+    { id: 1, title: "SQL Injection in Login", company: "Acme Corp", reward: 500, reputationChange: 100, date: "2025-08-25" },
+    { id: 2, title: "XSS in Profile Page", company: "Beta Ltd", reward: 300, reputationChange: 50, date: "2025-08-29" },
+    { id: 3, title: "RCE in API", company: "Gamma Inc", reward: 1000, reputationChange: -100, date: "2025-08-15" },
+    { id: 4, title: "IDOR in Dashboard", company: "Delta Ltd", reward: 250, reputationChange: -50, date: "2025-08-26" },
+    { id: 5, title: "CSRF in Payments", company: "Epsilon Corp", reward: 750, reputationChange: 75, date: "2025-08-05" },
+    { id: 6, title: "SSRF in Upload", company: "Eta Ltd", reward: 900, reputationChange: 120, date: "2025-08-30" },
   ];
 
+
+
+  const [sortConfig, setSortConfig] = useState<{ key: keyof Report; direction: "asc" | "desc" } | null>(null);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+
+  const requestSort = (key: keyof Report) => {
+    let direction: "asc" | "desc" = "asc";
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === "asc") {
+      direction = "desc";
+    }
+    setSortConfig({ key, direction });
+  };
+
+  const renderHeader = (label: string, key: keyof Report, sortable = false) => (
+    <TableHead
+      className={sortable ? "cursor-pointer select-none" : ""}
+      onClick={sortable ? () => requestSort(key) : undefined}
+    >
+      <div className="flex items-center gap-1">
+        {label}
+        {sortable && <ArrowUpDown className="w-4 h-4 ml-1 opacity-60 inline-block" />}
+      </div>
+    </TableHead>
+  );
+
+  // Sort and paginate
+  const sortedReports = [...recentReports].sort((a, b) => {
+    if (!sortConfig) return 0;
+    const { key, direction } = sortConfig;
+    const order = direction === "asc" ? 1 : -1;
+    if (a[key] < b[key]) return -1 * order;
+    if (a[key] > b[key]) return 1 * order;
+    return 0;
+  });
+
+  const totalPages = Math.ceil(recentReports.length / pageSize);
+  const paginatedReports = sortedReports.slice((page - 1) * pageSize, page * pageSize);
+
   return (
-    <div className="px-6 max-w-7xl mx-auto space-y-6">
-      {/* Header + Overview */}
+    <div className="p-6 max-w-7xl mx-auto space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
+        <h1 className="text-3xl text-primary font-bold">Dashboard</h1>
+      </div>
+
+      {/* Row 1 */}
       <div className="grid gap-6 md:grid-cols-3">
-        {/* Overview Card */}
-        <Card className="border border-border/50 shadow-lg hover:shadow-2xl transition-shadow duration-300 rounded-2xl h-full p-6 flex flex-col justify-center items-center space-y-6">
-          {/* Rank */}
-          <div className="flex flex-col justify-center items-center space-y-2">
-            <p className="text-sm uppercase text-muted-foreground font-medium">Global Rank</p>
-            <p className="text-5xl font-extrabold text-primary tracking-tight drop-shadow-sm">
-              #5
-            </p>
+        <Card className="border shadow-lg rounded-2xl p-6 flex flex-col justify-center items-center space-y-6 md:col-span-1">
+          <div className="text-center">
+            <p className="text-sm text-muted-foreground">Global Rank</p>
+            <p className="text-4xl font-extrabold text-primary">#5</p>
           </div>
-
-          {/* Reputation */}
-          <div className="flex flex-col justify-center items-center space-y-1">
-            <p className="text-sm uppercase font-medium tracking-wide text-muted-foreground">Reputation</p>
-            <p className="text-5xl font-bold text-primary">345</p>
+          <div className="text-center">
+            <p className="text-sm text-muted-foreground">Reputation</p>
+            <p className="text-4xl font-bold text-primary">345</p>
           </div>
-
-          {/* Rewards */}
-          <div className="flex flex-col justify-center items-center space-y-1">
-            <p className="text-sm uppercase font-medium tracking-wide text-muted-foreground">Reward Points</p>
-            <p className="text-5xl font-bold text-primary">1321</p>
+          <div className="text-center">
+            <p className="text-sm text-muted-foreground">Reward Points</p>
+            <p className="text-4xl font-bold text-primary">1321</p>
           </div>
         </Card>
 
-        {/* Reports Over Time */}
-        <Card className="shadow-lg rounded-2xl">
+        <Card className="shadow-lg rounded-2xl md:col-span-2">
           <CardHeader>
-            <CardTitle>Reports Over Time</CardTitle>
+            <CardTitle>Analytics</CardTitle>
           </CardHeader>
-          <CardContent className="h-[280px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={reportsOverTime}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#303849a1" />
-                <XAxis dataKey="month" stroke="var(--foreground)" />
-                <YAxis stroke="var(--foreground)" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "var(--card)",
-                    border: "1px solid var(--foreground)",
-                    padding: "0px 5px",
-                    fontSize: "13px",
-                  }}
-                  itemStyle={{
-                    color: "var(--primary)",
-                    fontWeight: 500,
-                  }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="reports"
-                  stroke="#10B981"
-                  strokeWidth={2}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+          <CardContent className="h-[320px]">
+            <Tabs defaultValue="reports" className="h-full flex flex-col">
+              <TabsList className="mb-4 flex justify-center gap-6 w-full">
+                <TabsTrigger value="reports" className="data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary rounded-none pb-2 text-sm font-medium">Reports</TabsTrigger>
+                <TabsTrigger value="status" className="data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary rounded-none pb-2 text-sm font-medium">Status</TabsTrigger>
+                <TabsTrigger value="vulns" className="data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary rounded-none pb-2 text-sm font-medium">Top Vulns</TabsTrigger>
+                <TabsTrigger value="severity" className="data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary rounded-none pb-2 text-sm font-medium">Severity</TabsTrigger>
+              </TabsList>
 
-        {/* Report Status */}
-        <Card className="shadow-lg rounded-2xl relative">
-          <CardHeader>
-            <CardTitle>Report Status</CardTitle>
-          </CardHeader>
-          <CardContent className="h-[280px] relative">
-            {(() => {
-              const chartData = Object.entries(reportStatus).map(([status, count]) => ({
-                status,
-                count,
-              }));
-              const total = chartData.reduce((sum, entry) => sum + entry.count, 0);
-              const successRate = Math.round((reportStatus["Accepted"] / total) * 100);
+              {/* Reports Over Time */}
+              <TabsContent value="reports" className="flex-1">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart
+                    data={reportsOverTime}
+                    margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient id="colorReports" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10B981" stopOpacity={1} />
+                        <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <XAxis dataKey="month" />
+                    <YAxis />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "var(--card)",
+                        border: "1px solid var(--foreground)",
+                        padding: "0px 5px",
+                        fontSize: "13px",
+                      }}
+                      itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="reports"
+                      stroke="#10B981"
+                      fill="url(#colorReports)"
+                      strokeWidth={2}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </TabsContent>
 
-              return (
-                <>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={chartData}
-                        dataKey="count"
-                        nameKey="status"
-                        cx="50%"
-                        cy="50%"
-                        outerRadius={100}
-                        stroke="none"
-                        innerRadius={70}
-                        label
-                      >
-                        {chartData.map((entry, index) => (
-                          <Cell key={index} fill={`var(--chart-${index + 1})`} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: "var(--card)",
-                          border: "1px solid var(--foreground)",
-                          padding: "0px 5px",
-                          fontSize: "13px",
-                        }}
-                        itemStyle={{
-                          color: "var(--primary)",
-                          fontWeight: 500,
-                        }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
 
-                  {/* Center Text */}
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="text-center">
-                      <p className="text-4xl font-bold text-primary">{successRate}%</p>
-                      <p className="text-sm text-muted-foreground">Success Rate</p>
-                    </div>
-                  </div>
-                </>
-              );
-            })()}
+              {/* Report Status */}
+              <TabsContent value="status" className="flex-1">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={Object.entries(reportStatus).map(([status, count]) => ({ status, count }))} dataKey="count" nameKey="status" outerRadius={110} innerRadius={80}>
+                      <Cell fill="var(--chart-1)" />
+                      <Cell fill="var(--chart-2)" />
+                      <Label content={({ viewBox }) => {
+                        if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                          const successRate = Math.round((reportStatus.Accepted / (reportStatus.Accepted + reportStatus.Rejected)) * 100) || 0;
+                          return (
+                            <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="middle" fill="var(--primary)" fontSize="38" fontWeight="600">
+                              {successRate}%
+                              <tspan x={viewBox.cx} dy="1.8em" fontSize="20" fill="var(--foreground)">Success Rate</tspan>
+                            </text>
+                          );
+                        }
+                        return null;
+                      }} />
+                    </Pie>
+                    <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </TabsContent>
+
+              {/* Top Vulns */}
+              <TabsContent value="vulns" className="flex-1">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart layout="horizontal" data={topVulnerabilities}>
+                    <XAxis dataKey="type" />
+                    <YAxis />
+                    <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
+                    <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </TabsContent>
+
+              {/* Severity */}
+              <TabsContent value="severity" className="flex-1">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart layout="vertical" data={vulnerabilitySeverity}>
+                    <XAxis type="number" />
+                    <YAxis dataKey="severity" type="category" />
+                    <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
+                    <Bar dataKey="count" fill="var(--primary)" radius={[0, 6, 6, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </TabsContent>
+            </Tabs>
           </CardContent>
         </Card>
       </div>
 
-      {/* Analytics Row */}
-      <div className="grid gap-6 md:grid-cols-3">
-        {/* Top Vulnerabilities */}
-        <Card className="shadow-lg rounded-2xl">
-          <CardHeader>
-            <CardTitle>Top Vulnerabilities</CardTitle>
-          </CardHeader>
-          <CardContent className="h-[280px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart layout="vertical" data={topVulnerabilities}>
-                <XAxis type="number" stroke="var(--foreground)" />
-                <YAxis dataKey="type" type="category" stroke="var(--foreground)" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "var(--card)",
-                    border: "1px solid var(--foreground)",
-                    padding: "0px 5px",
-                    fontSize: "13px",
-                  }}
-                  itemStyle={{
-                    color: "var(--primary)",
-                    fontWeight: 500,
-                  }}
-                />
-                <Bar 
-                  dataKey="count" 
-                  fill="var(--primary)" 
-                  radius={[0, 6, 6, 0]}
-                  />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        {/* Vulnerability Severity */}
-        <Card className="shadow-lg rounded-2xl">
-          <CardHeader>
-            <CardTitle>Vulnerability Severity</CardTitle>
-          </CardHeader>
-          <CardContent className="h-[280px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={vulnerabilitySeverity}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#303849a1" />
-                <XAxis dataKey="severity" stroke="var(--foreground)" />
-                <YAxis stroke="var(--foreground)" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "var(--card)",
-                    border: "1px solid var(--foreground)",
-                    padding: "0px 5px",
-                    fontSize: "13px",
-                  }}
-                  itemStyle={{
-                    color: "var(--primary)",
-                    fontWeight: 500,
-                  }}
-                />
-                <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        {/* Leaderboard */}
-        <Card className="shadow-lg rounded-2xl">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Award className="w-5 h-5 text-yellow-500" />
-              Leaderboard
-            </CardTitle>
-          </CardHeader>
-
-          <CardContent className="h-[280px] overflow-y-auto">
-            <table className="w-full text-sm border-collapse">
-              {/* Table Head */}
-              <thead className="sticky top-0 z-10 border-b bg-card">
-                <tr className="text-left ">
-                  <th className="py-2 px-2">
-                    <div className="flex items-center gap-1">
-                      <Award className="w-4 h-4" /> Rank
-                    </div>
-                  </th>
-                  <th className="py-2 px-2">
-                    <div className="flex items-center gap-1">
-                      <User className="w-4 h-4" /> Name
-                    </div>
-                  </th>
-                  <th className="py-2 px-2">
-                    <div className="flex items-center gap-1">
-                      <Star className="w-4 h-4 text-yellow-500" /> Points
-                    </div>
-                  </th>
-                  <th className="py-2 px-2">
-                    <div className="flex items-center gap-1">
-                      <TrendingUp className="w-4 h-4 text-green-500" /> Rep
-                    </div>
-                  </th>
-                </tr>
-              </thead>
-
-              {/* Table Body */}
-              <tbody>
-                {leaderboard.map((user) => {
-                  // Rank color styles
-                  const rankColors: Record<number, string> = {
-                    1: "text-yellow-500 font-bold",
-                    2: "text-gray-400 font-semibold",
-                    3: "text-amber-600 font-semibold",
-                  };
-
-                  return (
-                    <tr
-                      key={user.rank}
-                      className={`transition-colors border-b last:border-none ${user.name === "You"
-                        ? "bg-primary/10 font-semibold"
-                        : "hover:bg-muted/50"
-                        }`}
-                    >
-                      {/* Rank */}
-                      <td className={`py-2 px-2 ${rankColors[user.rank] || ""}`}>
-                        #{user.rank}
-                      </td>
-
-                      {/* Name */}
-                      <td className="py-2 px-2 flex items-center gap-2">
-                        <User className="w-4 h-4 text-primary" />
-                        {user.name}
-                        {user.name === "You" && (
-                          <span className="ml-2 text-xs px-2 py-0.5 bg-primary text-primary-foreground rounded-full">
-                            You
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Points */}
-                      <td className="py-2 px-2 font-medium">{user.points}</td>
-
-                      {/* Reputation */}
-                      <td className="py-2 px-2 text-muted-foreground">
-                        {user.reputation}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
+      {/* Row 2 - Recent Reports */}
+      <Card className="w-full">
+        <CardHeader>
+          <CardTitle className="text-xl mb-2">Reputation & Reward History</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            {recentReports.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    {renderHeader("Sr No", "id")}
+                    {renderHeader("Title", "title")}
+                    {renderHeader("Company", "company")}
+                    {renderHeader("Reward", "reward", true)}
+                    {renderHeader("Reputation Change", "reputationChange", true)}
+                    {renderHeader("Date", "date", true)}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedReports.map((report, i) => (
+                    <TableRow key={report.id}>
+                      <TableCell>{(page - 1) * pageSize + i + 1}</TableCell>
+                      <TableCell>{report.title}</TableCell>
+                      <TableCell>{report.company}</TableCell>
+                      <TableCell>
+                        <span
+                          className={`text-sm font-medium flex items-center gap-1 ${report.reward > 0 ? "text-green-600" : report.reward < 0 ? "text-red-600" : "text-muted-foreground"
+                            }`}
+                        >
+                          {report.reward > 0 ? `+${report.reward}` : report.reward < 0 ? `${report.reward}` : "0"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="flex items-center gap-1">
+                        <span
+                          className={`text-sm font-medium flex items-center gap-1 ${report.reputationChange > 0 ? "text-green-600" : report.reputationChange < 0 ? "text-red-600" : "text-muted-foreground"
+                            }`}
+                        >
+                          {report.reputationChange > 0 ? `+${report.reputationChange}` : report.reputationChange < 0 ? `${report.reputationChange}` : "0"}
+                        </span>
+                      </TableCell>
+                      <TableCell>{report.date}</TableCell>
+                    </TableRow>
 
 
-      </div>
+                  ))}
+                </TableBody>
+
+
+
+              </Table>
+            ) : (
+              <div className="text-center py-8 text-muted-foreground">No reports in the last 7 days</div>
+            )}
+          </div>
+
+          {/* Pagination */}
+          {recentReports.length > 0 && (
+            <div className="flex items-center justify-center gap-4 pt-4">
+              <Button variant="ghost" size="icon" disabled={page === 1} onClick={() => setPage((p) => p - 1)} className="h-8 w-8">
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="text-sm">
+                Page {page} of {totalPages}
+              </span>
+              <Button variant="ghost" size="icon" disabled={page === totalPages} onClick={() => setPage((p) => p + 1)} className="h-8 w-8">
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
