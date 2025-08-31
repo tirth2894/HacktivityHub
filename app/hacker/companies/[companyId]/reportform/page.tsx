@@ -94,7 +94,7 @@ export default function ReportBugPage() {
   };
 
   const validate = () => {
-    let newErrors: FormErrors = {
+    const newErrors: FormErrors = {
       title: '',
       severity: '',
       bugType: '',

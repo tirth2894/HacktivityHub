@@ -10,6 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import Image from "next/image";
+import { ArrowDown, Plus, Send } from "lucide-react";
+
 
 // Report type
 type Report = {
@@ -35,6 +38,7 @@ type Report = {
   comments?: {
     sender: string;
     role: string;
+    image?: string;
     message: string;
     timestamp: string;
   }[];
@@ -84,6 +88,7 @@ const reports: Report[] = [
       {
         sender: "BugCorp Security Team",
         role: "Company",
+        image: "/temp.png",
         message: "Thanks for reporting! We are validating this.",
         timestamp: "2025-08-15T12:45:00Z",
       },
@@ -350,13 +355,14 @@ export default function ActivityPage() {
   const [selectedReport, setSelectedReport] = useState<Report | null>(reports[0]);
   const [filter, setFilter] = useState<"All" | "Open" | "Closed" | "In Review" | "Resolved">("All");
   const [chat, setChat] = useState<{
-    [key: string]: { sender: string; message: string; timestamp: string; role: string }[]
+    [key: string]: { sender: string; message: string; image?: string; timestamp: string; role: string }[]
   }>(() =>
     reports.reduce((acc, report) => {
       if (report.comments) {
         acc[report.id] = report.comments.map(c => ({
           sender: c.sender,
           message: c.message,
+          image: c.image,
           timestamp: c.timestamp,
           role: c.role
         }));
@@ -367,11 +373,12 @@ export default function ActivityPage() {
 
   const [newMessage, setNewMessage] = useState("");
 
-  const sendMessage = () => {
-    if (!selectedReport || !newMessage.trim()) return;
+  const sendMessage = (p0: { image?: string; message?: string }) => {
+    if (!selectedReport || !(p0.message || p0.image)) return;
     const newComment = {
       sender: "You",
-      message: newMessage,
+      message: p0.message ?? "",
+      image: p0.image,
       timestamp: new Date().toISOString(),
       role: "User",
     };
@@ -399,41 +406,42 @@ export default function ActivityPage() {
       {/* Sidebar */}
       <div className="w-1/3 border-r border-sidebar-border bg-card flex flex-col">
 
-        {/* 🔍 Search Bar */}
-        <div className="px-3 py-2">
-          <Input
-            placeholder="Search reports..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="bg-input border border-border text-foreground text-sm"
-          />
-        </div>
+        <div className="">
 
-        <Separator />
+          {/* 🔍 Search Bar */}
+          <div className="px-3 py-4.5">
+            <Input
+              placeholder="Search reports..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="bg-input text-foreground text-sm"
+            />
+          </div>
 
-        {/* Filters */}
-        <Tabs defaultValue="All" className="px-3 py-2">
-          <TabsList className="grid grid-cols-5 gap-2 bg-transparent">
-            {["All", "Open", "In Review", "Resolved", "Closed"].map((tab) => (
-              <TabsTrigger
-                key={tab}
-                value={tab}
-                onClick={() =>
-                  setFilter(tab as "All" | "Open" | "Closed" | "In Review" | "Resolved")
-                }
-                className="rounded-md px-2 py-1.5 text-xs font-medium 
+          <Separator />
+
+          {/* Filters */}
+          <Tabs defaultValue="All" className="px-3 py-2">
+            <TabsList className="grid grid-cols-5 gap-2 bg-transparent">
+              {["All", "Open", "In Review", "Resolved", "Closed"].map((tab) => (
+                <TabsTrigger
+                  key={tab}
+                  value={tab}
+                  onClick={() =>
+                    setFilter(tab as "All" | "Open" | "Closed" | "In Review" | "Resolved")
+                  }
+                  className="rounded-md px-2 py-1.5 text-xs font-medium 
                data-[state=active]:bg-primary data-[state=active]:text-primary-foreground 
                bg-muted"
-              >
-                {tab}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+                >
+                  {tab}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
 
-        <Separator />
+        </div>
 
-        {/* Report List */}
         {/* Report List */}
         <div className="flex-1 overflow-y-auto">
           {(() => {
@@ -517,15 +525,14 @@ export default function ActivityPage() {
                   Reported by{" "}
                   <span className="font-semibold text-foreground">
                     {selectedReport.hacker}
-                  </span>
-                  {" "} On {" "}
-                  {selectedReport.date}
+                  </span>{" "}
+                  On {selectedReport.date}
                 </span>
               </div>
             </div>
+
             {/* Scrollable content */}
             <div className="flex-1 p-6 overflow-y-auto space-y-6">
-
               {/* Report Details */}
               <Card className="bg-card border border-border text-card-foreground rounded-lg p-4 space-y-4">
                 <h3 className="text-lg font-semibold mb-2">Report Details</h3>
@@ -533,7 +540,9 @@ export default function ActivityPage() {
                 {/* Summary */}
                 {selectedReport.summary && (
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground">Summary</h4>
+                    <h4 className="font-medium text-sm text-muted-foreground">
+                      Summary
+                    </h4>
                     <p className="text-foreground">{selectedReport.summary}</p>
                   </div>
                 )}
@@ -541,7 +550,9 @@ export default function ActivityPage() {
                 {/* Impact */}
                 {selectedReport.impact && (
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground">Impact</h4>
+                    <h4 className="font-medium text-sm text-muted-foreground">
+                      Impact
+                    </h4>
                     <p className="text-foreground">{selectedReport.impact}</p>
                   </div>
                 )}
@@ -549,7 +560,9 @@ export default function ActivityPage() {
                 {/* Steps to Reproduce */}
                 {selectedReport.steps && (
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground">Steps to Reproduce</h4>
+                    <h4 className="font-medium text-sm text-muted-foreground">
+                      Steps to Reproduce
+                    </h4>
                     <ul className="list-disc list-inside text-foreground space-y-1">
                       {selectedReport.steps.map((step, i) => (
                         <li key={i}>{step}</li>
@@ -561,7 +574,9 @@ export default function ActivityPage() {
                 {/* Remediation */}
                 {selectedReport.remediation && (
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground">Remediation</h4>
+                    <h4 className="font-medium text-sm text-muted-foreground">
+                      Remediation
+                    </h4>
                     <p className="text-foreground">{selectedReport.remediation}</p>
                   </div>
                 )}
@@ -569,7 +584,9 @@ export default function ActivityPage() {
                 {/* Affected Assets */}
                 {selectedReport.affectedAssets && (
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground">Affected Assets</h4>
+                    <h4 className="font-medium text-sm text-muted-foreground">
+                      Affected Assets
+                    </h4>
                     <ul className="list-disc list-inside text-foreground space-y-1">
                       {selectedReport.affectedAssets.map((asset, i) => (
                         <li key={i}>{asset}</li>
@@ -580,14 +597,20 @@ export default function ActivityPage() {
 
                 {/* Disclosure & Resolution Dates */}
                 <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                  <p>Disclosure Date: {selectedReport.disclosureDate || "N/A"}</p>
-                  <p>Resolved Date: {selectedReport.resolvedDate || "Not resolved yet"}</p>
+                  <p>
+                    Disclosure Date: {selectedReport.disclosureDate || "N/A"}
+                  </p>
+                  <p>
+                    Resolved Date: {selectedReport.resolvedDate || "Not resolved yet"}
+                  </p>
                 </div>
 
                 {/* CVSS Score */}
                 {selectedReport.cvssScore && (
                   <p className="text-sm text-foreground">
-                    <span className="font-medium text-muted-foreground">CVSS Score:</span>{" "}
+                    <span className="font-medium text-muted-foreground">
+                      CVSS Score:
+                    </span>{" "}
                     {selectedReport.cvssScore}
                   </p>
                 )}
@@ -595,11 +618,17 @@ export default function ActivityPage() {
                 {/* Attachments */}
                 {selectedReport.attachments && (
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground">Attachments</h4>
+                    <h4 className="font-medium text-sm text-muted-foreground">
+                      Attachments
+                    </h4>
                     <ul className="list-disc list-inside text-primary">
                       {selectedReport.attachments.map((file, i) => (
                         <li key={i}>
-                          <a href={file.url} target="_blank" rel="noopener noreferrer">
+                          <a
+                            href={file.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
                             {file.type}
                           </a>
                         </li>
@@ -611,7 +640,9 @@ export default function ActivityPage() {
                 {/* References */}
                 {selectedReport.references && (
                   <div>
-                    <h4 className="font-medium text-sm text-muted-foreground">References</h4>
+                    <h4 className="font-medium text-sm text-muted-foreground">
+                      References
+                    </h4>
                     <ul className="list-disc list-inside text-primary">
                       {selectedReport.references.map((ref, i) => (
                         <li key={i}>
@@ -636,10 +667,12 @@ export default function ActivityPage() {
                 )}
               </Card>
 
-
               {/* Comments Section */}
               <div className="relative">
-                <div className="space-y-4 overflow-y-auto max-h-[70vh]" ref={chatContainerRef}>
+                <div
+                  className="space-y-4"
+                  ref={chatContainerRef}
+                >
                   {(chat[selectedReport.id] || []).map((c, i, arr) => {
                     const currentDate = new Date(c.timestamp).toDateString();
                     const prevDate =
@@ -650,8 +683,10 @@ export default function ActivityPage() {
                       const yesterday = new Date();
                       yesterday.setDate(today.getDate() - 1);
 
-                      if (date.toDateString() === today.toDateString()) return "Today";
-                      if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+                      if (date.toDateString() === today.toDateString())
+                        return "Today";
+                      if (date.toDateString() === yesterday.toDateString())
+                        return "Yesterday";
                       return date.toLocaleDateString(undefined, {
                         day: "numeric",
                         month: "short",
@@ -677,22 +712,61 @@ export default function ActivityPage() {
                         >
                           <div
                             className={`px-4 py-2 rounded-2xl max-w-md shadow-md text-sm text-pretty ${c.sender === "You"
-                                ? "bg-primary text-primary-foreground rounded-br-none"
-                                : "bg-muted rounded-bl-none"
+                              ? "bg-primary text-primary-foreground rounded-br-none"
+                              : "bg-muted rounded-bl-none"
                               }`}
                           >
                             {c.sender !== "You" && (
-                              <span className="block font-medium mb-1">{c.sender}</span>
+                              <span className="block font-medium mb-1">
+                                {c.sender}
+                              </span>
                             )}
 
-                            <p className="leading-snug break-words whitespace-pre-wrap">
-                              {c.message}
-                            </p>
+                            {/* Text */}
+                            {c.message && (
+                              <p className="leading-snug break-words whitespace-pre-wrap">
+                                {c.message}
+                              </p>
+                            )}
 
+                            {/* Image */}
+                            {c.image && (
+                              <div className="relative inline-block group">
+                                {/* Click image to open in new tab */}
+                                <a href={c.image} target="_blank" rel="noopener noreferrer">
+                                  <Image
+                                    src={c.image || ""}
+                                    alt="chat-img"
+                                    width={320}
+                                    height={240}
+                                    className="rounded-lg mt-2 max-h-60 object-cover cursor-pointer"
+                                    style={{ objectFit: "cover" }}
+                                  />
+                                </a>
+
+                                {/* Download button - only visible on hover */}
+                                <a
+                                  href={c.image}
+                                  download
+                                  className="absolute top-[50%] right-[50%] opacity-0 group-hover:opacity-100 transition-opacity"
+                                >
+                                  <Button
+                                    size="icon"
+                                    className="bg-black/60 hover:bg-black/80 text-white rounded-full p-2 shadow-lg"
+                                  >
+                                    <ArrowDown className="h-4 w-4" />
+                                  </Button>
+                                </a>
+                              </div>
+                            )}
+
+
+
+                            {/* Timestamp */}
                             <span
                               className={`text-[10px] opacity-70 mt-1 block text-right ${c.sender === "You"
-                                  ? "text-primary-foreground/80"
-                                  : "text-muted-foreground/70"
+                                ? "text-primary-foreground/80"
+                                : "text-muted-foreground/70"
                                 }`}
                             >
                               {new Date(c.timestamp).toLocaleTimeString([], {
@@ -709,45 +783,59 @@ export default function ActivityPage() {
                   <div ref={bottomRef}></div>
                 </div>
               </div>
-
             </div>
 
+
             {/* Input fixed at bottom */}
-            <div className="p-4 border-t sticky bottom-0 border-border bg-background/30">
-              <div className="flex items-center gap-2 rounded-full px-3 py-2 shadow-sm border border-border">
-                <Input
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder="Write a comment..."
-                  className="flex-1 bg-transparent border-0 focus-visible:ring-0 focus:outline-none text-sm"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      sendMessage();
-                    }
-                  }}
-                />
+            <div className="p-4 border-t sticky bottom-0 border-border bg-background/80 backdrop-blur">
+              <div className="flex items-center gap-3 w-full">
+                {/* Attach Button */}
+                <label className="cursor-pointer">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const url = URL.createObjectURL(file);
+                      if (file.type.startsWith("image/")) {
+                        sendMessage({ image: url });
+                      }
+                    }}
+                  />
+                  <div className="flex items-center justify-center h-8 w-8 rounded-full bg-muted hover:bg-muted/80 transition-colors text-muted-foreground hover:text-foreground">
+                    <Plus className="h-5 w-5" />
+                  </div>
+                </label>
+                <div className="flex w-full items-center gap-2 rounded-full px-4 shadow-sm border border-border bg-card">
+
+
+                  {/* Text Input */}
+                  <Input
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    placeholder="Write a message..."
+                    className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus:outline-none text-sm"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessage({ message: newMessage });
+                      }
+                    }}
+                  />
+
+                </div>
+                {/* Send Button */}
                 <Button
                   size="icon"
-                  className="rounded-full bg-primary hover:bg-primary/90 text-primary-foreground p-2"
-                  onClick={sendMessage}
+                  className="flex items-center justify-center rounded-full bg-primary hover:bg-primary/90 text-primary-foreground p-2 transition-colors"
+                  onClick={() => sendMessage({ message: newMessage })}
                 >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M5 12h14M12 5l7 7-7 7"
-                    />
-                  </svg>
+                  <Send className="h-5" />
                 </Button>
               </div>
+
             </div>
 
           </div>
@@ -757,6 +845,7 @@ export default function ActivityPage() {
           </div>
         )}
       </div>
+
     </div>
   );
 }
