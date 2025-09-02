@@ -1,5 +1,5 @@
-"use client"
+"use client";
 
-export default function CompanyDashboard() {
-  return <div>Company Dashboard</div>  
+export default function CompanyDashboardPage() {
+  return <div>Company Dashboard</div>;
 }

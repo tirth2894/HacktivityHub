@@ -402,9 +402,14 @@ export default function ActivityPage() {
 
 
   return (
-    <div className="flex h-[82vh] border rounded-lg overflow-hidden bg-background text-foreground">
+    <div className="p-6 max-w-7xl h-[78vh] bg-background text-foreground">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
+        <h1 className="text-3xl text-primary font-bold">Activity</h1>
+      </div>
+      <div className="flex h-full">
+
       {/* Sidebar */}
-      <div className="w-1/3 border-r border-sidebar-border bg-card flex flex-col">
+      <div className="rounded-2xl overflow-hidden w-1/3 mr-6 border bg-card flex flex-col">
 
         <div className="">
 
@@ -430,9 +435,9 @@ export default function ActivityPage() {
                   onClick={() =>
                     setFilter(tab as "All" | "Open" | "Closed" | "In Review" | "Resolved")
                   }
-                  className="rounded-md px-2 py-1.5 text-xs font-medium 
-               data-[state=active]:bg-primary data-[state=active]:text-primary-foreground 
-               bg-muted"
+                  className="px-1.5 py-1.5 text-xs font-medium 
+               data-[state=active]:bg-primary/10 data-[state=active]:text-primary 
+               bg-muted hover:bg-primary/10 hover:text-primary transition-all"
                 >
                   {tab}
                 </TabsTrigger>
@@ -497,9 +502,8 @@ export default function ActivityPage() {
 
       </div>
 
-
       {/* Right Section */}
-      <div className="flex-1 flex flex-col bg-card h-full">
+      <div className="flex-1 flex overflow-hidden rounded-2xl border flex-col bg-card h-full">
         {selectedReport ? (
           <div className="flex flex-col h-full ">
             {/* Title & Meta */}
@@ -844,6 +848,7 @@ export default function ActivityPage() {
             Select a report to view details
           </div>
         )}
+      </div>
       </div>
 
     </div>
