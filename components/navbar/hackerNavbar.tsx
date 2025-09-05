@@ -45,7 +45,7 @@ export default function Navbar() {
                     className={cn(
                       "text-foreground hover:bg-primary/20 hover:text-primary transition-all duration-300 flex items-center gap-2 px-4 py-2",
                       isActive &&
-                        "bg-primary/20 text-primary shadow-md"
+                        "bg-primary/20 text-primary"
                     )}
                   >
                     <item.icon className="h-5 w-5" />

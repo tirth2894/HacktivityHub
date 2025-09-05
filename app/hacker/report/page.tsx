@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   Card,
-  CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -132,17 +131,17 @@ export default function Page() {
         </div>
 
       </div>
-      <Card className="shadow-md border space-y-2 border-border/50">
+      <div className="space-y-2">
         <CardHeader className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2 text-lg font-semibold">
 
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="space-y-4">
+        <div className="space-y-4">
           {paginatedReports.map((report) => (
             <Link key={report.id} href={`report/${report.id}`}>
-              <div
+              <Card
                 className="relative hover:text-primary mb-3 border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary"
               >
                 {/* Severity Badge Top Right */}
@@ -190,10 +189,9 @@ export default function Page() {
                     </span>
                   </div>
                 </div>
-              </div>
+              </Card>
             </Link>
           ))}
-
 
           {/* Empty State */}
           {paginatedReports.length === 0 && (
@@ -228,8 +226,8 @@ export default function Page() {
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }
