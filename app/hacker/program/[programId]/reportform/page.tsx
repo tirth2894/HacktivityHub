@@ -46,15 +46,15 @@ interface FormErrors {
 export default function ReportBugPage() {
   const router = useRouter();
   const params = useParams();
-  const companyId = params?.companyId as string;
-  const company = companies.find((c) => c.id === companyId);
+  const programId = params?.programId as string;
+  const company = companies.find((c) => c.id === programId);
 
   const [formData, setFormData] = useState<FormData>({
     title: '',
     severity: '',
     bugType: '',
     description: '',
-    reproSteps: '',
+    reproSteps: '1. \n2. \n3. ',
     affectedUrls: '',
     evidence: [],
   });
@@ -147,7 +147,7 @@ export default function ReportBugPage() {
     if (validate()) {
       console.log('Submitting bug report:', formData);
       alert('Bug report submitted successfully!');
-      router.push(`/hacker/companies/${companyId}`);
+      router.push(`/hacker/program/${programId}`);
     } else {
       console.log('Form has validation errors.');
     }
@@ -183,7 +183,6 @@ export default function ReportBugPage() {
                     <SelectItem value="high">High</SelectItem>
                     <SelectItem value="medium">Medium</SelectItem>
                     <SelectItem value="low">Low</SelectItem>
-                    <SelectItem value="info">Informational</SelectItem>
                   </SelectContent>
                 </Select>
                 {errors.severity && <p className="text-red-500 text-sm">{errors.severity}</p>}
@@ -208,21 +207,21 @@ export default function ReportBugPage() {
             {/* Description */}
             <div className="space-y-2">
               <Label htmlFor="description">Detailed Description</Label>
-              <Textarea id="description" rows={5} value={formData.description} onChange={handleChange} required />
+              <Textarea id="description" rows={5} placeholder="Description" value={formData.description} onChange={handleChange} required />
               {errors.description && <p className="text-red-500 text-sm">{errors.description}</p>}
             </div>
 
             {/* Steps to Reproduce */}
             <div className="space-y-2">
               <Label htmlFor="reproSteps">Steps to Reproduce</Label>
-              <Textarea id="reproSteps" rows={4} value={formData.reproSteps} onChange={handleChange} required />
+              <Textarea id="reproSteps" rows={4} placeholder='Steps to Reproduce' value={formData.reproSteps} onChange={handleChange} required />
               {errors.reproSteps && <p className="text-red-500 text-sm">{errors.reproSteps}</p>}
             </div>
 
             {/* Affected URLs */}
             <div className="space-y-2">
               <Label htmlFor="affectedUrls">Affected URLs or Endpoints</Label>
-              <Textarea id="affectedUrls" rows={2} value={formData.affectedUrls} onChange={handleChange} required />
+              <Textarea id="affectedUrls" rows={2} placeholder='https://google.com' value={formData.affectedUrls} onChange={handleChange} required />
               {errors.affectedUrls && <p className="text-red-500 text-sm">{errors.affectedUrls}</p>}
             </div>
 

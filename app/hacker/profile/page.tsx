@@ -2,7 +2,7 @@
 
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Mail, ShieldCheck, Trophy, Star, DollarSign } from "lucide-react"
+import { Mail, ShieldCheck, Trophy, Star, Award } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -15,14 +15,14 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 
 export default function HackerProfile() {
   const stats = [
     { title: "Global Rank", value: "#5", icon: <Trophy className="w-6 h-6 text-primary" /> },
     { title: "Reputation", value: "345", icon: <ShieldCheck className="w-6 h-6 text-primary" /> },
     { title: "Reports", value: "56", icon: <Mail className="w-6 h-6 text-primary" /> },
-    { title: "Rewards", value: "1321", icon: <DollarSign className="w-6 h-6 text-primary" /> },
+    { title: "Rewards", value: "1321", icon: <Award className="w-6 h-6 text-primary" /> },
   ]
 
   const specialThanks = [
@@ -31,6 +31,11 @@ export default function HackerProfile() {
     { name: "Microsoft", logo: "/logos/ms.png", rewards: 2100, reports: 6 },
     { name: "Apple", logo: "/logos/apple.png", rewards: 1800, reports: 5 },
     { name: "Tesla", logo: "/logos/tesla.png", rewards: 1500, reports: 3 },
+    { name: "Amazon", logo: "/logos/amazon.png", rewards: 1200, reports: 4 },
+    { name: "Netflix", logo: "/logos/netflix.png", rewards: 900, reports: 2 },
+    { name: "Spotify", logo: "/logos/spotify.png", rewards: 800, reports: 3 },
+    { name: "Uber", logo: "/logos/uber.png", rewards: 700, reports: 2 },
+    { name: "Airbnb", logo: "/logos/airbnb.png", rewards: 600, reports: 1 },
   ]
 
   return (
@@ -43,7 +48,6 @@ export default function HackerProfile() {
         <Card className="col-span-1 border border-border/50 shadow-lg rounded-2xl flex flex-col items-center p-6">
           <div className="flex flex-col items-center">
             <Avatar className="w-28 h-28 border-4 border-primary/50">
-              <AvatarImage src="/placeholder-avatar.jpg" alt="Hacker avatar" />
               <AvatarFallback className="bg-primary/20 text-primary text-4xl font-bold">
                 N
               </AvatarFallback>
@@ -143,7 +147,7 @@ export default function HackerProfile() {
             <h3 className="text-base font-semibold mb-3 flex items-center gap-2">
               🎉 Special Thanks
             </h3>
-            <div className="flex-1 space-y-3">
+            <div className="flex-1 space-y-3 max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent">
               {specialThanks.map((c, i) => (
                 <div
                   key={i}
@@ -151,7 +155,6 @@ export default function HackerProfile() {
                 >
                   <div className="flex items-center gap-3">
                     <Avatar className="w-9 h-9">
-                      <AvatarImage src={c.logo} alt={c.name} />
                       <AvatarFallback className="bg-primary/20 text-primary text-sm font-bold">
                         {c.name[0]}
                       </AvatarFallback>
