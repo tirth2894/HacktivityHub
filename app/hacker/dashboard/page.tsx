@@ -30,9 +30,10 @@ import {
   Area,
   AreaChart
 } from "recharts";
-import { ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
+import { Input } from "@/components/ui/input";
+import { useRouter } from "next/navigation";
 
 type Report = {
   id: number;
@@ -44,6 +45,8 @@ type Report = {
 };
 
 export default function HackerDashboard() {
+  const router = useRouter();
+  const [searchTerm, setSearchTerm] = useState("");
   // Sample data
   const reportsOverTime = [
     { month: "Jan", reports: 8 },
@@ -90,6 +93,12 @@ export default function HackerDashboard() {
     { id: 6, title: "SSRF in Upload", company: "Eta Ltd", reward: 900, reputationChange: 120, date: "2025-08-30" },
   ];
 
+  // Filter reports based on search term
+  const filteredReports = recentReports.filter(report =>
+    report.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    report.company.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
 
 
   const [sortConfig, setSortConfig] = useState<{ key: keyof Report; direction: "asc" | "desc" } | null>(null);
@@ -117,7 +126,7 @@ export default function HackerDashboard() {
   );
 
   // Sort and paginate
-  const sortedReports = [...recentReports].sort((a, b) => {
+  const sortedReports = [...filteredReports].sort((a, b) => {
     if (!sortConfig) return 0;
     const { key, direction } = sortConfig;
     const order = direction === "asc" ? 1 : -1;
@@ -126,7 +135,7 @@ export default function HackerDashboard() {
     return 0;
   });
 
-  const totalPages = Math.ceil(recentReports.length / pageSize);
+  const totalPages = Math.ceil(filteredReports.length / pageSize);
   const paginatedReports = sortedReports.slice((page - 1) * pageSize, page * pageSize);
 
   return (
@@ -257,73 +266,97 @@ export default function HackerDashboard() {
       {/* Row 2 - Recent Reports */}
       <Card className="w-full">
         <CardHeader>
-          <CardTitle className="text-xl mb-2">Reputation & Reward History</CardTitle>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <CardTitle className="text-xl mb-2">Last 7 Days Reports</CardTitle>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+              <Input
+                placeholder="Search reports..."
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(1);
+                }}
+                className="pl-10 w-64"
+              />
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            {recentReports.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    {renderHeader("Sr No", "id")}
-                    {renderHeader("Title", "title")}
-                    {renderHeader("Company", "company")}
-                    {renderHeader("Reward", "reward", true)}
-                    {renderHeader("Reputation Change", "reputationChange", true)}
-                    {renderHeader("Date", "date", true)}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedReports.map((report, i) => (
-                    <TableRow key={report.id}>
-                      <TableCell>{(page - 1) * pageSize + i + 1}</TableCell>
-                      <TableCell>{report.title}</TableCell>
-                      <TableCell>{report.company}</TableCell>
-                      <TableCell>
-                        <span
-                          className={`text-sm font-medium flex items-center gap-1 ${report.reward > 0 ? "text-green-600" : report.reward < 0 ? "text-red-600" : "text-muted-foreground"
-                            }`}
-                        >
-                          {report.reward > 0 ? `+${report.reward}` : report.reward < 0 ? `${report.reward}` : "0"}
-                        </span>
-                      </TableCell>
-                      <TableCell className="flex items-center gap-1">
-                        <span
-                          className={`text-sm font-medium flex items-center gap-1 ${report.reputationChange > 0 ? "text-green-600" : report.reputationChange < 0 ? "text-red-600" : "text-muted-foreground"
-                            }`}
-                        >
-                          {report.reputationChange > 0 ? `+${report.reputationChange}` : report.reputationChange < 0 ? `${report.reputationChange}` : "0"}
-                        </span>
-                      </TableCell>
-                      <TableCell>{report.date}</TableCell>
+          <div className="min-h-72">
+            <div className="overflow-x-auto ">
+              {filteredReports.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      {renderHeader("Sr No", "id")}
+                      {renderHeader("Title", "title")}
+                      {renderHeader("Company", "company")}
+                      {renderHeader("Reward", "reward", true)}
+                      {renderHeader("Reputation Change", "reputationChange", true)}
+                      {renderHeader("Date", "date", true)}
                     </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedReports.map((report, i) => (
+                      <TableRow key={report.id} onClick={() => {
+                        // Navigate to report detail page
+                        router.push(`/hacker/report/${report.id}`)
+                      }} className="hover:bg-accent cursor-pointer">
+
+                        <TableCell>{(page - 1) * pageSize + i + 1}</TableCell>
+                        <TableCell>
+                          {report.title}
+                        </TableCell>
+                        <TableCell>{report.company}</TableCell>
+                        <TableCell>
+                          <span
+                            className={`text-sm font-medium flex items-center gap-1 ${report.reward > 0 ? "text-green-600" : report.reward < 0 ? "text-red-600" : "text-muted-foreground"
+                              }`}
+                          >
+                            {report.reward > 0 ? `+${report.reward}` : report.reward < 0 ? `${report.reward}` : "0"}
+                          </span>
+                        </TableCell>
+                        <TableCell className="flex items-center gap-1">
+                          <span
+                            className={`text-sm font-medium flex items-center gap-1 ${report.reputationChange > 0 ? "text-green-600" : report.reputationChange < 0 ? "text-red-600" : "text-muted-foreground"
+                              }`}
+                          >
+                            {report.reputationChange > 0 ? `+${report.reputationChange}` : report.reputationChange < 0 ? `${report.reputationChange}` : "0"}
+                          </span>
+                        </TableCell>
+                        <TableCell>{report.date}</TableCell>
+                      </TableRow>
 
 
-                  ))}
-                </TableBody>
+                    ))}
+                  </TableBody>
 
 
 
-              </Table>
-            ) : (
-              <div className="text-center py-8 text-muted-foreground">No reports in the last 7 days</div>
+                </Table>
+              ) : (
+                <div className="h-72 flex items-center justify-center border py-8 text-muted-foreground">
+                  {searchTerm ? "No reports found matching your search" : "No reports in the last 7 days"}
+                </div>
+              )}
+            </div>
+
+            {/* Pagination */}
+            {filteredReports.length > 0 && (
+              <div className="flex items-center justify-center gap-4 pt-4">
+                <Button variant="ghost" size="icon" disabled={page === 1} onClick={() => setPage((p) => p - 1)} className="h-8 w-8">
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="text-sm">
+                  Page {page} of {totalPages}
+                </span>
+                <Button variant="ghost" size="icon" disabled={page === totalPages} onClick={() => setPage((p) => p + 1)} className="h-8 w-8">
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
             )}
           </div>
-
-          {/* Pagination */}
-          {recentReports.length > 0 && (
-            <div className="flex items-center justify-center gap-4 pt-4">
-              <Button variant="ghost" size="icon" disabled={page === 1} onClick={() => setPage((p) => p - 1)} className="h-8 w-8">
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <span className="text-sm">
-                Page {page} of {totalPages}
-              </span>
-              <Button variant="ghost" size="icon" disabled={page === totalPages} onClick={() => setPage((p) => p + 1)} className="h-8 w-8">
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
         </CardContent>
       </Card>
     </div>

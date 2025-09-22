@@ -91,7 +91,7 @@
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(24.325% 0.07239 266.504);
   --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
+  --accent: oklch(24.325% 0.07239 266.504);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
@@ -120,3 +120,14 @@
     @apply bg-background text-foreground;
   }
 }
+
+input.no-spinner::-webkit-outer-spin-button,
+  input.no-spinner::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* Firefox */
+  input.no-spinner[type="number"] {
+    -moz-appearance: textfield;
+  }

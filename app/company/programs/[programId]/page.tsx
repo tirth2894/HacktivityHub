@@ -1,0 +1,176 @@
+"use client"
+
+import { useParams, useRouter } from "next/navigation"
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  ArrowLeft,
+  Shield,
+  CalendarDays,
+  FileText,
+  Award,
+  Share2,
+  ChevronLeft,
+  Users,
+} from "lucide-react"
+import Link from "next/link"
+import { Separator } from "@/components/ui/separator"
+
+// Program type
+type Program = {
+  id: string
+  name: string
+  type: "Public" | "Private" | "VDP"
+  status: "Active" | "Paused" | "Closed"
+  reports: number
+  rewards: number
+  startDate: string
+  lastUpdated: string
+  description: string
+  scope: string[]
+}
+
+// Dummy data
+const programs: Program[] = [
+  {
+    id: "1",
+    name: "Payment API Bug Bounty",
+    type: "Public",
+    status: "Active",
+    reports: 120,
+    rewards: 5000,
+    startDate: "2025-01-01",
+    lastUpdated: "2025-08-20",
+    description:
+      "This program focuses on securing our payment APIs. Researchers are encouraged to test authentication, authorization, and data validation vulnerabilities.",
+    scope: [
+      "api.company.com/v1/payments",
+      "api.company.com/v1/users",
+      "app.company.com",
+    ],
+  },
+  {
+    id: "2",
+    name: "Mobile App VDP",
+    type: "Private",
+    status: "Paused",
+    reports: 60,
+    rewards: 2000,
+    startDate: "2025-03-01",
+    lastUpdated: "2025-08-18",
+    description:
+      "VDP program for Android and iOS apps, covering user authentication and transaction flows.",
+    scope: [
+      "iOS App (v2.0+)",
+      "Android App (v2.0+)",
+    ],
+  },
+]
+
+export default function ProgramDetailPage() {
+  const params = useParams()
+  const router = useRouter()
+  const programId = params?.programId as string
+  const program = programs.find((p) => p.id === programId)
+
+  if (!program) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20">
+        <p className="text-lg text-muted-foreground">Program not found</p>
+        <Link href="/company/programs" className="mt-4">
+          <Button variant="outline" size="sm">
+            <ArrowLeft className="w-4 h-4 mr-1" />
+            Back
+          </Button>
+        </Link>
+      </div>
+    )
+  }
+
+  const handleShare = () => {
+    if (navigator.share) {
+      navigator.share({
+        title: program.name,
+        text: `Check out this program: ${program.name} (${program.type})`,
+        url: window.location.href,
+      })
+    } else {
+      alert("Sharing is not supported in this browser.")
+    }
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto p-6 space-y-8">
+      <Card className="shadow-xl rounded-2xl border border-border/40 bg-card/95 backdrop-blur">
+        <CardHeader className="pb-4 border-b border-border/40">
+          <div className="flex items-center justify-between">
+            <Button variant="ghost" onClick={() => router.back()} className="h-10 w-10 p-0">
+              <ChevronLeft className="h-6 w-6" />
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleShare}>
+              <Share2 className="w-4 h-4 mr-1" /> Share
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-4 mt-4">
+            <CardTitle className="text-3xl font-bold">{program.name}</CardTitle>
+            <Badge
+              variant={"outline"}
+              className="px-3 py-1 bg-primary text-white text-sm font-semibold rounded-full"
+            >
+              {program.status}
+            </Badge>
+          </div>
+
+          <div className="flex flex-wrap gap-4 mt-3 text-muted-foreground text-sm">
+            <div className="flex items-center gap-1">
+              <Shield className="w-4 h-4" /> {program.type} Program
+            </div>
+            <div className="flex items-center gap-1">
+              <CalendarDays className="w-4 h-4" />
+              Started: {new Date(program.startDate).toLocaleDateString()}
+            </div>
+            <div className="flex items-center gap-1">
+              <CalendarDays className="w-4 h-4" />
+              Updated: {new Date(program.lastUpdated).toLocaleDateString()}
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardContent className="space-y-8 pt-6">
+          <div className="flex items-center gap-2 text-xl font-bold text-green-600">
+            <Award className="w-6 h-6" /> Rewards Paid: ${program.rewards.toLocaleString()}
+          </div>
+
+          <Separator className="my-6" />
+
+          <section>
+            <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
+              <FileText className="w-5 h-5 text-primary" /> Description
+            </h3>
+            <p className="text-muted-foreground leading-relaxed">
+              {program.description}
+            </p>
+          </section>
+
+          <section>
+            <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
+              <Users className="w-5 h-5 text-blue-500" /> Scope
+            </h3>
+            <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+              {program.scope.map((item, i) => (
+                <li key={i}>{item}</li>
+              ))}
+            </ul>
+          </section>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
