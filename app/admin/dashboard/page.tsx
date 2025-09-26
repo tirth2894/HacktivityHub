@@ -29,8 +29,9 @@ import {
   BarChart,
   PieChart,
 } from "recharts";
-import { ArrowUpDown, ChevronLeft, ChevronRight} from "lucide-react";
+import { ArrowUpDown, ChevronLeft, ChevronRight, Search} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 type UserData = {
   id: number;
@@ -44,10 +45,10 @@ type UserData = {
 export default function AdminDashboard() {
   // Reports per User (Bar)
   const reportsData = [
-    { user: "Hacker A", reports: 40 },
-    { user: "Hacker B", reports: 25 },
-    { user: "Hacker C", reports: 60 },
-    { user: "Hacker D", reports: 35 },
+    { month: "June 2025", reports: 40 },
+    { month: "July 2025", reports: 25 },
+    { month: "August 2025", reports: 60 },
+    { month: "September 2025", reports: 35 },
   ];
 
   // New Users Over Time (Area)
@@ -78,6 +79,7 @@ export default function AdminDashboard() {
 
   const [sortConfig, setSortConfig] = useState<{ key: keyof UserData; direction: "asc" | "desc" } | null>(null);
   const [page, setPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState("");
   const pageSize = 10;
 
   const requestSort = (key: keyof UserData) => {
@@ -109,8 +111,14 @@ export default function AdminDashboard() {
     return 0;
   });
 
-  const totalPages = Math.ceil(recentUsers.length / pageSize);
-  const paginatedUsers = sortedUsers.slice((page - 1) * pageSize, page * pageSize);
+  // Filter users based on search term
+  const filteredUsers = sortedUsers.filter(user =>
+    user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.role.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const totalPages = Math.ceil(filteredUsers.length / pageSize);
+  const paginatedUsers = filteredUsers.slice((page - 1) * pageSize, page * pageSize);
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-8">
@@ -154,7 +162,7 @@ export default function AdminDashboard() {
               <TabsContent value="reports" className="flex-1">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={reportsData}>
-                    <XAxis dataKey="user" />
+                    <XAxis dataKey="month" />
                     <YAxis />
                     <Tooltip
                       contentStyle={{
@@ -239,11 +247,25 @@ export default function AdminDashboard() {
       {/* Row 2 - Recent Users */}
       <Card className="w-full">
         <CardHeader>
-          <CardTitle className="text-xl mb-2">Recent Users</CardTitle>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <CardTitle className="text-xl mb-2">Recent 7 Days Users</CardTitle>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+              <Input
+                placeholder="Search users..."
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(1);
+                }}
+                className="pl-10 w-64"
+              />
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            {recentUsers.length > 0 ? (
+            {filteredUsers.length > 0 ? (
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -269,12 +291,14 @@ export default function AdminDashboard() {
                 </TableBody>
               </Table>
             ) : (
-              <div className="text-center py-8 text-muted-foreground">No users yet</div>
+              <div className="text-center py-8 text-muted-foreground">
+                {searchTerm ? "No users found matching your search" : "No users yet"}
+              </div>
             )}
           </div>
 
           {/* Pagination */}
-          {recentUsers.length > 0 && (
+          {filteredUsers.length > 0 && (
             <div className="flex items-center justify-center gap-4 pt-4">
               <Button variant="ghost" size="icon" disabled={page === 1} onClick={() => setPage((p) => p - 1)} className="h-8 w-8">
                 <ChevronLeft className="h-4 w-4" />

@@ -1,29 +1,23 @@
 "use client"
 
-import { useState } from "react"
+import React, { useState } from "react"
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-
-} from "@/components/ui/dialog"
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs"
-import {  Trash2, MoreVertical, UserX, UserCheck } from "lucide-react"
+import {
+  MoreVertical,
+  UserX,
+  UserCheck,
+} from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -32,7 +26,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 
-// Mock user data (Hackers & Companies)
+
+// Mock user data
 const initialUsers = [
   {
     id: 1,
@@ -41,6 +36,7 @@ const initialUsers = [
     type: "Hacker",
     status: "active",
     reports: 12,
+    notApplicableReports: 3,
   },
   {
     id: 2,
@@ -57,6 +53,7 @@ const initialUsers = [
     type: "Hacker",
     status: "active",
     reports: 5,
+    notApplicableReports: 1,
   },
   {
     id: 4,
@@ -71,15 +68,8 @@ const initialUsers = [
 export default function UsersPage() {
   const [users, setUsers] = useState(initialUsers)
   const [search, setSearch] = useState("")
- 
+  const [hoveredUser, setHoveredUser] = useState<number | null>(null)
 
-  const [newUser, setNewUser] = useState({
-    name: "",
-    email: "",
-    type: "Hacker",
-  })
-
-  // Filtering
   const filteredUsers = users.filter((user) =>
     user.name.toLowerCase().includes(search.toLowerCase())
   )
@@ -87,101 +77,110 @@ export default function UsersPage() {
   const hackers = filteredUsers.filter((u) => u.type === "Hacker")
   const companies = filteredUsers.filter((u) => u.type === "Company")
 
-  // Sorting
-
-
- 
-
- 
-
-  const handleAddUser = () => {
-    if (!newUser.name || !newUser.email) return
-    const newEntry = {
-      id: users.length + 1,
-      name: newUser.name,
-      email: newUser.email,
-      type: newUser.type,
-      status: "active",
-      reports: 0,
-    }
-    setUsers([...users, newEntry])
-    setNewUser({ name: "", email: "", type: "Hacker" })
-  }
-
-  const handleDelete = (id: number) => {
-    setUsers(users.filter((user) => user.id !== id))
-  }
-
-  const renderUserCards = (list: typeof users) => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+  const renderUserList = (list: typeof users) => (
+    <div className="space-y-2">
       {list.length === 0 ? (
-        <div className="col-span-full py-10">
-          <p className="text-sm text-center text-muted-foreground">
-            No users found.
-          </p>
+        <div className="text-center p-6 text-muted-foreground bg-muted/20 rounded-lg">
+          No users found.
         </div>
       ) : (
-        list.map((user) => (
-          <Card key={user.id} className="relative">
-            {/* Dropdown */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="absolute top-4 right-3 p-1 rounded-md hover:bg-muted">
-                  <MoreVertical className="h-5 w-5 text-muted-foreground" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  className="text-destructive"
-                  onClick={() => handleDelete(user.id)}
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Delete
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() =>
-                    setUsers((prev) =>
-                      prev.map((u) =>
-                        u.id === user.id
-                          ? {
-                              ...u,
-                              status: u.status === "active" ? "inactive" : "active",
-                            }
-                          : u
-                      )
-                    )
-                  }
-                >
-                  {user.status === "active" ? (
-                    <>
-                      <UserX className="mr-2 h-4 w-4" />
-                      Mark Inactive
-                    </>
-                  ) : (
-                    <>
-                      <UserCheck className="mr-2 h-4 w-4" />
-                      Mark Active
-                    </>
-                  )}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+        <div className="border rounded-lg overflow-hidden">
+          {/* Table Headers */}
+          <div className="bg-muted/30 border-b p-4">
+            <div className="grid grid-cols-4 gap-4 font-semibold text-sm">
+              <div>User Details</div>
+              <div>Type</div>
+              <div>Status</div>
+              <div className="text-center">Actions</div>
+            </div>
+          </div>
+          {/* Table Body */}
+          {list.map((user, index) => (
+            <div key={user.id} className="relative">
+              {/* Main Row */}
+              <div
+                className={`h-16 w-full cursor-pointer hover:bg-muted/30 transition-all duration-300 ${
+                  index !== list.length - 1 ? 'border-b' : ''
+                } ${hoveredUser === user.id ? 'bg-muted/20' : ''}`}
+                onMouseEnter={() => setHoveredUser(user.id)}
+                onMouseLeave={() => setHoveredUser(null)}
+              >
+                <div className="flex items-center h-full p-4">
+                  <div className="flex-1 grid grid-cols-4 gap-4 items-center">
+                    <div>
+                      <p className="font-medium text-sm">{user.name}</p>
+                      <p className="text-xs text-muted-foreground">{user.email}</p>
+                    </div>
+                    <div>
+                      <Badge variant="outline" className="text-xs">{user.type}</Badge>
+                    </div>
+                    <div>
+                      <Badge
+                        className={
+                          user.status === "active"
+                            ? "bg-green-100 text-green-700 text-xs"
+                            : "bg-red-100 text-red-700 text-xs"
+                        }
+                      >
+                        {user.status === "active" ? "Active" : "Inactive"}
+                      </Badge>
+                    </div>
+                    <div 
+                      className="flex justify-center relative z-10"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                      }}
+                    >
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="opacity-60 hover:opacity-100 hover:bg-muted/50"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                            }}
+                          >
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="z-50">
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setUsers((prev) =>
+                                prev.map((u) =>
+                                  u.id === user.id
+                                    ? {
+                                        ...u,
+                                        status: u.status === "active" ? "inactive" : "active",
+                                      }
+                                    : u
+                                )
+                              );
+                            }}
+                          >
+                            {user.status === "active" ? (
+                              <>
+                                <UserX className="mr-2 h-4 w-4" /> Mark Inactive
+                              </>
+                            ) : (
+                              <>
+                                <UserCheck className="mr-2 h-4 w-4" /> Mark Active
+                              </>
+                            )}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+                </div>
+              </div>
 
-            {/* Card Content */}
-            <CardContent className="flex flex-col items-center text-center space-y-3 pt-6">
-              <div className="w-20 h-20 border-4 border-primary/50 rounded-full flex items-center justify-center bg-primary/20 text-2xl font-bold text-primary">
-                {user.name.charAt(0)}
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold">{user.name}</h3>
-                <p className="text-sm text-muted-foreground">{user.email}</p>
-              </div>
-              <Badge variant={"outline"} className="bg-primary/10 text-primary">
-                {user.type} - {user.status === "active" ? "Active" : "Inactive"}
-              </Badge>
-            </CardContent>
-          </Card>
-        ))
+            
+            </div>
+          ))}
+        </div>
       )}
     </div>
   )
@@ -196,30 +195,30 @@ export default function UsersPage() {
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-          </CardHeader>
-          <CardContent className="text-2xl font-bold">{users.length}</CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Hackers</CardTitle>
-          </CardHeader>
-          <CardContent className="text-2xl font-bold">
-            {users.filter((u) => u.type === "Hacker").length}
+          <CardContent className="p-4">
+            <p className="text-sm text-muted-foreground">Total Users</p>
+            <p className="text-2xl font-bold">{users.length}</p>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Companies</CardTitle>
-          </CardHeader>
-          <CardContent className="text-2xl font-bold">
-            {users.filter((u) => u.type === "Company").length}
+          <CardContent className="p-4">
+            <p className="text-sm text-muted-foreground">Hackers</p>
+            <p className="text-2xl font-bold">
+              {users.filter((u) => u.type === "Hacker").length}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-sm text-muted-foreground">Companies</p>
+            <p className="text-2xl font-bold">
+              {users.filter((u) => u.type === "Company").length}
+            </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Search + Add */}
+      {/* Search */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <Input
           placeholder="Search user..."
@@ -227,46 +226,6 @@ export default function UsersPage() {
           onChange={(e) => setSearch(e.target.value)}
           className="w-56"
         />
-
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button className="bg-primary text-primary-foreground hover:opacity-90">
-              + Add User
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Add User</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-3">
-              <Input
-                placeholder="Full Name"
-                value={newUser.name}
-                onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
-              />
-              <Input
-                placeholder="Email"
-                type="email"
-                value={newUser.email}
-                onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-              />
-              <select
-                className="w-full border rounded-md p-2"
-                value={newUser.type}
-                onChange={(e) => setNewUser({ ...newUser, type: e.target.value })}
-              >
-                <option value="Hacker">Hacker</option>
-                <option value="Company">Company</option>
-              </select>
-              <Button
-                onClick={handleAddUser}
-                className="w-full bg-primary text-primary-foreground"
-              >
-                Save
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
       </div>
 
       {/* Tabs */}
@@ -276,11 +235,8 @@ export default function UsersPage() {
           <TabsTrigger value="companies">Companies</TabsTrigger>
         </TabsList>
 
-        {/* Hacker Cards */}
-        <TabsContent value="hackers">{renderUserCards(hackers)}</TabsContent>
-
-        {/* Company Cards */}
-        <TabsContent value="companies">{renderUserCards(companies)}</TabsContent>
+        <TabsContent value="hackers">{renderUserList(hackers)}</TabsContent>
+        <TabsContent value="companies">{renderUserList(companies)}</TabsContent>
       </Tabs>
     </div>
   )

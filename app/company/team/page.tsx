@@ -42,6 +42,7 @@ const initialTeam = [
     email: "alice@gmail.com",
     status: "active",
     reportsReviewed: 52,
+    reportsAssigned: 60,
     rewards: 1200,
   },
   {
@@ -50,6 +51,7 @@ const initialTeam = [
     email: "bob@gmail.com",
     status: "inactive",
     reportsReviewed: 34,
+    reportsAssigned: 40,
     rewards: 800,
   },
 ]
@@ -141,6 +143,7 @@ export default function TeamPage() {
       name: newMember.name,
       email: newMember.email,
       status: "active",
+      reportsAssigned: 0,
       reportsReviewed: 0,
       rewards: 0,
     }
@@ -366,6 +369,7 @@ export default function TeamPage() {
               <thead>
                 <tr className="text-left border-b">
                   {renderHeader("Name")}
+                  {renderHeader("Reports Assigned", "reportsAssigned")}
                   {renderHeader("Reports Reviewed", "reportsReviewed")}
                   {renderHeader("Rewards Distributed", "rewards")}
                 </tr>
@@ -384,8 +388,9 @@ export default function TeamPage() {
                   sortedTeam.map((member) => (
                     <tr key={member.id} className="border-b">
                       <td className="p-2">{member.name}</td>
+                      <td className="p-2">{member.reportsAssigned}</td>
                       <td className="p-2">{member.reportsReviewed}</td>
-                      <td className="p-2">${member.rewards}</td>
+                      <td className="p-2">{member.rewards} Points</td>
                     </tr>
                   ))
                 )}

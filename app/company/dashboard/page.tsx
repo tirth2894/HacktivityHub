@@ -29,8 +29,10 @@ import {
   BarChart,
   PieChart,
 } from "recharts";
-import { ArrowUpDown, ChevronLeft, ChevronRight} from "lucide-react";
+import { ArrowUpDown, ChevronLeft, ChevronRight, Search} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useRouter } from "next/navigation";
 
 type Program = {
   id: number;
@@ -42,15 +44,8 @@ type Program = {
 };
 
 export default function CompanyDashboard() {
-  // Reports per Program (Bar)
-  const reportsData = [
-    { program: "Program A", reports: 40 },
-    { program: "Program B", reports: 25 },
-    { program: "Program C", reports: 60 },
-    { program: "Program D", reports: 35 },
-  ];
-
   // Rewards Over Time (Area)
+  const router = useRouter();
   const rewardsOverTime = [
     { month: "Jan", rewards: 2000 },
     { month: "Feb", rewards: 3000 },
@@ -76,6 +71,15 @@ export default function CompanyDashboard() {
     { severity: "Low", count: 20 },
   ];
 
+  const topVulnerabilities = [
+    { type: "RCE", count: 18 },
+    { type: "SQLi", count: 14 },
+    { type: "IDOR", count: 10 },
+    { type: "CSRF", count: 8 },
+    { type: "XSS", count: 12 },
+    { type: "Open Redirect", count: 6 },
+  ];
+
   const recentPrograms: Program[] = [
     { id: 1, name: "Payment API", reports: 12, rewardPaid: 3500, status: "Active", date: "2025-08-25" },
     { id: 2, name: "User Portal", reports: 8, rewardPaid: 2100, status: "Active", date: "2025-08-22" },
@@ -86,6 +90,7 @@ export default function CompanyDashboard() {
 
   const [sortConfig, setSortConfig] = useState<{ key: keyof Program; direction: "asc" | "desc" } | null>(null);
   const [page, setPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState("");
   const pageSize = 10;
 
   const requestSort = (key: keyof Program) => {
@@ -117,8 +122,13 @@ export default function CompanyDashboard() {
     return 0;
   });
 
-  const totalPages = Math.ceil(recentPrograms.length / pageSize);
-  const paginatedPrograms = sortedPrograms.slice((page - 1) * pageSize, page * pageSize);
+  // Filter programs based on search term
+  const filteredPrograms = sortedPrograms.filter(program =>
+    program.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const totalPages = Math.ceil(filteredPrograms.length / pageSize);
+  const paginatedPrograms = filteredPrograms.slice((page - 1) * pageSize, page * pageSize);
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-8">
@@ -141,7 +151,7 @@ export default function CompanyDashboard() {
           </div>
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Total Rewards Paid</p>
-            <p className="text-4xl font-bold text-primary">$25.6K</p>
+            <p className="text-4xl font-bold text-primary">25.6K</p>
           </div>
         </Card>
 
@@ -151,30 +161,22 @@ export default function CompanyDashboard() {
             <CardTitle>Analytics</CardTitle>
           </CardHeader>
           <CardContent className="h-[320px]">
-            <Tabs defaultValue="reports" className="h-full flex flex-col">
+            <Tabs defaultValue="vulns" className="h-full flex flex-col">
               <TabsList className="mb-4 flex justify-center gap-6 w-full flex-wrap">
-                <TabsTrigger value="reports">Reports</TabsTrigger>
+                <TabsTrigger value="vulns">Top Vuln</TabsTrigger>
                 <TabsTrigger value="rewards">Rewards</TabsTrigger>
                 <TabsTrigger value="status">Reports Status</TabsTrigger>
                 <TabsTrigger value="severity">Severity</TabsTrigger>
               </TabsList>
 
-              {/* Reports - Bar Chart */}
-              <TabsContent value="reports" className="flex-1">
+              {/* Top Vulns */}
+              <TabsContent value="vulns" className="flex-1">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={reportsData}>
-                    <XAxis dataKey="program" />
+                  <BarChart layout="horizontal" data={topVulnerabilities}>
+                    <XAxis dataKey="type" />
                     <YAxis />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "var(--card)",
-                        border: "1px solid var(--foreground)",
-                        padding: "0px 5px",
-                        fontSize: "13px",
-                      }}
-                      itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
-                    />
-                    <Bar dataKey="reports" fill="var(--primary)" radius={[6, 6, 0, 0]} />
+                    <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
+                    <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </TabsContent>
@@ -281,11 +283,25 @@ export default function CompanyDashboard() {
       {/* Row 2 - Recent Programs */}
       <Card className="w-full">
         <CardHeader>
-          <CardTitle className="text-xl mb-2">Recent Programs</CardTitle>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <CardTitle className="text-xl mb-2">Recent Programs</CardTitle>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+              <Input
+                placeholder="Search programs..."
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(1);
+                }}
+                className="pl-10 w-64"
+              />
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            {recentPrograms.length > 0 ? (
+            {filteredPrograms.length > 0 ? (
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -299,12 +315,14 @@ export default function CompanyDashboard() {
                 </TableHeader>
                 <TableBody>
                   {paginatedPrograms.map((program, i) => (
-                    <TableRow key={program.id}>
+                    <TableRow key={program.id} className="cursor-pointer hover:bg-muted/50" onClick={() => router.push(`/company/programs/${program.id}`)}>
                       <TableCell>{(page - 1) * pageSize + i + 1}</TableCell>
-                      <TableCell>{program.name}</TableCell>
+                      <TableCell>
+                          {program.name}
+                      </TableCell>
                       <TableCell>{program.reports}</TableCell>
                       <TableCell className="text-green-600 font-medium">
-                        ${program.rewardPaid}
+                        {program.rewardPaid.toLocaleString()}
                       </TableCell>
                       <TableCell>{program.status}</TableCell>
                       <TableCell>{program.date}</TableCell>
@@ -313,12 +331,14 @@ export default function CompanyDashboard() {
                 </TableBody>
               </Table>
             ) : (
-              <div className="text-center py-8 text-muted-foreground">No programs yet</div>
+              <div className="text-center py-8 text-muted-foreground">
+                {searchTerm ? "No programs found matching your search" : "No programs yet"}
+              </div>
             )}
           </div>
 
           {/* Pagination */}
-          {recentPrograms.length > 0 && (
+          {filteredPrograms.length > 0 && (
             <div className="flex items-center justify-center gap-4 pt-4">
               <Button variant="ghost" size="icon" disabled={page === 1} onClick={() => setPage((p) => p - 1)} className="h-8 w-8">
                 <ChevronLeft className="h-4 w-4" />

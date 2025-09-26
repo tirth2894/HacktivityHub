@@ -10,6 +10,7 @@ import {
   X,
   LucideIcon,
   Flag,
+  FileText,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -30,6 +31,7 @@ export default function AdminNavbar() {
     { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
     { name: "Users", href: "/admin/user", icon: Users },
     { name: "Programs", href: "/admin/programs", icon: Flag },
+    { name: "Reports", href: "/admin/report", icon: FileText },
   ];
 
   return (

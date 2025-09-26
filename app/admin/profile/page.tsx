@@ -2,7 +2,9 @@
 
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Mail, ShieldCheck, Users, FileText, Clock, UserCog } from "lucide-react"
+import { Mail, Users, FileText } from "lucide-react"
+// import { ShieldCheck } from "lucide-react"
+
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -21,8 +23,8 @@ export default function AdminProfile() {
   const stats = [
     { title: "Total Users", value: "163", icon: <Users className="w-6 h-6 text-primary" /> },
     { title: "Reports Managed", value: "450", icon: <FileText className="w-6 h-6 text-primary" /> },
-    { title: "Avg. Response Time", value: "1.5 hours", icon: <Clock className="w-6 h-6 text-primary" /> },
-    { title: "Admin Actions", value: "320", icon: <UserCog className="w-6 h-6 text-primary" /> },
+    { title: "Hacker Users", value: "89", icon: <Users className="w-6 h-6 text-primary" /> },
+    { title: "Company Users", value: "74", icon: <Users className="w-6 h-6 text-primary" /> },
   ]
 
   // More than 5, but only 5 will be visible (scroll for the rest)
@@ -59,9 +61,9 @@ export default function AdminProfile() {
             </p>
             <Separator className="my-4 w-full" />
             <div className="flex flex-wrap justify-center gap-2 mt-2">
-              <Badge className="px-3 py-1 flex items-center gap-1 bg-green-500/10 text-green-500 border-green-500/20">
+              {/* <Badge className="px-3 py-1 flex items-center gap-1 bg-green-500/10 text-green-500 border-green-500/20">
                 <ShieldCheck className="w-4 h-4" /> Verified Admin
-              </Badge>
+              </Badge> */}
             </div>
           </div>
 

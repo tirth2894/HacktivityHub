@@ -18,9 +18,17 @@ import {
   Share2,
   ChevronLeft,
   Users,
+  AlertTriangle,
 } from "lucide-react"
 import Link from "next/link"
 import { Separator } from "@/components/ui/separator"
+
+// Utility function for consistent date formatting
+const formatDate = (dateString: string) => {
+  const date = new Date(dateString)
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  return `${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`
+}
 
 // Program type
 type Program = {
@@ -34,6 +42,7 @@ type Program = {
   lastUpdated: string
   description: string
   scope: string[]
+  rules: string
 }
 
 // Dummy data
@@ -54,6 +63,7 @@ const programs: Program[] = [
       "api.company.com/v1/users",
       "app.company.com",
     ],
+    rules: "1. Only test on in-scope domains\n2. Do not access or modify user data\n3. Do not perform social engineering attacks\n4. Report vulnerabilities within 90 days of discovery\n5. Follow responsible disclosure practices",
   },
   {
     id: "2",
@@ -70,6 +80,7 @@ const programs: Program[] = [
       "iOS App (v2.0+)",
       "Android App (v2.0+)",
     ],
+    rules: "1. Test only on latest app versions\n2. No jailbroken/rooted devices\n3. Report must include step-by-step reproduction\n4. Respect user privacy",
   },
 ]
 
@@ -134,18 +145,18 @@ export default function ProgramDetailPage() {
             </div>
             <div className="flex items-center gap-1">
               <CalendarDays className="w-4 h-4" />
-              Started: {new Date(program.startDate).toLocaleDateString()}
+              Started: {formatDate(program.startDate)}
             </div>
             <div className="flex items-center gap-1">
               <CalendarDays className="w-4 h-4" />
-              Updated: {new Date(program.lastUpdated).toLocaleDateString()}
+              Updated: {formatDate(program.lastUpdated)}
             </div>
           </div>
         </CardHeader>
 
         <CardContent className="space-y-8 pt-6">
           <div className="flex items-center gap-2 text-xl font-bold text-green-600">
-            <Award className="w-6 h-6" /> Rewards Paid: ${program.rewards.toLocaleString()}
+            <Award className="w-6 h-6" /> Rewards Paid: {program.rewards.toLocaleString()}
           </div>
 
           <Separator className="my-6" />
@@ -168,6 +179,17 @@ export default function ProgramDetailPage() {
                 <li key={i}>{item}</li>
               ))}
             </ul>
+          </section>
+
+          <section>
+            <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
+              <AlertTriangle className="w-5 h-5 text-red-500" /> Rules
+            </h3>
+            <div className="bg-muted/50 p-4 rounded-lg">
+              <pre className="text-sm text-muted-foreground whitespace-pre-wrap font-sans">
+                {program.rules}
+              </pre>
+            </div>
           </section>
         </CardContent>
       </Card>

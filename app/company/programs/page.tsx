@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/select";
 import {
   Calendar,
-  Gift,
+  Award,
   ChevronLeft,
   ChevronRight,
   Shield,
@@ -102,6 +102,8 @@ export default function ProgramsPage() {
     rules: "",
     minReward: "",
     maxReward: "",
+    website: "",
+    avgResponseTime: "",
     status: "" as Status,
   });
 
@@ -112,6 +114,8 @@ export default function ProgramsPage() {
     rules: "",
     minReward: "",
     maxReward: "",
+    website: "",
+    avgResponseTime: "",
     type: "Public" as Type,
     status: "Active" as Status,
   });
@@ -158,6 +162,8 @@ export default function ProgramsPage() {
       type: program.type,
       minReward: program.minReward.toString(),
       maxReward: program.maxReward.toString(),
+      website: "",
+      avgResponseTime: "",
       status: program.status,
     });
     setIsDialogOpen(true);
@@ -207,6 +213,8 @@ export default function ProgramsPage() {
       rules: "",
       minReward: "",
       maxReward: "",
+      website: "",
+      avgResponseTime: "",
       type: "Public",
       status: "Active",
     });
@@ -281,7 +289,7 @@ export default function ProgramsPage() {
                 </DialogTitle>
               </DialogHeader>
 
-              <div className="space-y-4 mt-2">
+              <div className="space-y-3 mt-4">
                 <div>
                   <Label className="mb-1 block">Program Name</Label>
                   <Input
@@ -302,6 +310,7 @@ export default function ProgramsPage() {
                       }))
                     }
                     placeholder="Enter program details"
+                    className="h-16"
                   />
                 </div>
                 <div>
@@ -312,6 +321,7 @@ export default function ProgramsPage() {
                       setAddForm((prev) => ({ ...prev, scope: e.target.value }))
                     }
                     placeholder="Enter program scope"
+                    className="h-16"
                   />
                 </div>
                 <div>
@@ -322,36 +332,64 @@ export default function ProgramsPage() {
                       setAddForm((prev) => ({ ...prev, rules: e.target.value }))
                     }
                     placeholder="Enter rules of participation"
+                    className="h-16"
                   />
                 </div>
-
-                <div>
-                  <Label className="mb-1 block">Min Rewards</Label>
-                  <Input
-                    value={addForm.minReward}
-                    onChange={(e) =>
-                      setAddForm((prev) => ({
-                        ...prev,
-                        minReward: e.target.value,
-                      }))
-                    }
-                    placeholder="e.g. $100"
-                  />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="mb-1 block">Website</Label>
+                    <Input
+                      value={addForm.website}
+                      onChange={(e) =>
+                        setAddForm((prev) => ({ ...prev, website: e.target.value }))
+                      }
+                      placeholder="https://company-website.com"
+                    />
+                  </div>
+                  <div>
+                    <Label className="mb-1 block">Response Time (days)</Label>
+                    <Input
+                      value={addForm.avgResponseTime}
+                      onChange={(e) =>
+                        setAddForm((prev) => ({
+                          ...prev,
+                          avgResponseTime: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. 7"
+                      type="number"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <Label className="mb-1 block">Max Rewards</Label>
-                  <Input
-                    value={addForm.maxReward}
-                    onChange={(e) =>
-                      setAddForm((prev) => ({
-                        ...prev,
-                        maxReward: e.target.value,
-                      }))
-                    }
-                    placeholder="e.g. $5000"
-                  />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="mb-1 block">Min Rewards</Label>
+                    <Input
+                      value={addForm.minReward}
+                      onChange={(e) =>
+                        setAddForm((prev) => ({
+                          ...prev,
+                          minReward: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. 100"
+                    />
+                  </div>
+                  <div>
+                    <Label className="mb-1 block">Max Rewards</Label>
+                    <Input
+                      value={addForm.maxReward}
+                      onChange={(e) =>
+                        setAddForm((prev) => ({
+                          ...prev,
+                          maxReward: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. 5000"
+                    />
+                  </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label className="mb-1 block">Status</Label>
                     <Select
@@ -388,10 +426,10 @@ export default function ProgramsPage() {
                     </Select>
                   </div>
                 </div>
-
+                
                 <Button
                   onClick={handleAddProgram}
-                  className="w-full bg-primary hover:bg-primary/90 text-white"
+                  className="w-full bg-primary hover:bg-primary/90 text-white mt-4"
                 >
                   Add Program
                 </Button>
@@ -479,9 +517,9 @@ export default function ProgramsPage() {
                   <span>{program.reports} Reports</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Gift className="h-4 w-4" />
+                  <Award className="h-4 w-4" />
                   <span className="font-medium">
-                    ${program.minReward} - ${program.maxReward}
+                    {program.minReward} - {program.maxReward}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -548,7 +586,7 @@ export default function ProgramsPage() {
 
       {/* Edit Program Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-lg bg-card text-foreground">
+        <DialogContent className="sm:max-w-4xl bg-card text-foreground">
           <DialogHeader>
             <DialogTitle className="text-xl font-semibold text-primary">
               Edit Program
@@ -556,121 +594,159 @@ export default function ProgramsPage() {
           </DialogHeader>
 
           {selectedProgram && (
-            <div className="space-y-4 mt-2">
-              <div>
-                <Label className="mb-1 block">Program Name</Label>
-                <Input
-                  value={editForm.name}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({ ...prev, name: e.target.value }))
-                  }
-                />
-              </div>
-              <div>
-                <Label className="mb-1 block">Description</Label>
-                <Textarea
-                  value={editForm.description}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({
-                      ...prev,
-                      description: e.target.value,
-                    }))
-                  }
-                  placeholder="Enter program details"
-                />
-              </div>
-              <div>
-                <Label className="mb-1 block">Scope</Label>
-                <Textarea
-                  value={editForm.scope}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({ ...prev, scope: e.target.value }))
-                  }
-                  placeholder="Enter program scope"
-                />
-              </div>
-              <div>
-                <Label className="mb-1 block">Rules</Label>
-                <Textarea
-                  value={editForm.rules}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({ ...prev, rules: e.target.value }))
-                  }
-                  placeholder="Enter rules of participation"
-                />
-              </div>
-              <div>
-                <Label className="mb-1 block">Min Rewards</Label>
-                <Input
-                  value={editForm.minReward}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({
-                      ...prev,
-                      minReward: e.target.value,
-                    }))
-                  }
-                  placeholder="e.g. $100"
-                />
-              </div>
-              <div>
-                <Label className="mb-1 block">Max Rewards</Label>
-                <Input
-                  value={editForm.maxReward}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({
-                      ...prev,
-                      maxReward: e.target.value,
-                    }))
-                  }
-                  placeholder="e.g. $5000"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
+              {/* Left Column */}
+              <div className="space-y-4">
                 <div>
-                  <Label className="mb-1 block">Status</Label>
-                  <Select
-                    value={editForm.status}
-                    onValueChange={(value: Status) =>
-                      setEditForm((prev) => ({ ...prev, status: value }))
+                  <Label className="mb-1 block">Program Name</Label>
+                  <Input
+                    value={editForm.name}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({ ...prev, name: e.target.value }))
                     }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Active">Active</SelectItem>
-                      <SelectItem value="Paused">Paused</SelectItem>
-                      <SelectItem value="Closed">Closed</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  />
                 </div>
                 <div>
-                  <Label className="mb-1 block">Visibility</Label>
-                  <Select
-                    value={editForm.type}
-                    onValueChange={(value: Type) =>
-                      setEditForm((prev) => ({ ...prev, type: value }))
+                  <Label className="mb-1 block">Description</Label>
+                  <Textarea
+                    value={editForm.description}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        description: e.target.value,
+                      }))
                     }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select Visibility" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Public">Public</SelectItem>
-                      <SelectItem value="Private">Private</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    placeholder="Enter program details"
+                    className="h-20"
+                  />
+                </div>
+                <div>
+                  <Label className="mb-1 block">Scope</Label>
+                  <Textarea
+                    value={editForm.scope}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({ ...prev, scope: e.target.value }))
+                    }
+                    placeholder="Enter program scope"
+                    className="h-20"
+                  />
+                </div>
+                <div>
+                  <Label className="mb-1 block">Rules</Label>
+                  <Textarea
+                    value={editForm.rules}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({ ...prev, rules: e.target.value }))
+                    }
+                    placeholder="Enter rules of participation"
+                    className="h-20"
+                  />
                 </div>
               </div>
-              <Button
-                onClick={handleSaveChanges}
-                className="w-full bg-primary hover:bg-primary/90 text-white"
-              >
-                Save Changes
-              </Button>
+              
+              {/* Right Column */}
+              <div className="space-y-4">
+                <div>
+                  <Label className="mb-1 block">Website</Label>
+                  <Input
+                    value={editForm.website}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({ ...prev, website: e.target.value }))
+                    }
+                    placeholder="https://company-website.com"
+                  />
+                </div>
+                <div>
+                  <Label className="mb-1 block">Average Response Time (days)</Label>
+                  <Input
+                    value={editForm.avgResponseTime}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        avgResponseTime: e.target.value,
+                      }))
+                    }
+                    placeholder="e.g. 7"
+                    type="number"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label className="mb-1 block">Min Rewards</Label>
+                    <Input
+                      value={editForm.minReward}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          minReward: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. 100"
+                    />
+                  </div>
+                  <div>
+                    <Label className="mb-1 block">Max Rewards</Label>
+                    <Input
+                      value={editForm.maxReward}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          maxReward: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. 5000"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label className="mb-1 block">Status</Label>
+                    <Select
+                      value={editForm.status}
+                      onValueChange={(value: Status) =>
+                        setEditForm((prev) => ({ ...prev, status: value }))
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Active">Active</SelectItem>
+                        <SelectItem value="Paused">Paused</SelectItem>
+                        <SelectItem value="Closed">Closed</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="mb-1 block">Visibility</Label>
+                    <Select
+                      value={editForm.type}
+                      onValueChange={(value: Type) =>
+                        setEditForm((prev) => ({ ...prev, type: value }))
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select Visibility" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Public">Public</SelectItem>
+                        <SelectItem value="Private">Private</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
+          
+          <div className="mt-6">
+            <Button
+              onClick={handleSaveChanges}
+              className="w-full bg-primary hover:bg-primary/90 text-white"
+            >
+              Save Changes
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
 
