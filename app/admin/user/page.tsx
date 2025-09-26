@@ -77,6 +77,7 @@ export default function UsersPage() {
   const hackers = filteredUsers.filter((u) => u.type === "Hacker")
   const companies = filteredUsers.filter((u) => u.type === "Company")
 
+  
   const renderUserList = (list: typeof users) => (
     <div className="space-y-2">
       {list.length === 0 ? (
