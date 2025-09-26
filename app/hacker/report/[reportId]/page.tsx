@@ -1,5 +1,6 @@
 "use client"
 
+
 import { useParams, useRouter } from "next/navigation"
 import {
   Card,
@@ -22,9 +23,9 @@ import {
   ExternalLink,
 } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
-import Image from "next/image"
+import { useState, useEffect } from "react"
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
-// Type definitions based on database schema
 type Report = {
   reportId: string
   programId: string
@@ -38,136 +39,79 @@ type Report = {
   severity: "Low" | "Medium" | "High" | "Critical"
   handledBy: string[]
   isPublic: boolean
-  affectedUrls: string
-  duplicateOf?: string
+  affectedEndpoints: string[]
+  duplicateOf?: string //-----------
   createdAt: string
   updatedAt: string
-  closedAt?: string
+  closedAt?: string //updated
   // Additional fields for display
-  hacker: string
-  company: string
-  programName: string
+  usernames: string[]
+  companyName: string
+  programTitle: string
   impact: string
-  steps: string[]
+  stepsToReproduce: string[] | string
   disclosureDate?: string
 }
 
-// Sample data based on database schema
-const reports: Report[] = [
-  {
-    reportId: "1",
-    programId: "1",
-    hackerIds: ["hacker1"],
-    title: "Stored XSS in user profile",
-    description: "The vulnerability allowed persistent XSS in user profile bios, affecting all users visiting the profile page. This was discovered during routine security testing of the profile management system.",
-    evidence: [
-      "https://cloudinary.com/evidence1.png",
-      "https://cloudinary.com/evidence2.png"
-    ],
-    status: "Resolved",
-    rewardPoints: 1500,
-    reputationChange: 100,
-    severity: "High",
-    handledBy: ["company1"],
-    isPublic: true,
-    createdAt: "2025-08-15T10:30:00Z",
-    updatedAt: "2025-08-20T14:45:00Z",
-    closedAt: "2025-08-20T14:45:00Z",
-    hacker: "Alice",
-    company: "Google",
-    affectedUrls: "https://example.com/user/profile",
-    programName: "Google VRP",
-    impact: "Attackers could steal session cookies, impersonate users, or deliver malicious payloads to thousands of customers. This could lead to account takeover and data breaches.",
-    steps: [
-      "Log in to the application with valid credentials",
-      "Navigate to the profile settings page",
-      "Insert `<script>alert('XSS')</script>` in the bio field",
-      "Save the profile and reload the page",
-      "The script executes automatically, demonstrating the vulnerability"
-    ],
-    disclosureDate: "2025-08-20"
-  },
-  {
-    reportId: "2",
-    programId: "2",
-    hackerIds: ["hacker2"],
-    title: "SQL Injection in Login Form",
-    description: "A SQL injection vulnerability was found in the login form that allows attackers to bypass authentication and access user accounts.",
-    evidence: [
-      "https://cloudinary.com/sql_evidence1.png"
-    ],
-    affectedUrls: "https://example.com/user/profile",
-
-    status: "Triaged",
-    rewardPoints: 2500,
-    reputationChange: 150,
-    severity: "Critical",
-    handledBy: ["company2"],
-    isPublic: false,
-    createdAt: "2025-08-18T09:15:00Z",
-    updatedAt: "2025-08-19T11:20:00Z",
-    hacker: "Bob",
-    company: "Microsoft",
-    programName: "Microsoft Bug Bounty",
-    impact: "Complete authentication bypass, potential for data exfiltration, and unauthorized access to user accounts.",
-    steps: [
-      "Navigate to the login page",
-      "Enter malicious SQL payload in username field: admin' OR '1'='1' --",
-      "Submit the form",
-      "Authentication is bypassed and access is granted"
-    ]
-  },
-  {
-    reportId: "3",
-    programId: "3",
-    hackerIds: ["hacker3"],
-    affectedUrls: "https://example.com/user/profile",
-
-    title: "CSRF on Payment Processing",
-    description: "Cross-Site Request Forgery vulnerability in the payment processing system allows unauthorized transactions.",
-    evidence: [
-      "https://cloudinary.com/csrf_evidence1.png",
-      "https://cloudinary.com/csrf_evidence2.png"
-    ],
-    status: "Submitted",
-    rewardPoints: 800,
-    reputationChange: 50,
-    severity: "Medium",
-    handledBy: [],
-    isPublic: false,
-    createdAt: "2025-08-22T16:45:00Z",
-    updatedAt: "2025-08-22T16:45:00Z",
-    hacker: "Charlie",
-    company: "Netflix",
-    programName: "Netflix Security Program",
-    impact: "Unauthorized payment processing, potential financial loss for users, and trust issues with the platform.",
-    steps: [
-      "Create a malicious HTML page with a form targeting the payment endpoint",
-      "Trick an authenticated user into visiting the malicious page",
-      "The form automatically submits, processing an unauthorized payment",
-      "Payment is processed without user consent"
-    ]
-  }
-]
 
 export default function ReportDetailPage() {
-  const params = useParams()
+   function parseTimestamp(timestamp: any): string {
+  if (
+    typeof timestamp === 'object' &&
+    timestamp !== null &&
+    '_seconds' in timestamp
+  ) {
+    const date = new Date(timestamp._seconds * 1000); // Convert to JS Date
+    return date.toLocaleString(); // Or .toDateString(), etc.
+  }
+
+  return 'Not resolved yet';
+}
   const router = useRouter();
 
-  const reportId = params?.reportId as string
-  const report = reports.find((r) => r.reportId === reportId)
+  // const reportId = params?.reportId as string
+  // const report = reports.find((r) => r.reportId === reportId)
+  const { reportId } = useParams();
+  const [report, setReport] = useState<Report | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchReport = async () => {
+      try {
+        const res = await fetch(`/api/report/viewReport/${reportId}`);
+        if (!res.ok) {
+          throw new Error(`Failed to fetch report: ${res.status}`);
+        }
+        const data = await res.json();
+        setReport(data);
+        console.log(data);
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (reportId) {
+      fetchReport();
+    }
+  }, [reportId]);
+
+  if (loading) return <div>Loading...</div>;
+  if (error) return <div className="text-red-500">Error: {error}</div>;
 
   if (!report) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <p className="text-lg mb-2 text-muted-foreground">Report not found</p>
-          <Button 
-          variant="outline" 
+        <Button
+          variant="outline"
           size="sm"
           onClick={() => router.back()}>
-            <ArrowLeft className="w-4 h-4 mr-1" />
-            Back
-          </Button>
+          <ArrowLeft className="w-4 h-4 mr-1" />
+          Back
+        </Button>
       </div>
     )
   }
@@ -178,7 +122,7 @@ export default function ReportDetailPage() {
     if (navigator.share) {
       navigator.share({
         title: report.title,
-        text: `Check out this bug bounty report: ${report.title} by ${report.hacker} on ${report.company}.`,
+        text: `Check out this bug bounty report: ${report.title} by ${report.usernames.join(", ")} on ${report.companyName}.`,
         url: window.location.href,
       })
     } else {
@@ -234,17 +178,17 @@ export default function ReportDetailPage() {
 
           <div className="flex flex-wrap gap-4 mt-3 text-muted-foreground text-sm">
             <div className="flex items-center gap-1">
-              <User className="w-4 h-4" /> {report.hacker}
+              <User className="w-4 h-4" /> {report.usernames.join(", ")}
             </div>
             <div className="flex items-center gap-1">
-              <Shield className="w-4 h-4" /> {report.company}
+              <Shield className="w-4 h-4" /> {report.companyName}
             </div>
             <div className="flex items-center gap-1">
-              <FileText className="w-4 h-4" /> {report.programName}
+              <FileText className="w-4 h-4" /> {report.programTitle}
             </div>
             <div className="flex items-center gap-1">
               <CalendarDays className="w-4 h-4" />
-              {new Date(report.createdAt).toLocaleDateString()}
+             {parseTimestamp(report.createdAt)}
             </div>
 
           </div>
@@ -279,9 +223,21 @@ export default function ReportDetailPage() {
                 <FileText className="w-5 h-5 text-yellow-500" /> Steps to Reproduce
               </h3>
               <ol className="list-decimal pl-6 space-y-2 text-muted-foreground">
-                {report.steps.map((step, i) => (
-                  <li key={i}>{step}</li>
-                ))}
+                {report.stepsToReproduce && typeof report.stepsToReproduce === 'string' ? (
+                  <ol className="list-decimal list-inside space-y-1">
+                    {report.stepsToReproduce
+                      // Split on number + dot + space (e.g., "1. ", "2. ")
+                      .split(/\d+\.\s*/)
+                      // Remove empty entries
+                      .filter((stepsToReproduce: string) => stepsToReproduce.trim().length > 0)
+                      // Map rules to list items
+                      .map((stepsToReproduce: string, index: number) => (
+                        <li key={index}>{stepsToReproduce.trim()}</li>
+                      ))}
+                  </ol>
+                ) : (
+                  <p>No rules available.</p>
+                )}
               </ol>
             </section>
 
@@ -289,46 +245,52 @@ export default function ReportDetailPage() {
               <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
                 <Link className="w-5 h-5 text-blue-500" /> Affected URL & Endpoints
               </h3>
-              {report.affectedUrls}
+              {report.affectedEndpoints && report.affectedEndpoints.length > 0 ? (
+                <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+                  {report.affectedEndpoints.map((endpoint, index) => (
+                    <li key={index}>{endpoint}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No affected endpoints available.</p>
+              )}
             </section>
 
             {/* Evidence Section */}
             {report.evidence && report.evidence.length > 0 && (
-              <section>
-                <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
-                  <ExternalLink className="w-5 h-5 text-purple-500" /> Evidence
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {report.evidence.map((evidence, i) => (
-                    <div key={i} className="border rounded-lg p-4">
-                      <Image
-                        src={evidence}
-                        alt={`Evidence ${i + 1}`}
-                        className="w-full h-48 object-cover rounded"
-                        width={320}
-                        height={240}
-                      // onError={(e) => {
-                      //   e.currentTarget.src = '/placeholder-image.png'
-                      // }}
-                      />
-                      <p className="text-sm text-muted-foreground mt-2">Evidence {i + 1}</p>
-                    </div>
-                  ))}
-                </div>
-              </section>
+             <section>
+  <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
+    <ExternalLink className="w-5 h-5 text-purple-500" /> Evidence
+  </h3>
+  <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+    {report.evidence.map((evidenceUrl, i) => (
+      <li key={i}>
+        <a
+          href={evidenceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-600 hover:underline"
+        >
+          Evidence {i + 1}
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+
             )}
 
             <Separator className="my-6" />
 
 
             {/* Disclosure Notes for Public Reports */}
-            {report.isPublic && report.disclosureDate && (
+            {report.isPublic  && (
               <section>
                 <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
                   <FileText className="w-5 h-5 text-blue-500" /> Disclosure Notes
                 </h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  This report was publicly disclosed on {report.disclosureDate}, with the permission of {report.company}, to help educate the security community on common web vulnerabilities.
+                  This report was publicly disclosed on  {parseTimestamp(report.updatedAt)}, with the permission of {report.companyName}, to help educate the security community on common web vulnerabilities.
                 </p>
               </section>
             )}
@@ -338,7 +300,7 @@ export default function ReportDetailPage() {
               <div className="space-y-3 text-end">
 
                 <span className="text-sm text-muted-foreground">
-                  <strong>Last Updated:</strong> {new Date(report.updatedAt).toLocaleString()}
+                  <strong>Last Updated:</strong> {parseTimestamp(report.updatedAt)}
                 </span>
 
               </div>

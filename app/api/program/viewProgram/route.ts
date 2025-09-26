@@ -1,66 +1,90 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { firestore as db } from '../../../../lib/firebaseAdmin';
+import { NextRequest, NextResponse } from 'next/server';
+import { firestore as db } from '@/lib/firebaseAdmin';
 import { getToken } from 'next-auth/jwt';
-import { Program } from '../../../../models/program';
-import { User } from '../../../../models/user';
+import { Program } from '@/models/program';
+import { User } from '@/models/user';
 
-export default async function viewAllPrograms(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
-  if (req.method !== 'GET') {
-    return res.status(405).json({ message: 'Method Not Allowed' });
-  }
+interface ProgramWithCompanyName extends Program {
+  companyName: string;
+}
 
-  // 1. Authorize the request with NextAuth.js
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
-  if (!token) {
-    return res.status(401).json({ message: 'Not authenticated' });
-  }
-
+export async function GET(req: NextRequest) {
   try {
-    const userId = token.uid as string;
-    
-    // 2. Fetch the user's data to get their role and account status
+    // 1. Authorize the request with NextAuth.js
+    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+    if (!token) {
+      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
+    }
+
+    const userId = (token.id || token.sub) as string;
+    if (!userId) {
+      return NextResponse.json({ message: 'User ID missing in token' }, { status: 401 });
+    }
+
+    // 2. Fetch the user's data
     const userDocRef = db.collection('Users').doc(userId);
     const userDocSnap = await userDocRef.get();
-    
+
     if (!userDocSnap.exists) {
-      return res.status(404).json({ message: 'User not found' });
+      return NextResponse.json({ message: 'User not found' }, { status: 404 });
     }
-    
+
     const userData = userDocSnap.data() as User;
-    
-    // Check account status and role
-    if (userData.accountStatus === 'inactive' || userData.accountStatus === 'banned' || userData.accountStatus === 'deleted') {
-      return res.status(403).json({ message: 'User account is not accessible' });
-    }
-    
-    // Only companies should be able to view their programs
-    if (userData.role !== 'company') {
-        return res.status(403).json({ message: 'Access denied. Only companies can view programs.' });
+    const invalidStatus = ['inactive', 'banned', 'deleted'];
+    if (invalidStatus.includes(userData.accountStatus)) {
+      return NextResponse.json({ message: 'User account is not accessible' }, { status: 403 });
     }
 
-    // 3. Query for all programs associated with the company's userId
-    const programsCollectionRef = db.collection('programs');
-    const programsQuery = programsCollectionRef.where('companyId', '==', userId);
-    const programsSnapshot = await programsQuery.get();
+    let programsSnapshot;
 
-    // 4. Map the documents to an array of Program objects
-    const allPrograms: Program[] = [];
-    programsSnapshot.forEach(doc => {
-      const data = doc.data();
+    if (userData.role === 'company') {
+      // Company: only its own programs
+      programsSnapshot = await db
+        .collection('program')
+        .where('companyId', '==', userId)
+        .get();
+    } else if (userData.role === 'hacker') {
+      // Hacker: only public programs
+      programsSnapshot = await db
+        .collection('program')
+        .where('visibility', '==', 'public')
+        .get();
+        console.log('Fetched public programs for hacker:', programsSnapshot.docs.map(doc => doc.id));
+    } else {
+      return NextResponse.json({ message: 'Access denied for this role' }, { status: 403 });
+    }
+
+    const allPrograms: ProgramWithCompanyName[] = [];
+
+    for (const doc of programsSnapshot.docs) {
+      const programData = doc.data() as Program;
+      const programId = doc.id;
+
+      // Get company name from Users collection
+      const companyId = programData.companyId;
+      let companyName = 'Unknown Company';
+
+      try {
+        const companyDoc = await db.collection('Users').doc(companyId).get();
+        if (companyDoc.exists) {
+          const companyData = companyDoc.data() as User;
+          companyName = companyData.username || 'Unknown Company';
+        }
+      } catch (err) {
+        console.warn(`Could not fetch company info for ID: ${companyId}`, err);
+      }
+
       allPrograms.push({
-        ...data,
-        programId: doc.id,
-      } as Program);
-    });
+        ...programData,
+        programId,
+        companyName,
+      });
+    }
 
-    // 5. Return the list of programs
-    return res.status(200).json(allPrograms);
+    return NextResponse.json(allPrograms, { status: 200 });
 
   } catch (error) {
     console.error('Error fetching programs:', error);
-    return res.status(500).json({ message: 'Internal Server Error' });
+    return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });
   }
 }

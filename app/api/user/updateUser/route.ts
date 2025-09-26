@@ -1,49 +1,36 @@
-
-import { NextApiRequest, NextApiResponse } from 'next';
-import { firestore as db, auth } from '../../../../lib/firebaseAdmin'; // Adjust the import path as needed
-import { User } from '../../../../models/user'; // Import the User model
-import { hash } from 'bcryptjs';
-import { getToken } from 'next-auth/jwt'; // Use getToken from next-auth/jwt
+import { NextRequest, NextResponse } from 'next/server';
+import { firestore as db, auth } from '@/lib/firebaseAdmin';
+import { User } from '@/models/user';
+import { hash, compare } from 'bcryptjs';
+import { getToken } from 'next-auth/jwt';
 import { Timestamp } from 'firebase-admin/firestore';
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  // Check for PUT method
-  if (req.method !== 'PUT') {
-    return res.status(405).json({ message: 'Method Not Allowed' });
+export async function PUT(req: NextRequest) {
+  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+
+  if (!token || !token.id || !token.role) {
+    return NextResponse.json(
+      { message: 'Not authenticated or token missing required data' },
+      { status: 401 }
+    );
   }
 
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
-  
-  if (!token || !token.id || !token.role) {
-    return res.status(401).json({ message: 'Not authenticated or token missing required data' });
-  }
-  
   const currentUserId = token.id;
   const currentUserRole = token.role;
 
-  const { userId } = req.query;
-  const { email, username, password, accountStatus, role } = req.body;
-
-  if (!userId || typeof userId !== 'string') {
-    return res.status(400).json({ message: 'User ID is required' });
-  }
+  const body = await req.json();
+  const { email, username, password, accountStatus, role, curPassword } = body;
 
   try {
-    const userDocRef = db.collection('Users').doc(userId);
+    const userDocRef = db.collection('Users').doc(currentUserId);
     const userDoc = await userDocRef.get();
 
     if (!userDoc.exists) {
-      return res.status(404).json({ message: 'User not found' });
+      return NextResponse.json({ message: 'User not found' }, { status: 404 });
     }
 
     const updateData: Partial<User> = {};
 
-
-    if (currentUserId !== userId && currentUserRole !== 'admin') {
-      return res.status(403).json({ message: 'Forbidden: You can only update your own profile.' });
-    }
-
-    // Prepare data for update
     if (email) {
       updateData.email = email;
     }
@@ -52,36 +39,67 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
     if (accountStatus) {
       if (currentUserRole !== 'admin') {
-        return res.status(403).json({ message: 'Forbidden: Only admins can change account status.' });
+        return NextResponse.json(
+          { message: 'Forbidden: Only admins can change account status.' },
+          { status: 403 }
+        );
       }
       updateData.accountStatus = accountStatus;
     }
     if (role) {
       if (currentUserRole !== 'admin') {
-        return res.status(403).json({ message: 'Forbidden: Only admins can change user roles.' });
+        return NextResponse.json(
+          { message: 'Forbidden: Only admins can change user roles.' },
+          { status: 403 }
+        );
       }
       updateData.role = role;
     }
 
     if (password) {
-      // Update password in Firebase Auth
-      await auth.updateUser(userId, {
-        password: password
-      });
-      // Update the hashed password in Firestore as well
+
+      if (!curPassword) {
+        return NextResponse.json(
+          { message: 'Current password is required to change your password.' },
+          { status: 400 }
+        );
+      }
+     
+      const storedHashedPassword = userDoc.data()?.password;
+
+      const isMatch = await compare(curPassword, storedHashedPassword);
+      if (!isMatch) {
+        return NextResponse.json(
+          { message: 'Current password is incorrect.' },
+          { status: 401 }
+        );
+      }
+
+      await auth.updateUser(currentUserId, { password });
       const hashedPassword = await hash(password, 10);
       updateData.password = hashedPassword;
+      console.log(1)
     }
-    
-    // Update the timestamp
-    updateData.updatedAt = Timestamp.now();
 
+
+    updateData.updatedAt = Timestamp.now();
     await userDocRef.update(updateData);
 
-    return res.status(200).json({ message: 'User updated successfully' });
+    return NextResponse.json({ message: 'User updated successfully' }, { status: 200 });
 
   } catch (error) {
     console.error('Error updating user data:', error);
-    return res.status(500).json({ message: 'Failed to update user' });
+    return NextResponse.json({ message: 'Failed to update user' }, { status: 500 });
   }
+}
+
+// Block other HTTP methods
+export function GET() {
+  return NextResponse.json({ message: 'Method Not Allowed' }, { status: 405 });
+}
+export function POST() {
+  return NextResponse.json({ message: 'Method Not Allowed' }, { status: 405 });
+}
+export function DELETE() {
+  return NextResponse.json({ message: 'Method Not Allowed' }, { status: 405 });
 }

@@ -1,105 +1,152 @@
-import { NextApiRequest, NextApiResponse } from 'next';
+import { NextRequest, NextResponse } from 'next/server';
 import { firestore as db } from '../../../../lib/firebaseAdmin';
 import { getToken } from 'next-auth/jwt';
 import { User } from '../../../../models/user';
 import { Report } from '../../../../models/report';
-import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { Timestamp } from 'firebase-admin/firestore';
+import { v2 as cloudinary } from 'cloudinary';
 
-export default async function createReport(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ message: 'Method Not Allowed' });
-  }
+// Configure Cloudinary
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+});
 
-  // 1. Authorize the request with NextAuth.js
+// Helper to upload buffer to Cloudinary
+async function uploadBufferToCloudinary(buffer: Buffer, filename: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    cloudinary.uploader
+      .upload_stream(
+        { folder: 'hacktivityhub_reports', public_id: filename },
+        (error, result) => {
+          if (error) reject(error);
+          else resolve(result?.secure_url || '');
+        }
+      )
+      .end(buffer);
+  });
+}
+
+export async function POST(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
   if (!token) {
-    return res.status(401).json({ message: 'Not authenticated' });
-  }
-
-  const {
-    programId,
-    title,
-    description,
-    stepsToReproduce,
-    evidence,
-    isPublic,
-    bugType,
-    affectedEndpoints,
-    severity,
-  } = req.body;
-
-  // 2. Validate incoming data
-  if (
-    !programId ||
-    !title ||
-    !description ||
-    !stepsToReproduce ||
-    !evidence ||
-    isPublic === undefined ||
-    !bugType ||
-    !affectedEndpoints
-  ) {
-    return res.status(400).json({ message: 'Missing required fields' });
+    return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
   }
 
   try {
-    const userId = token.uid as string;
+    const formData = await req.formData();
 
-    // 3. Fetch the user's data to get their role and account status
+    // Get JSON string and parse it
+    const reportJson = formData.get('report') as string | null;
+
+    if (!reportJson) {
+      return NextResponse.json({ message: 'Missing report data' }, { status: 400 });
+    }
+
+    const reportData = JSON.parse(reportJson);
+
+    // Extract individual fields from parsed JSON
+    const {
+      programId,
+      title,
+      severity,
+      bugType,
+      description,
+      stepsToReproduce,
+      affectedEndpoints,
+      isPublic,
+    } = reportData;
+
+    if (
+      !programId ||
+      !title ||
+      !description ||
+      !stepsToReproduce ||
+      isPublic === undefined ||
+      !bugType ||
+      !affectedEndpoints
+    ) {
+      return NextResponse.json({ message: 'Missing required fields' }, { status: 400 });
+    }
+
+    // Normalize affectedEndpoints (string or array)
+    let affectedEndpointsArray: string[] = [];
+    if (typeof affectedEndpoints === 'string') {
+      affectedEndpointsArray = affectedEndpoints
+        .split(',')
+        .map((e: string) => e.trim())
+        .filter((e: string) => e.length > 0);
+    } else if (Array.isArray(affectedEndpoints)) {
+      affectedEndpointsArray = affectedEndpoints;
+    }
+
+    // Get user info
+    const userId = token.id as string;
     const userDocRef = db.collection('Users').doc(userId);
     const userDocSnap = await userDocRef.get();
 
     if (!userDocSnap.exists) {
-      return res.status(404).json({ message: 'User not found' });
+      return NextResponse.json({ message: 'User not found' }, { status: 404 });
     }
 
     const userData = userDocSnap.data() as User;
 
-    // Check account status and role
     if (
       userData.accountStatus === 'inactive' ||
       userData.accountStatus === 'banned' ||
       userData.accountStatus === 'deleted'
     ) {
-      return res.status(403).json({ message: 'User account is not accessible' });
+      return NextResponse.json({ message: 'User account is not accessible' }, { status: 403 });
     }
 
-    // Only hackers should be able to create reports
     if (userData.role !== 'hacker') {
-      return res.status(403).json({ message: 'Access denied. Only hackers can create reports.' });
+      return NextResponse.json({ message: 'Access denied. Only hackers can create reports.' }, { status: 403 });
     }
 
-    // 4. Create the report document
+    // Handle evidence files (could be multiple)
+    const evidenceUrls: string[] = [];
+    const evidenceFormData = formData.getAll('evidence');
+console.log(evidenceFormData);
+    for (const fileItem of evidenceFormData) {
+      if (fileItem instanceof File) {
+        const buffer = Buffer.from(await fileItem.arrayBuffer());
+        const url = await uploadBufferToCloudinary(buffer, fileItem.name);
+        evidenceUrls.push(url);
+      }
+    }
+
+    // Create report document
     const newReport: Partial<Report> = {
       programId,
-      hackerIds: [userId], // Associate the report with the submitting hacker
+      hackerIds: [userId],
       title,
       description,
       stepsToReproduce,
-      evidence,
-      status: 'pending', // Set default status for new reports
+      evidence: evidenceUrls,
+      status: 'Open',
       rewardPoints: 0,
       reputationChange: 0,
-      severity: severity || 'unassigned', // Set default severity
+      severity: severity || 'unassigned',
       handledBy: [],
-      isPublic: false,
+      isPublic,
       bugType,
-      affectedEndpoints,
+      affectedEndpoints: affectedEndpointsArray,
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
     };
 
     const docRef = await db.collection('reports').add(newReport);
 
-    return res.status(201).json({ 
-      message: 'Report created successfully',
-      reportId: docRef.id,
-    });
+    return NextResponse.json(
+      {
+        message: 'Report created successfully',
+        reportId: docRef.id,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     console.error('Error creating report:', error);
-    return res.status(500).json({ message: 'Internal Server Error' });
+    return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });
   }
 }

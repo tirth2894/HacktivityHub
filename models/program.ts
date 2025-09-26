@@ -10,7 +10,7 @@ export type Program = {
   minRewardPoint: number;
   maxRewardPoint: number;
   visibility: string;
-  status: string;
+  status: 'active' | 'paused' | 'deleted';
   focusAreas: string[];
   avgResponseTime: number;
   website: string;

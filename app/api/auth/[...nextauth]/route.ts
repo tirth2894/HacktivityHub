@@ -1,8 +1,8 @@
 import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { compare } from "bcryptjs";
-import { firestore } from "../../../lib/firebaseAdmin"; // Adjust path as needed for your app directory structure
-import { User } from "../../../models/user"; // Import your User model
+import { firestore } from "../../../../lib/firebaseAdmin"; // Adjust path as needed for your app directory structure
+import { User } from "../../../../models/user"; // Import your User model
 
 const handler = NextAuth({
   secret: process.env.NEXTAUTH_SECRET,
@@ -36,7 +36,8 @@ const handler = NextAuth({
         // 2. Get the user data and check the password
         const userDoc = snapshot.docs[0];
         const user = userDoc.data() as User; // Use the User model for type-safety
-
+        console.log(userDoc)
+        console.log(  user)
         // Ensure the stored password is valid and hash it for comparison
         if (!user.password || typeof user.password !== 'string') {
           console.log("Password field is missing or invalid.");

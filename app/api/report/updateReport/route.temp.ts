@@ -2,8 +2,8 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { firestore as db } from '../../../../lib/firebaseAdmin';
 import { getToken } from 'next-auth/jwt';
 import { User } from '../../../../models/user';
-import { FieldValue } from 'firebase-admin/firestore';
-
+import { Timestamp } from 'firebase-admin/firestore';
+import { Report } from '../../../../models/report';
 export default async function updateReport(
     req: NextApiRequest,
     res: NextApiResponse
@@ -25,14 +25,9 @@ export default async function updateReport(
     }
 
     const {
-        title,
-        description,
-        stepsToReproduce,
-        evidence,
+        title,       
         isPublic,
         bugType,
-        affectedEndpoints,
-        hackerIds,
         status,
         rewardPoints,
         reputationChange,
@@ -69,18 +64,19 @@ export default async function updateReport(
         const isHacker = userData.role === 'hacker';
         const isCompany = userData.role === 'company';
 
-        const updateData: Record<string, any> = {
-            updatedAt: FieldValue.serverTimestamp(),
-        };
+       const updateData: Partial<Report> & { updatedAt: FirebaseFirestore.FieldValue } = {
+  updatedAt: Timestamp.now(),
+};
+
 
         if (isHacker) {
 
             if (!reportData?.hackerIds.includes(userId)) {
                 return res.status(403).json({ message: 'Access denied. You can only update your own reports.' });
             }
-            if (hackerIds !== undefined && hackerIds !== null && Array.isArray(hackerIds)) {
-                updateData.hackerIds = FieldValue.arrayUnion(...hackerIds);
-            }
+            // if (hackerIds !== undefined && hackerIds !== null && Array.isArray(hackerIds)) {
+            //     updateData.hackerIds = FieldValue.arrayUnion(...hackerIds);
+            // }
             // if (title !== undefined && title !== null) updateData.title = title;
             // if (description !== undefined && description !== null) updateData.description = description;
             // if (stepsToReproduce !== undefined && stepsToReproduce !== null) updateData.stepsToReproduce = stepsToReproduce;

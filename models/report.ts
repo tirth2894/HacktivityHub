@@ -6,7 +6,7 @@ export type Report = {
   hackerIds: string[];
   title: string;
   description: string;
-  stepsToReproduce: string[];
+  stepsToReproduce: string;
   evidence: string[];
   status: string;
   rewardPoints: number;

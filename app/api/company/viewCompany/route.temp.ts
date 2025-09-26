@@ -3,7 +3,6 @@ import { firestore as db } from '../../../../lib/firebaseAdmin';
 import { getToken } from 'next-auth/jwt';
 import { User } from '../../../../models/user';
 import { Company } from '../../../../models/company'; // Import the Company model
-import { doc, getDoc } from 'firebase/firestore';
 
 export default async function viewCompanyProfile(
   req: NextApiRequest,
@@ -51,7 +50,7 @@ export default async function viewCompanyProfile(
       return res.status(403).json({ message: 'User account is not accessible' });
     }
 
-    // Combine company and safe user data for the final response
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, ...safeUserData } = userData;
     const combinedProfile = {
       ...companyData,

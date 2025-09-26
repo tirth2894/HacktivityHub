@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { Mail, Lock, Eye, EyeOff, LogIn } from "lucide-react"
 import { ThemeToggle } from "@/components/theme-toggle"
-
+import { signIn } from "next-auth/react"
 import {
   Card,
   CardHeader,
@@ -23,11 +23,39 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    console.log("Common login:", { email, password })
-    router.push("/auth/2fa") // ✅ Redirect after login
+ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+
+  // Call NextAuth signIn function with credentials provider
+  const result = await signIn("credentials", {
+    redirect: false, // Important: prevent automatic redirect
+    email,
+    password,
+  });
+
+  if (result?.error) {
+    console.log("Login failed:", result.error);
+    // show error to user here
+    return;
   }
+
+  if (result?.ok) {
+    // Get session to check role
+    const sessionRes = await fetch("/api/auth/session");
+    const sessionData = await sessionRes.json();
+
+    if (sessionData?.user?.role === "hacker") {
+      router.push("/hacker/dashboard");
+    } else if (sessionData?.user?.role === "company") {
+      router.push("/company/dashboard");
+    } else {
+      // Unknown role, redirect or show error
+      console.log("Unauthorized role");
+      // maybe redirect to a default page or show error message
+    }
+  }
+};
+
 
   return (
     <div className="flex min-h-screen items-center justify-center relative bg-gradient-to-br from-background via-background to-muted px-4">

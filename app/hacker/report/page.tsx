@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Card,
 } from "@/components/ui/card";
@@ -25,66 +25,154 @@ import {
   Shield,
 } from "lucide-react";
 import Link from "next/link";
-
+import { Timestamp } from "firebase-admin/firestore";
+/* eslint-disable @typescript-eslint/no-explicit-any */
 type Severity = "Low" | "Medium" | "High" | "Critical";
 
 type Report = {
   id: string;
   title: string;
-  hacker: string;
-  date: Date;
+  usernames?: string[];
+  hackerName?: string[];
+  createdAt: Date;
   type: string;
   company: string;
-  reward: number;
+  rewardPoints: number;
   severity: Severity;
+  programTitle: string;
+  companyName: string;
+  updatedAt: Timestamp;
 };
 
 export default function Page() {
+  // function parseTimestamp(timestamp: any): string {
+  //   if (
+  //     typeof timestamp === 'object' &&
+  //     timestamp !== null &&
+  //     '_seconds' in timestamp
+  //   ) {
+  //     const date = new Date(timestamp._seconds * 1000); // Convert to JS Date
+  //     return date.toLocaleString(); // Or .toDateString(), etc.
+  //   }
+
+  //   return 'Not resolved yet';
+  // }
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState("date"); // default sorting
   const [activeTab, setActiveTab] = useState("public");
   const pageSize = 6;
+  const [reports, setReports] = useState<Report[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [loading, setLoading] = useState(true);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [error, setError] = useState('');
+  const [hackerReports, setHackerReports] = useState<Report[]>([]);
+  
+  useEffect(() => {
+      const fetchReports = async () => {
+        try {
+          const res = await fetch('/api/report/viewReport/viewHackerReports');
+  
+          if (!res.ok) {
+            throw new Error(`Error ${res.status}: ${await res.text()}`);
+          }
+  
+         const data = await res.json();
 
-  const publicReports: Report[] = [
-    { id: "1", title: "SQL Injection in Login", company: "BugCorp", hacker: "John Doe", date: new Date("2025-08-15"), type: "SQL Injection", reward: 500, severity: "High" },
-    { id: "2", title: "Privilege Escalation in Dashboard", company: "BugCorp", hacker: "Alice Smith", date: new Date("2025-08-20"), type: "Privilege Escalation", reward: 800, severity: "Critical" },
-    { id: "3", title: "CSRF on Payment Page", company: "BugCorp", hacker: "David Miller", date: new Date("2025-08-25"), type: "CSRF", reward: 300, severity: "Medium" },
-    { id: "4", title: "XSS in Profile Section", company: "BugCorp", hacker: "Sophia Taylor", date: new Date("2025-08-26"), type: "Cross-Site Scripting", reward: 450, severity: "High" },
-    { id: "5", title: "Sensitive Data Exposure via API", company: "BugCorp", hacker: "Michael Brown", date: new Date("2025-08-22"), type: "Sensitive Data Exposure", reward: 1200, severity: "Critical" },
-    { id: "6", title: "IDOR in User Settings", company: "BugCorp", hacker: "Emma Johnson", date: new Date("2025-08-19"), type: "IDOR", reward: 600, severity: "Medium" },
-  ];
+        const formattedReports = data.map((report: any) => ({
+        ...report,
+        createdAt:
+          report.createdAt?._seconds != null
+            ? new Date(report.createdAt._seconds * 1000)
+            : new Date(0), // fallback to Epoch start
+        updatedAt:
+          report.updatedAt?._seconds != null
+            ? new Date(report.updatedAt._seconds * 1000)
+            : new Date(0),
+      }));
 
-  const myReports: Report[] = [
-    { id: "7", title: "SSRF in File Upload", company: "Google", hacker: "You", date: new Date("2025-08-21"), type: "SSRF", reward: 950, severity: "High" },
-    { id: "8", title: "Open Redirect on Login", company: "Microsoft", hacker: "You", date: new Date("2025-08-23"), type: "Open Redirect", reward: 200, severity: "Low" },
-    { id: "9", title: "Weak Password Reset Token", company: "Apple", hacker: "You", date: new Date("2025-08-18"), type: "Authentication Bypass", reward: 700, severity: "Medium" },
-    { id: "10", title: "RCE in Report Generator", company: "Meta", hacker: "You", date: new Date("2025-08-27"), type: "Remote Code Execution", reward: 2500, severity: "Critical" },
-    { id: "11", title: "Clickjacking on Settings Page", company: "Amazon", hacker: "You", date: new Date("2025-08-16"), type: "Clickjacking", reward: 350, severity: "Low" },
-    { id: "12", title: "Directory Traversal in File Viewer", company: "Netflix", hacker: "You", date: new Date("2025-08-24"), type: "Directory Traversal", reward: 900, severity: "High" },
-  ];
+          setHackerReports(formattedReports);
 
-  // Get current reports based on active tab
-  const currentReports = activeTab === "public" ? publicReports : myReports;
+          console.log('Fetched reports:', formattedReports);
+        } catch (err: any) {
+          console.error('Failed to fetch reports:', err);
+          setError(err.message || 'Unknown error');
+        } finally {
+          setLoading(false);
+        }
+      };
+  
+      fetchReports();
+    }, []);
+  
+  useEffect(() => {
+    const fetchReports = async () => {
+      try {
+        const res = await fetch('/api/report/viewReport');
 
-  // Filtering
-  const filteredReports = currentReports.filter(
-    (r) =>
-      r.title.toLowerCase().includes(search.toLowerCase()) ||
-      r.hacker.toLowerCase().includes(search.toLowerCase()) ||
-      r.type.toLowerCase().includes(search.toLowerCase()) ||
-      r.company.toLowerCase().includes(search.toLowerCase())
+        if (!res.ok) {
+          const { message } = await res.json();
+          throw new Error(message || 'Failed to fetch public reports');
+        }
+
+        const data = await res.json();
+
+        const formattedReports = data.map((report: any) => ({
+        ...report,
+        createdAt:
+          report.createdAt?._seconds != null
+            ? new Date(report.createdAt._seconds * 1000)
+            : new Date(0), // fallback to Epoch start
+        updatedAt:
+          report.updatedAt?._seconds != null
+            ? new Date(report.updatedAt._seconds * 1000)
+            : new Date(0),
+      }));
+
+      setReports(formattedReports);
+
+        console.log(data);
+      } catch (err: any) {
+        setError(err.message || 'Something went wrong');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchReports();
+  }, []);
+  function getReporterName(report: Partial<Report>): string {
+  if (Array.isArray(report.usernames)) {
+    return report.usernames.join(', ');
+  }
+  if (typeof report.hackerName === 'string') {
+    return report.hackerName;
+  }
+  return 'Unknown';
+}
+
+  const activeReports = activeTab === "my reports" ? (hackerReports || []) : reports;
+
+  const filteredReports = activeReports.filter((r) =>
+    r.title?.toLowerCase().includes(search.toLowerCase()) ||
+    r.type?.toLowerCase().includes(search.toLowerCase()) ||
+    r.companyName?.toLowerCase().includes(search.toLowerCase()) ||
+    (Array.isArray(r.usernames) &&
+      r.usernames.some((username) =>
+        username?.toLowerCase().includes(search.toLowerCase())
+      ))
   );
 
   // Sorting
   const sortedReports = [...filteredReports].sort((a, b) => {
     switch (sortBy) {
       case "newest":
-        return b.date.getTime() - a.date.getTime();
+        return b.createdAt.getTime() - a.createdAt.getTime();
       case "oldest":
-        return a.date.getTime() - b.date.getTime();
+        return a.createdAt.getTime() - b.createdAt.getTime();
       case "reward":
-        return b.reward - a.reward;
+        return b.rewardPoints - a.rewardPoints;
       case "severity":
         const order: Severity[] = ["Low", "Medium", "High", "Critical"];
         return order.indexOf(b.severity) - order.indexOf(a.severity);
@@ -98,6 +186,8 @@ export default function Page() {
     (page - 1) * pageSize,
     page * pageSize
   );
+
+
 
   return (
     <div className="container p-6 max-w-5xl mx-auto space-y-6">
@@ -177,24 +267,20 @@ export default function Page() {
                   <div className="flex items-center gap-6 text-sm text-muted-foreground">
                     <div className="flex items-center gap-2">
                       <User className="h-4 w-4" />
-                      <span>{report.hacker}</span>
+                      <span>{getReporterName(report)}</span>
+
                     </div>
                     <div className="flex items-center gap-1">
-                      <Shield className="w-4 h-4" /> {report.company}
+                      <Shield className="w-4 h-4" /> {report.companyName}
                     </div>
                     <div className="flex items-center gap-2">
                       <Award className="h-4 w-4" />
-                      <span className="font-medium">${report.reward.toLocaleString()}</span>
+                      <span className="font-medium">{report.rewardPoints}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4" />
-                      <span>
-                        {report.date.toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
-                      </span>
+                      <span>{report.createdAt?.toLocaleString()}</span>
+
                     </div>
                   </div>
                 </Card>
@@ -271,23 +357,24 @@ export default function Page() {
                   <div className="flex items-center gap-6 text-sm text-muted-foreground">
                     <div className="flex items-center gap-2">
                       <User className="h-4 w-4" />
-                      <span>{report.hacker}</span>
+                      <span>{report.hackerName}</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <Shield className="w-4 h-4" /> {report.company}
+                      <Shield className="w-4 h-4" /> {report.companyName}
                     </div>
                     <div className="flex items-center gap-2">
                       <Award className="h-4 w-4" />
-                      <span className="font-medium">${report.reward.toLocaleString()}</span>
+                      <span className="font-medium">{report.rewardPoints}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4" />
                       <span>
-                        {report.date.toLocaleDateString("en-US", {
+                        {/* {new Date(report.createdAt).toLocaleDateString("en-US", {
                           month: "short",
                           day: "numeric",
                           year: "numeric",
-                        })}
+                        })} */}
+                        {report.updatedAt?.toLocaleString()}
                       </span>
                     </div>
                   </div>

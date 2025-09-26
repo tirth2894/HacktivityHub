@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState,useEffect } from "react"
 import {
   Card,
   CardContent,
@@ -21,24 +21,24 @@ import { ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react"
 
 type Hacker = {
   id: string
-  name: string
-  reward: number
-  reports: number
+  username: string
+  rewardPoints: number
+  reportsCount: number
   isCurrentUser: boolean
 }
 
-const leaderboardData: Hacker[] = [
-  { id: "1", name: "Alice", reward: 15000, reports: 34, isCurrentUser: false },
-  { id: "2", name: "BugHunter", reward: 12500, reports: 45, isCurrentUser: false },
-  { id: "3", name: "CyberKnight", reward: 10000, reports: 28, isCurrentUser: false },
-  { id: "4", name: "UserYou", reward: 5000, reports: 12, isCurrentUser: true },
-  { id: "5", name: "WhiteHat", reward: 4800, reports: 15, isCurrentUser: false },
-  { id: "6", name: "SecurePro", reward: 4500, reports: 11, isCurrentUser: false },
-  { id: "7", name: "TheGuardian", reward: 2000, reports: 7, isCurrentUser: false },
-  { id: "8", name: "DarkHunter", reward: 3000, reports: 9, isCurrentUser: false },
-  { id: "9", name: "ZeroDay", reward: 7000, reports: 20, isCurrentUser: false },
-  { id: "10", name: "Phantom", reward: 6000, reports: 18, isCurrentUser: false },
-]
+// const leaderboardData: Hacker[] = [
+//   { id: "1", name: "Alice", reward: 15000, reports: 34, isCurrentUser: false },
+//   { id: "2", name: "BugHunter", reward: 12500, reports: 45, isCurrentUser: false },
+//   { id: "3", name: "CyberKnight", reward: 10000, reports: 28, isCurrentUser: false },
+//   { id: "4", name: "UserYou", reward: 5000, reports: 12, isCurrentUser: true },
+//   { id: "5", name: "WhiteHat", reward: 4800, reports: 15, isCurrentUser: false },
+//   { id: "6", name: "SecurePro", reward: 4500, reports: 11, isCurrentUser: false },
+//   { id: "7", name: "TheGuardian", reward: 2000, reports: 7, isCurrentUser: false },
+//   { id: "8", name: "DarkHunter", reward: 3000, reports: 9, isCurrentUser: false },
+//   { id: "9", name: "ZeroDay", reward: 7000, reports: 20, isCurrentUser: false },
+//   { id: "10", name: "Phantom", reward: 6000, reports: 18, isCurrentUser: false },
+// ]
 
 type SortKey = "reward" | "reports"
 
@@ -48,22 +48,33 @@ export default function LeaderboardPage() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc")
   const [page, setPage] = useState(1)
   const pageSize = 10
-
+const [leaderboard, setLeaderboard] = useState<Hacker[]>([])
   // Filtering by search
-  const filteredData = leaderboardData.filter((hacker) =>
-    hacker.name.toLowerCase().includes(search.toLowerCase())
-  )
+ const filteredData = leaderboard.filter((hacker) =>
+  hacker.username.toLowerCase().includes(search.toLowerCase())
+)
+
+
+  
+useEffect(() => {
+  const fetchLeaderboard = async () => {
+    const res = await fetch('/api/hacker/viewHacker/viewAllHackers');
+    const data = await res.json();
+     setLeaderboard(Array.isArray(data.leaderboard) ? data.leaderboard : []);
+    console.log(data);
+  };
+
+  fetchLeaderboard();
+}, []);
 
   // Sorting
   const sortedData = [...filteredData].sort((a, b) => {
-    const valA = a[sortKey]
-    const valB = b[sortKey]
-    return sortOrder === "asc" ? valA - valB : valB - valA
-  })
+  const valA = a[sortKey === "reward" ? "rewardPoints" : "reportsCount"] as number;
+const valB = b[sortKey === "reward" ? "rewardPoints" : "reportsCount"] as number;
+return sortOrder === "asc" ? valA - valB : valB - valA;
+});
 
-  // Pagination
-  const totalPages = Math.ceil(sortedData.length / pageSize)
-  const paginatedData = sortedData.slice((page - 1) * pageSize, page * pageSize)
+const paginatedData = sortedData.slice((page - 1) * pageSize, page * pageSize);
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -122,7 +133,7 @@ export default function LeaderboardPage() {
             <TableBody>
               {paginatedData.map((hacker, index) => (
                 <TableRow
-                  key={hacker.id}
+                  key={hacker.username}
                   className={cn(
                     hacker.isCurrentUser && "bg-primary/10 border-primary "
                   )}
@@ -132,7 +143,7 @@ export default function LeaderboardPage() {
                     <div className="flex items-center gap-2">
                       <Avatar className="w-8 h-8 border">
                         <AvatarFallback className="bg-primary/10 text-primary font-bold">
-                          {hacker.name.charAt(0)}
+                          {hacker.username.charAt(0)}
                         </AvatarFallback>
                       </Avatar>
                       <span
@@ -141,15 +152,15 @@ export default function LeaderboardPage() {
                           hacker.isCurrentUser && "text-primary font-semibold"
                         )}
                       >
-                        {hacker.name}
+                        {hacker.username}
                       </span>
                     </div>
                   </TableCell>
                   <TableCell>
-                    {hacker.reward.toLocaleString()} Points
+                    {hacker.rewardPoints.toLocaleString()} Points
                   </TableCell>
                   <TableCell>
-                    {hacker.reports}
+                    {hacker.reportsCount} Reports
                   </TableCell>
                 </TableRow>
               ))}
@@ -169,13 +180,13 @@ export default function LeaderboardPage() {
             </Button>
 
             <span className="text-sm">
-              Page {page} of {totalPages}
+              Page {page} of {Math.ceil(sortedData.length / pageSize) || 1}
             </span>
 
             <Button
               variant="ghost"
               size="icon"
-              disabled={page === totalPages}
+              disabled={page === Math.ceil(sortedData.length / pageSize)}
               onClick={() => setPage((p) => p + 1)}
               className="h-8 w-8"
             >

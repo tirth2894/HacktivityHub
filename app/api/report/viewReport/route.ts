@@ -1,31 +1,28 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { firestore as db } from '../../../../lib/firebaseAdmin';
+import { NextRequest, NextResponse } from 'next/server';
+import { firestore as db } from '@/lib/firebaseAdmin';
 import { getToken } from 'next-auth/jwt';
-import { User } from '../../../../models/user';
+import { User } from '@/models/user';
 
-export default async function viewPublicReports(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
-  if (req.method !== 'GET') {
-    return res.status(405).json({ message: 'Method Not Allowed' });
-  }
-
-  // 1. Authorize the request with NextAuth.js
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
-  if (!token) {
-    return res.status(401).json({ message: 'Not authenticated' });
-  }
-
+export async function GET(req: NextRequest) {
   try {
-    const userId = token.uid as string;
+    // 1. Authorize the request
+    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
 
-    // 2. Fetch the user's data to check their status
+    if (!token) {
+      return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
+    }
+
+    const userId = token.id;
+    if (!userId) {
+      return NextResponse.json({ message: 'User ID missing in token' }, { status: 401 });
+    }
+
+    // 2. Validate user
     const userDocRef = db.collection('Users').doc(userId);
     const userDocSnap = await userDocRef.get();
 
     if (!userDocSnap.exists) {
-      return res.status(404).json({ message: 'User not found' });
+      return NextResponse.json({ message: 'User not found' }, { status: 404 });
     }
 
     const userData = userDocSnap.data() as User;
@@ -35,23 +32,75 @@ export default async function viewPublicReports(
       userData.accountStatus === 'banned' ||
       userData.accountStatus === 'deleted'
     ) {
-      return res.status(403).json({ message: 'User account is not accessible' });
+      return NextResponse.json({ message: 'User account is not accessible' }, { status: 403 });
     }
 
-    // 3. Query reports collection for reports that are public
+    // 3. Fetch public reports
     const reportsRef = db.collection('reports');
-    const q = reportsRef.where('isPublic', '==', true);
-    const querySnapshot = await q.get();
+    const querySnapshot = await reportsRef.where('isPublic', '==', true).get();
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const reports: any[] = [];
-    querySnapshot.forEach((doc) => {
-      const reportData = doc.data();
-      reports.push({ id: doc.id, ...reportData });
-    });
 
-    return res.status(200).json(reports);
+    for (const doc of querySnapshot.docs) {
+      const reportData = doc.data();
+      const reportId = doc.id;
+
+      // 4. Fetch program title and company name
+      let programTitle = 'Unknown Program';
+      let companyName = 'Unknown Company';
+
+      if (reportData.programId) {
+        const programDoc = await db.collection('program').doc(reportData.programId).get();
+        if (programDoc.exists) {
+          const programData = programDoc.data();
+          programTitle = programData?.title || 'Unknown Program';
+
+          if (programData?.companyId) {
+            const companyDoc = await db.collection('Users').doc(programData.companyId).get();
+            if (companyDoc.exists) {
+              const companyData = companyDoc.data() as User;
+              companyName =
+                companyData?.username || companyData?.username || 'Unknown Company';
+            }
+          }
+        }
+      }
+
+      // 5. Fetch reporter usernames (multiple hackerIds)
+      const hackerIds: string[] = reportData.hackerIds || []; // default to empty array
+      const usernames: string[] = [];
+
+      for (const hackerId of hackerIds) {
+        try {
+          const userDoc = await db.collection('Users').doc(hackerId).get();
+          if (userDoc.exists) {
+            const userData = userDoc.data() as User;
+            usernames.push(userData?.username || 'Unknown User');
+          } else {
+            usernames.push('Unknown User');
+          }
+        } catch (err) {
+          console.log(err)
+          console.warn(`Failed to fetch user for ID ${hackerId}`);
+          usernames.push('Unknown User');
+        }
+      }
+
+      // 6. Add enriched report
+      reports.push({
+        id: reportId,
+        ...reportData,
+        programTitle,
+        companyName,
+        usernames, // ✅ list of hacker usernames
+      });
+    }
+
+    return NextResponse.json(reports, { status: 200 });
+
   } catch (error) {
     console.error('Error fetching public reports:', error);
-    return res.status(500).json({ message: 'Internal Server Error' });
+    return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });
   }
 }

@@ -1,8 +1,8 @@
 "use client"
-
+import { signOut } from "next-auth/react";
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Mail, ShieldCheck, Trophy, Star, Award } from "lucide-react"
+import { Mail, ShieldCheck, Trophy,  Award } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -16,27 +16,206 @@ import {
 } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { useEffect, useState } from "react";
+import { Timestamp } from "firebase-admin/firestore";
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
+type HackerProfile = {
+  userId: string;
+  username: string;
+  email: string;
+  accountStatus: "active" | "inactive" | "banned" | "deleted";
+  profilePic?: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+
+  reputationPoints: number;
+  rewardPoints: number;
+  badges: string[];
+  rank: number;
+};
+
+type Report = {
+  programId: string;
+  title: string;
+  description: string;
+  rewardPoints: number;
+  status: string;
+  programName?: string; // optional to map program/company names
+};
 export default function HackerProfile() {
-  const stats = [
-    { title: "Global Rank", value: "#5", icon: <Trophy className="w-6 h-6 text-primary" /> },
-    { title: "Reputation", value: "345", icon: <ShieldCheck className="w-6 h-6 text-primary" /> },
-    { title: "Reports", value: "56", icon: <Mail className="w-6 h-6 text-primary" /> },
-    { title: "Rewards", value: "1321", icon: <Award className="w-6 h-6 text-primary" /> },
-  ]
+  const [hacker, setHacker] = useState<HackerProfile | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [loading, setLoading] = useState(true);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [error, setError] = useState<string | null>(null);
+  const [reports, setReports] = useState<Report[]>([]);
+  const [allReports, setAllReports] = useState<Report[]>([]);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+const [currentPassword, setCurrentPassword] = useState('');
+const [newPassword, setNewPassword] = useState('');
+const [confirmPassword, setConfirmPassword] = useState('');
+const [isChangePasswordDialogOpen, setIsChangePasswordDialogOpen] = useState(false);
 
-  const specialThanks = [
-    { name: "Google", logo: "/logos/google.png", rewards: 5000, reports: 12 },
-    { name: "Meta", logo: "/logos/meta.png", rewards: 3200, reports: 8 },
-    { name: "Microsoft", logo: "/logos/ms.png", rewards: 2100, reports: 6 },
-    { name: "Apple", logo: "/logos/apple.png", rewards: 1800, reports: 5 },
-    { name: "Tesla", logo: "/logos/tesla.png", rewards: 1500, reports: 3 },
-    { name: "Amazon", logo: "/logos/amazon.png", rewards: 1200, reports: 4 },
-    { name: "Netflix", logo: "/logos/netflix.png", rewards: 900, reports: 2 },
-    { name: "Spotify", logo: "/logos/spotify.png", rewards: 800, reports: 3 },
-    { name: "Uber", logo: "/logos/uber.png", rewards: 700, reports: 2 },
-    { name: "Airbnb", logo: "/logos/airbnb.png", rewards: 600, reports: 1 },
-  ]
+const handleChangePassword = async () => {
+  if (!currentPassword || !newPassword || !confirmPassword) {
+    return alert("Please fill in all fields.");
+  }
+
+  if (newPassword !== confirmPassword) {
+    return alert("New password and confirmation do not match.");
+  }
+
+  try {
+    const res = await fetch('/api/user/updateUser', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        curPassword: currentPassword,
+        password: newPassword,
+      }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.message || "Failed to change password");
+    }
+
+    alert("Password changed successfully!");
+    // Clear fields (optional)
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setIsChangePasswordDialogOpen(false);
+  } catch (err: any) {
+    alert(err.message || "Something went wrong");
+  }
+};
+
+
+  useEffect(() => {
+    if (hacker) {
+      setName(hacker.username || '');
+      setEmail(hacker.email || '');
+    }
+  }, [hacker]);
+
+  useEffect(() => {
+    const fetchHackerProfile = async () => {
+      try {
+        const res = await fetch(`/api/hacker/viewHacker`);
+        if (!res.ok) throw new Error("Failed to fetch hacker profile");
+
+        const data = await res.json();
+        setHacker(data);
+        console.log(data)
+        console.log(data)
+      } catch (err: any) {
+        setError(err.message || "Unexpected error");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchHackerProfile();
+  }, []);
+
+  useEffect(() => {
+    const fetchReports = async () => {
+      try {
+        const res = await fetch(`/api/report/viewReport/viewHackerReports`);
+        if (!res.ok) throw new Error("Failed to fetch reports");
+
+        const allReports: Report[] = await res.json();
+        setAllReports(allReports);
+        console.log(allReports)
+        // Filter reports that are resolved and have rewardPoints > 0
+        const rewardedReports = allReports.filter(
+          (report) =>
+            report.status.toLowerCase() === "resolved" &&
+            Number(report.rewardPoints) > 0
+        );
+        console.log(rewardedReports)
+        setReports(rewardedReports);
+      } catch (err: any) {
+        setError(err.message || "Unexpected error fetching reports");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchReports();
+  }, []);
+
+  const handleUpdateProfile = async () => {
+    try {
+      console.log(name,email)
+      const res = await fetch('/api/hacker/updateHacker', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ username: name, email }),
+      });
+
+      if (!res.ok) {
+        const { message } = await res.json();
+        throw new Error(message || 'Failed to update profile');
+      }
+
+      const updatedData = await res.json();
+      setHacker((prev) => prev ? { ...prev, username: updatedData.username, email: updatedData.email } : prev);
+      if (hacker) {
+        hacker.username = updatedData.username;
+        hacker.email = updatedData.email;
+      }
+      alert('Profile updated successfully!');
+      setIsDialogOpen(false);
+    } catch (err: any) {
+      alert(err.message || 'Something went wrong');
+    }
+  };
+
+  const stats = [
+    {
+      title: "Global Rank",
+      value: hacker?.rank ?? 0,
+      icon: <Trophy className="w-6 h-6 text-primary" />,
+    },
+    {
+      title: "Reputation",
+      value: hacker?.reputationPoints ?? 0,
+      icon: <ShieldCheck className="w-6 h-6 text-primary" />,
+    },
+    {
+      title: "Reports",
+      value: allReports.length ?? 0,
+      icon: <Mail className="w-6 h-6 text-primary" />,
+    },
+    {
+      title: "Rewards",
+      value: hacker?.rewardPoints ?? 0,
+      icon: <Award className="w-6 h-6 text-primary" />,
+    },
+  ];
+
+  const specialThanks = reports.reduce((acc: Record<string, { rewards: number; reports: number }>, report) => {
+    // Use programId as key, or better: programName if available
+    const key = report.programName || report.programId || "Unknown";
+
+    if (!acc[key]) {
+      acc[key] = { rewards: 0, reports: 0 };
+    }
+    acc[key].rewards += Number(report.rewardPoints);
+    acc[key].reports += 1;
+
+    return acc;
+  }, {});
 
   return (
     <div className="container mx-auto p-6">
@@ -52,25 +231,26 @@ export default function HackerProfile() {
                 N
               </AvatarFallback>
             </Avatar>
-            <h2 className="mt-4 text-3xl font-bold tracking-tight">Neo</h2>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight">{hacker?.username || "Anonymous"}</h2>
             <p className="text-muted-foreground flex items-center gap-2 text-sm">
-              <Mail className="w-4 h-4" /> neo@hackmail.com
+              <Mail className="w-4 h-4" /> {hacker?.email || "No email"}
             </p>
+
             <Separator className="my-4 w-full" />
-            <div className="flex flex-wrap justify-center gap-2 mt-2">
-              <Badge className="px-3 py-1 flex items-center gap-1 bg-green-500/10 text-green-500 border-green-500/20">
-                <ShieldCheck className="w-4 h-4" /> Verified
-              </Badge>
-              <Badge className="px-3 py-1 flex items-center gap-1 bg-amber-500/10 text-amber-500 border-amber-500/20">
-                <Trophy className="w-4 h-4" /> Top 10
-              </Badge>
-              <Badge className="px-3 py-1 flex items-center gap-1 bg-sky-500/10 text-sky-500 border-sky-500/20">
+            <div className="flex flex-wrap justify-center gap-2 mb-2">
+              {hacker?.badges[0] && <Badge className="px-3 py-1 flex items-center gap-1 bg-green-500/10 text-green-500 border-green-500/20">
+                <ShieldCheck className="w-4 h-4" /> {hacker?.badges[0]}
+              </Badge>}
+              {hacker?.badges[1] && <Badge className="px-3 py-1 flex items-center gap-1 bg-amber-500/10 text-amber-500 border-amber-500/20">
+                <Trophy className="w-4 h-4" /> {hacker?.badges[1]}
+              </Badge>}
+              {/* <Badge className="px-3 py-1 flex items-center gap-1 bg-sky-500/10 text-sky-500 border-sky-500/20">
                 <Star className="w-4 h-4" /> 100+ Reports
-              </Badge>
+              </Badge> */}
             </div>
           </div>
           <div className="flex flex-col gap-4 mt-auto w-full">
-            <Dialog>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="w-full py-4 gap-2">
                   Edit Profile
@@ -83,19 +263,26 @@ export default function HackerProfile() {
                 <div className="grid gap-4 py-4">
                   <div>
                     <Label htmlFor="name">Name</Label>
-                    <Input id="name" placeholder="Neo" className="mt-1" />
+                    <Input id="name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={hacker?.username || "Neo"} className="mt-1" />
                   </div>
                   <div>
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="neo@hackmail.com" className="mt-1" />
+                    <Input id="email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder={hacker?.email || "neo@hackmail.com"} className="mt-1" />
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button className="w-full">Save Changes</Button>
+                  <Button className="w-full" onClick={handleUpdateProfile}>Save Changes</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
-            <Dialog>
+            <Dialog open={isChangePasswordDialogOpen} onOpenChange={setIsChangePasswordDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="w-full py-4 gap-2">
                   Change Password
@@ -108,23 +295,23 @@ export default function HackerProfile() {
                 <div className="grid gap-4 py-4">
                   <div>
                     <Label htmlFor="current-password">Current Password</Label>
-                    <Input id="current-password" type="password" placeholder="••••••••" className="mt-1" />
+                    <Input id="current-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setCurrentPassword(e.target.value)} />
                   </div>
                   <div>
                     <Label htmlFor="new-password">New Password</Label>
-                    <Input id="new-password" type="password" placeholder="••••••••" className="mt-1" />
+                    <Input id="new-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setNewPassword(e.target.value)} />
                   </div>
                   <div>
                     <Label htmlFor="confirm-password">Confirm Password</Label>
-                    <Input id="confirm-password" type="password" placeholder="••••••••" className="mt-1" />
+                    <Input id="confirm-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setConfirmPassword(e.target.value)} />
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button className="w-full">Update Password</Button>
+                  <Button className="w-full" onClick={handleChangePassword}>Update Password</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
-            <Button variant="destructive" size="sm" className="w-full py-4 gap-2">
+            <Button variant="destructive" size="sm" className="w-full py-4 gap-2" onClick={() => signOut({ callbackUrl: "/" })} >
               Log out
             </Button>
           </div>
@@ -145,10 +332,10 @@ export default function HackerProfile() {
           {/* Companies */}
           <Card className="flex-1 p-4 border border-border/50 shadow-md rounded-2xl bg-card flex flex-col">
             <h3 className="text-base font-semibold mb-3 flex items-center gap-2">
-              🎉 Special Thanks
+              Special Thanks
             </h3>
             <div className="flex-1 space-y-3 max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent">
-              {specialThanks.map((c, i) => (
+              {Object.entries(specialThanks).map(([name, data], i) => (
                 <div
                   key={i}
                   className="flex items-center justify-between p-3 rounded-xl border border-border/40 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
@@ -156,19 +343,20 @@ export default function HackerProfile() {
                   <div className="flex items-center gap-3">
                     <Avatar className="w-9 h-9">
                       <AvatarFallback className="bg-primary/20 text-primary text-sm font-bold">
-                        {c.name[0]}
+                        {name[0]}
                       </AvatarFallback>
                     </Avatar>
                     <div>
-                      <p className="text-sm font-medium">{c.name}</p>
-                      <p className="text-xs text-muted-foreground">Rewarded: ${c.rewards}</p>
+                      <p className="text-sm font-medium">{name}</p>
+                      <p className="text-xs text-muted-foreground">Rewarded: {data.rewards} Points</p>
                     </div>
                   </div>
                   <Badge variant="outline" className="text-xs px-2 py-0.5">
-                    {c.reports} Reports
+                    {data.reports} Reports
                   </Badge>
                 </div>
               ))}
+
             </div>
           </Card>
         </div>

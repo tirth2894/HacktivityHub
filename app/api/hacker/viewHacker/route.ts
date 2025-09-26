@@ -1,69 +1,62 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { firestore as db } from '../../../../lib/firebaseAdmin'; // Assuming this path is correct for your project
+// app/api/hacker/viewHacker/route.ts
+import { NextRequest, NextResponse } from 'next/server';
+import { firestore as db } from '../../../../lib/firebaseAdmin'; 
 import { getToken } from 'next-auth/jwt';
-import { User } from '../../../../models/user'; // Assuming you have a User model defined
+import { User } from '../../../../models/user'; 
 
-export default async function viewHackerProfile(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
-  if (req.method !== 'GET') {
-    return res.status(405).json({ message: 'Method Not Allowed' });
-  }
-
+// Use the new App Router syntax by exporting a named function for the HTTP method.
+export async function GET(req: NextRequest) {
   // Authorize the request with NextAuth.js
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+  console.log('Token:', token);
   if (!token) {
-    return res.status(401).json({ message: 'Not authenticated' });
+    return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
   }
 
-  const { hackerId } = req.query;
+  const hackerId = token.id;
 
   if (typeof hackerId !== 'string' || !hackerId) {
-    return res.status(400).json({ message: 'Missing hackerId' });
+    return NextResponse.json({ message: 'Missing hackerId' }, { status: 400 });
   }
 
   try {
     // CORRECTED: Use firebase-admin syntax with collection().doc()
-    const hackerDoc = await db.collection('hackers').doc(hackerId as string).get();
-
-    if (!hackerDoc.exists) {
-      return res.status(404).json({ message: 'Hacker profile not found' });
+      const hackerDoc = await db.collection('Hackers').where("userId", "==", hackerId).limit(1).get();
+    if (hackerDoc.empty) {
+      return NextResponse.json({ message: 'Hacker profile not found' }, { status: 404 });
     }
 
-    const hackerProfile = hackerDoc.data();
+    const hackerProfile = hackerDoc.docs[0].data();
     const userId = hackerProfile?.userId;
 
     if (!userId) {
-        return res.status(404).json({ message: 'Hacker profile has no associated user ID' });
+        return NextResponse.json({ message: 'Hacker profile has no associated user ID' }, { status: 404 });
     }
     
     // CORRECTED: Use firebase-admin syntax with collection().doc()
     const userDoc = await db.collection('Users').doc(userId as string).get();
 
     if (!userDoc.exists) {
-      return res.status(404).json({ message: 'User data not found' });
+      return NextResponse.json({ message: 'User data not found' }, { status: 404 });
     }
 
     const userData = userDoc.data() as User;
 
-    // Check if the user account is active before returning any data
     if (['inactive', 'banned', 'deleted'].includes(userData.accountStatus)) {
-      return res.status(403).json({ message: 'User account is not accessible' });
+      return NextResponse.json({ message: 'User account is not accessible' }, { status: 403 });
     }
-
-    // Explicitly destructure the password field to exclude it from the response
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, ...safeUserData } = userData;
     
-    // Combine the hacker and sanitized user data for the full profile
     const combinedProfile = {
       ...hackerProfile,
       ...safeUserData,
     };
 
-    return res.status(200).json(combinedProfile);
+    return NextResponse.json(combinedProfile, { status: 200 });
+
   } catch (error) {
     console.error('Error fetching hacker profile:', error);
-    return res.status(500).json({ message: 'Internal Server Error' });
+    return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });
   }
 }

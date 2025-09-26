@@ -1,5 +1,5 @@
 "use client"
-
+import { signIn } from "next-auth/react";
 import { useParams, useRouter } from "next/navigation"
 import { useState, ReactNode } from "react"
 import { Shield, Building2, ClipboardCheck, Mail, Lock, User, Eye, EyeOff } from "lucide-react"
@@ -30,16 +30,64 @@ export default function SignupForm() {
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [isLoading, setIsLoading] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [message, setMessage] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setMessage("");
     if (password !== confirmPassword) {
-      alert("Passwords do not match!")
-      return
+      setMessage("Passwords do not match!");
+      setIsLoading(false);
+      return;
     }
-    console.log(`${role} signup:`, { name, email, password })
-    router.push(`/auth/2fa`)
-  }
+
+    try {
+      const res = await fetch("/api/user/createUser", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email,
+          password,
+          username: name,
+          role,
+        }),
+      });
+
+      const data = await res.json();
+      setMessage(data.message);
+      if (res.ok) {
+        const signInResponse = await signIn("credentials", {
+          redirect: false,
+          email,
+          password,
+        });
+
+        if (signInResponse?.ok) {
+          if (role === "hacker") {
+            router.push("/hacker/dashboard");
+          } else if (role === "company") {
+            router.push("/company/dashboard");
+          }
+        } else {
+          setMessage("Failed to sign in after signup.");
+        }
+
+      } else {
+        console.error("Signup failed:", data.message);
+      }
+    } catch (error) {
+      console.error("An unexpected error occurred:", error);
+      setMessage("An unexpected error occurred. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const roleData: Record<string, RoleInfo> = {
     hacker: {

@@ -70,9 +70,10 @@ export default async function updateProgram(
     }
 
     // 5. Build the update object with only the fields provided
-    const updateData: any = {
-      updatedAt: Timestamp.now(),
-    };
+  const updateData: Partial<Program> & { updatedAt: FirebaseFirestore.Timestamp } = {
+  updatedAt: Timestamp.now(),
+};
+
 
     if (title != null) updateData.title = title;
     if (description != null) updateData.description = description;

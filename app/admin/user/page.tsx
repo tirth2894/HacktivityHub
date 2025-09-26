@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogFooter,
+
 } from "@/components/ui/dialog"
 import {
   Tabs,
@@ -23,7 +23,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs"
-import { ArrowUpDown, Trash2, MoreVertical, UserX, UserCheck } from "lucide-react"
+import {  Trash2, MoreVertical, UserX, UserCheck } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -71,10 +71,7 @@ const initialUsers = [
 export default function UsersPage() {
   const [users, setUsers] = useState(initialUsers)
   const [search, setSearch] = useState("")
-  const [sortConfig, setSortConfig] = useState<{
-    key: keyof typeof users[0]
-    direction: "asc" | "desc"
-  } | null>(null)
+ 
 
   const [newUser, setNewUser] = useState({
     name: "",
@@ -91,34 +88,11 @@ export default function UsersPage() {
   const companies = filteredUsers.filter((u) => u.type === "Company")
 
   // Sorting
-  const sortedUsers = [...filteredUsers].sort((a, b) => {
-    if (!sortConfig) return 0
-    const { key, direction } = sortConfig
-    const order = direction === "asc" ? 1 : -1
-    if (a[key] < b[key]) return -1 * order
-    if (a[key] > b[key]) return 1 * order
-    return 0
-  })
 
-  const requestSort = (key: keyof typeof users[0]) => {
-    let direction: "asc" | "desc" = "asc"
-    if (sortConfig && sortConfig.key === key && sortConfig.direction === "asc") {
-      direction = "desc"
-    }
-    setSortConfig({ key, direction })
-  }
 
-  const renderHeader = (label: string, key?: keyof typeof users[0]) => (
-    <th
-      className={`p-2 ${key ? "cursor-pointer select-none" : ""}`}
-      onClick={key ? () => requestSort(key) : undefined}
-    >
-      <div className="flex items-center gap-1">
-        {label}
-        {key && <ArrowUpDown className="w-4 h-4 opacity-60" />}
-      </div>
-    </th>
-  )
+ 
+
+ 
 
   const handleAddUser = () => {
     if (!newUser.name || !newUser.email) return

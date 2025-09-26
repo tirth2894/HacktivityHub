@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams  } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ChevronLeft } from 'lucide-react';
@@ -17,10 +17,7 @@ import {
 } from '@/components/ui/select';
 
 // Sample companies
-const companies = [
-  { id: '1', name: 'Google' },
-  { id: '2', name: 'Microsoft' },
-];
+
 
 // Form data type
 interface FormData {
@@ -46,9 +43,10 @@ interface FormErrors {
 export default function ReportBugPage() {
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams(); 
   const programId = params?.programId as string;
-  const company = companies.find((c) => c.id === programId);
-
+   const companyId = searchParams.get("companyId");
+   const companyName = searchParams.get("companyName");
   const [formData, setFormData] = useState<FormData>({
     title: '',
     severity: '',
@@ -68,7 +66,7 @@ export default function ReportBugPage() {
     affectedUrls: '',
   });
 
-  if (!company) {
+  if (!companyId) {
     return (
       <div className="container mx-auto p-6 text-center">
         <h1 className="text-4xl font-bold">Company Not Found</h1>
@@ -142,16 +140,58 @@ export default function ReportBugPage() {
     }
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (validate()) {
-      console.log('Submitting bug report:', formData);
-      alert('Bug report submitted successfully!');
-      router.push(`/hacker/program/${programId}`);
-    } else {
-      console.log('Form has validation errors.');
+ const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  event.preventDefault();
+
+  if (!validate()) {
+    console.log('Form has validation errors.');
+    return;
+  }
+
+  try {
+    const formPayload = new FormData();
+
+    // 👇 Add all your text fields as a single JSON string
+    const reportJson = JSON.stringify({
+      programId,
+      companyId,
+      companyName,
+      title: formData.title,
+      severity: formData.severity,
+      bugType: formData.bugType,
+      description: formData.description,
+      stepsToReproduce: formData.reproSteps,
+      affectedEndpoints: formData.affectedUrls,
+      
+      isPublic: false,
+    });
+
+    formPayload.append('report', reportJson); // 👈 JSON inside form
+
+    // 👇 Add evidence files
+    formData.evidence.forEach((file) => {
+      formPayload.append('evidence', file);
+    });
+
+    const response = await fetch('/api/report/createReport/', {
+      method: 'POST',
+      body: formPayload, // ✅ use FormData, don't stringify
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      alert('Error submitting bug report: ' + (errorData.message || 'Unknown error'));
+      return;
     }
-  };
+
+    router.push(`/hacker/program/${programId}`);
+
+  } catch (error) {
+    console.error('Submission error:', error);
+    alert('An error occurred while submitting the bug report.');
+  }
+};
+
 
   return (
     <div className="container mx-auto p-6 max-w-5xl">
@@ -159,7 +199,7 @@ export default function ReportBugPage() {
         <Button variant="ghost" onClick={() => router.back()}>
           <ChevronLeft className="h-10 w-10" />
         </Button>
-        <h1 className="text-4xl font-bold ">Submit a Bug Report for <span className='text-primary'>{company.name}</span></h1>
+        <h1 className="text-4xl font-bold ">Submit a Bug Report for <span className='text-primary'>{companyName}</span></h1>
       </div>
 
       <Card className="bg-card text-card-foreground border-border">
@@ -196,7 +236,10 @@ export default function ReportBugPage() {
                     <SelectItem value="XSS">XSS</SelectItem>
                     <SelectItem value="SQLi">SQL Injection</SelectItem>
                     <SelectItem value="CSRF">CSRF</SelectItem>
-                    <SelectItem value="RCE">Remote Code Execution</SelectItem>
+                    <SelectItem value="Info Disclosure">Information Disclosure</SelectItem>
+                    <SelectItem value="IDOR">IDOR</SelectItem>
+                    <SelectItem value="SSRF">SSRF</SelectItem>
+                    <SelectItem value="Open Redirect">Open Redirect</SelectItem>
                     <SelectItem value="Other">Other</SelectItem>
                   </SelectContent>
                 </Select>

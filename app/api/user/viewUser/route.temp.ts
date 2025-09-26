@@ -42,6 +42,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Return the user data (excluding sensitive fields like password)
     // The password field is not present in the User model in the first place,
     // but this is a good practice to ensure no sensitive data is exposed.
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, ...safeUserData } = userData;
 
     return res.status(200).json(safeUserData);

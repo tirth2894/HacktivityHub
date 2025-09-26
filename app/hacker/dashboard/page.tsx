@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Card,
   CardContent,
@@ -34,69 +34,167 @@ import { ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
-
+import { format } from 'date-fns';
 type Report = {
   id: number;
   title: string;
-  company: string;
-  reward: number;
+  companyName: string;
+  rewardPoints: number;
   reputationChange: number;
   date: string;
+  severity: string;
+  bugType: string;
+  status: string;
+  createdAt: {
+    _seconds: number;
+    _nanoseconds: number;
+  };
+  updatedAt: {
+    _seconds: number;
+    _nanoseconds: number;
+  };
 };
-
+type HackerProfile = {
+  userId: string;
+  username: string;
+  rank: number;
+  reputationPoints: number;
+  rewardPoints: number;
+  // add any other fields your profile API returns
+};
 export default function HackerDashboard() {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
+  const [profile, setProfile] = useState<HackerProfile | null>(null);
+  const [hackerReports, setHackerReports] = useState<Report[]>([]);
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const res = await fetch("/api/hacker/viewHacker");
+        if (!res.ok) throw new Error("Failed to fetch profile");
+        const data = await res.json();
+        setProfile(data);
+        console.log(data);
+      } catch (err) {
+        console.error("Error fetching hacker profile:", err);
+      }
+    };
+
+    fetchProfile();
+  }, []);
+
+  useEffect(() => {
+    const fetchReports = async () => {
+      try {
+        const res = await fetch('/api/report/viewReport/viewHackerReports');
+        const data = await res.json();
+        setHackerReports(data);
+        console.log(data);
+      } catch (err) {
+        console.error("Error fetching reports:", err);
+      }
+    };
+
+    fetchReports();
+  }, []);
+
+
+
+
   // Sample data
-  const reportsOverTime = [
-    { month: "Jan", reports: 8 },
-    { month: "Feb", reports: 12 },
-    { month: "Mar", reports: 9 },
-    { month: "Apr", reports: 15 },
-    { month: "May", reports: 10 },
-    { month: "Jun", reports: 18 },
-    { month: "Jul", reports: 20 },
-    { month: "Aug", reports: 7 },
-  ];
+  const reportsOverTime = hackerReports.reduce((acc, report) => {
+    const timestamp = report.createdAt;
+    const seconds = timestamp._seconds;
+    if (!seconds) return acc;
 
-  const topVulnerabilities = [
-    { type: "RCE", count: 18 },
-    { type: "SQLi", count: 14 },
-    { type: "IDOR", count: 10 },
-    { type: "CSRF", count: 8 },
-    { type: "XSS", count: 12 },
-    { type: "Open Redirect", count: 6 },
-  ];
+    const date = new Date(seconds * 1000);
 
+    // Use year and month to avoid collisions across years
+    const monthKey = format(date, "MMM yyyy"); // e.g., "Sep 2025"
 
-  const vulnerabilitySeverity = [
-    { severity: "Critical", count: 7 },
-    { severity: "High", count: 12 },
-    { severity: "Medium", count: 15 },
-    { severity: "Low", count: 6 },
-  ];
+    const existing = acc.find(item => item.month === monthKey);
+    if (existing) {
+      existing.reports += 1;
+    } else {
+      acc.push({ month: monthKey, reports: 1 });
+    }
 
-  const reportStatus = {
-    Accepted: 25,
-    Rejected: 10,
-  };
+    return acc;
+  }, [] as { month: string; reports: number }[]);
+
+  // Sort by month date ascending
+  reportsOverTime.sort((a, b) => {
+    const dateA = new Date(a.month);
+    const dateB = new Date(b.month);
+    return dateA.getTime() - dateB.getTime();
+  });
 
 
+  // Calculate top vulnerabilities
+  const topVulnerabilitiesMap = hackerReports.reduce((acc, report) => {
+    const vulnKey = report.bugType || report.bugType || "Unknown";
+    acc[vulnKey] = (acc[vulnKey] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  // Convert to array & sort descending by count
+  const topVulnerabilities = Object.entries(topVulnerabilitiesMap)
+    .map(([title, count]) => ({ title, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5); // top 5
 
 
-  const recentReports: Report[] = [
-    { id: 1, title: "SQL Injection in Login", company: "Acme Corp", reward: 500, reputationChange: 100, date: "2025-08-25" },
-    { id: 2, title: "XSS in Profile Page", company: "Beta Ltd", reward: 300, reputationChange: 50, date: "2025-08-29" },
-    { id: 3, title: "RCE in API", company: "Gamma Inc", reward: 1000, reputationChange: -100, date: "2025-08-15" },
-    { id: 4, title: "IDOR in Dashboard", company: "Delta Ltd", reward: 250, reputationChange: -50, date: "2025-08-26" },
-    { id: 5, title: "CSRF in Payments", company: "Epsilon Corp", reward: 750, reputationChange: 75, date: "2025-08-05" },
-    { id: 6, title: "SSRF in Upload", company: "Eta Ltd", reward: 900, reputationChange: 120, date: "2025-08-30" },
-  ];
+  // Calculate severity distribution
+  const vulnerabilitySeverity = hackerReports.reduce((acc, report) => {
+    const severity = report.severity ?? "Unknown";
+    acc[severity] = (acc[severity] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const vulnerabilitySeverityArray = Object.entries(vulnerabilitySeverity).map(([severity, count]) => ({
+    severity,
+    count,
+  }));
+
+
+  // const reportStatus = {
+  //   Accepted: 25,
+  //   Rejected: 10,
+  // };
+  const resolvedStatuses = ["Accepted", "Resolved"];
+
+  // 1. Define resolved statuses for success rate calculation
+
+  // 2. Calculate counts of all statuses for pie chart
+  const reportStatusCounts = hackerReports.reduce((acc, report) => {
+    const status = report.status || "Unknown";
+    acc[status] = (acc[status] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const reportStatusData = Object.entries(reportStatusCounts).map(([status, count]) => ({
+    status,
+    count,
+  }));
+
+  // 3. Calculate success rate based on resolved statuses only
+  const resolvedReports = hackerReports.filter(report => resolvedStatuses.includes(report.status));
+  const resolvedReportCounts = resolvedReports.reduce((acc, report) => {
+    const status = report.status || "Unknown";
+    acc[status] = (acc[status] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const acceptedCount = resolvedReportCounts["Accepted"] || 0;
+  const resolvedCount = resolvedReportCounts["Resolved"] || 0;
+  const totalResolved = acceptedCount + resolvedCount;
+  const successRate = totalResolved ? Math.round((resolvedReportCounts["Resolved"] / hackerReports.length) * 100) : 0;
+
 
   // Filter reports based on search term
-  const filteredReports = recentReports.filter(report =>
+  const filteredReports = hackerReports.filter(report =>
     report.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    report.company.toLowerCase().includes(searchTerm.toLowerCase())
+    report.companyName.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
 
@@ -149,15 +247,15 @@ export default function HackerDashboard() {
         <Card className="border shadow-lg rounded-2xl p-6 flex flex-col justify-center items-center space-y-6 md:col-span-1">
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Global Rank</p>
-            <p className="text-4xl font-extrabold text-primary">#5</p>
+            <p className="text-4xl font-extrabold text-primary">{profile?.rank}</p>
           </div>
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Reputation</p>
-            <p className="text-4xl font-bold text-primary">345</p>
+            <p className="text-4xl font-bold text-primary">{profile?.reputationPoints}</p>
           </div>
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Reward Points</p>
-            <p className="text-4xl font-bold text-primary">1321</p>
+            <p className="text-4xl font-bold text-primary">{profile?.rewardPoints}</p>
           </div>
         </Card>
 
@@ -210,26 +308,53 @@ export default function HackerDashboard() {
               </TabsContent>
 
 
+
               {/* Report Status */}
               <TabsContent value="status" className="flex-1">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={Object.entries(reportStatus).map(([status, count]) => ({ status, count }))} dataKey="count" nameKey="status" outerRadius={110} innerRadius={80}>
-                      <Cell fill="var(--chart-1)" />
-                      <Cell fill="var(--chart-2)" />
-                      <Label content={({ viewBox }) => {
-                        if (viewBox && "cx" in viewBox && "cy" in viewBox) {
-                          const successRate = Math.round((reportStatus.Accepted / (reportStatus.Accepted + reportStatus.Rejected)) * 100) || 0;
-                          return (
-                            <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="middle" fill="var(--primary)" fontSize="38" fontWeight="600">
-                              {successRate}%
-                              <tspan x={viewBox.cx} dy="1.8em" fontSize="20" fill="var(--foreground)">Success Rate</tspan>
-                            </text>
-                          );
-                        }
-                        return null;
-                      }} />
-                    </Pie>
+                    <Pie
+        data={reportStatusData}
+        dataKey="count"
+        nameKey="status"
+        outerRadius={110}
+        innerRadius={80}
+      >
+        {reportStatusData.map((_, index) => (
+          <Cell key={`cell-${index}`} fill={`var(--chart-${(index % 2) + 1})`} />
+        ))}
+
+        <Label
+          content={({ viewBox }) => {
+            if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+              return (
+                <text
+                  x={viewBox.cx}
+                  y={viewBox.cy}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fill="var(--primary)"
+                  fontSize="38"
+                  fontWeight="600"
+                >
+                  {successRate}%
+                  <tspan
+                    x={viewBox.cx}
+                    dy="1.8em"
+                    fontSize="20"
+                    fill="var(--foreground)"
+                  >
+                    Success Rate
+                  </tspan>
+                </text>
+              );
+            }
+            return null;
+          }}
+        />
+      </Pie>
+
+
                     <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
                   </PieChart>
                 </ResponsiveContainer>
@@ -239,7 +364,7 @@ export default function HackerDashboard() {
               <TabsContent value="vulns" className="flex-1">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart layout="horizontal" data={topVulnerabilities}>
-                    <XAxis dataKey="type" />
+                    <XAxis dataKey="title" />
                     <YAxis />
                     <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
                     <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]} />
@@ -250,7 +375,7 @@ export default function HackerDashboard() {
               {/* Severity */}
               <TabsContent value="severity" className="flex-1">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart layout="vertical" data={vulnerabilitySeverity}>
+                  <BarChart layout="vertical" data={vulnerabilitySeverityArray}>
                     <XAxis type="number" />
                     <YAxis dataKey="severity" type="category" />
                     <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
@@ -291,8 +416,8 @@ export default function HackerDashboard() {
                     <TableRow>
                       {renderHeader("Sr No", "id")}
                       {renderHeader("Title", "title")}
-                      {renderHeader("Company", "company")}
-                      {renderHeader("Reward", "reward", true)}
+                      {renderHeader("Company", "companyName")}
+                      {renderHeader("Reward", "rewardPoints", true)}
                       {renderHeader("Reputation Change", "reputationChange", true)}
                       {renderHeader("Date", "date", true)}
                     </TableRow>
@@ -308,13 +433,13 @@ export default function HackerDashboard() {
                         <TableCell>
                           {report.title}
                         </TableCell>
-                        <TableCell>{report.company}</TableCell>
+                        <TableCell>{report.companyName}</TableCell>
                         <TableCell>
                           <span
-                            className={`text-sm font-medium flex items-center gap-1 ${report.reward > 0 ? "text-green-600" : report.reward < 0 ? "text-red-600" : "text-muted-foreground"
+                            className={`text-sm font-medium flex items-center gap-1 ${report.rewardPoints > 0 ? "text-green-600" : report.rewardPoints < 0 ? "text-red-600" : "text-muted-foreground"
                               }`}
                           >
-                            {report.reward > 0 ? `+${report.reward}` : report.reward < 0 ? `${report.reward}` : "0"}
+                            {report.rewardPoints > 0 ? `+${report.rewardPoints}` : report.rewardPoints < 0 ? `${report.rewardPoints}` : "0"}
                           </span>
                         </TableCell>
                         <TableCell className="flex items-center gap-1">
@@ -325,7 +450,9 @@ export default function HackerDashboard() {
                             {report.reputationChange > 0 ? `+${report.reputationChange}` : report.reputationChange < 0 ? `${report.reputationChange}` : "0"}
                           </span>
                         </TableCell>
-                        <TableCell>{report.date}</TableCell>
+                        <TableCell>  {report.updatedAt? 
+    new Date(report.updatedAt._seconds * 1000)?.toLocaleDateString() 
+    : 'N/A'}</TableCell>
                       </TableRow>
 
 
