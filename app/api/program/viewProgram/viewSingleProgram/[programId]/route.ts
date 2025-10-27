@@ -24,7 +24,7 @@ export async function GET(
     // 2. Fetch the program document
     const programDocRef = db.collection('program').doc(programId);
     const programDocSnap = await programDocRef.get();
-
+    console.log('Fetched program document:', programDocSnap.data());
     if (!programDocSnap.exists) {
       return NextResponse.json({ message: 'Program not found' }, { status: 404 });
     }

@@ -31,20 +31,26 @@ import {
 type Report = {
   id: string;
   title: string;
-  hacker: string;
-  company: string;
+  bugType?: string;
+  hackerName: string;
+  companyName: string;
+  programName?: string;
   reward: number;
   severity: "Low" | "Medium" | "High" | "Critical";
   status: "Open" | "Closed" | "In Review" | "Resolved";
   date: string;
-  summary?: string;
+  description?: string;
   impact?: string;
-  steps?: string[];
+  stepsToReproduce?: string;
   remediation?: string;
-  affectedAssets?: string[];
-  disclosureDate?: string;
+  affectedEndpoints?: string[];
+  isPublic?: boolean;
+  // disclosureDate?: string;
+  createdAt?: string;
+  updatedAt?: string;
+
   resolvedDate?: string | null;
-  attachments?: { type: string; url: string }[];
+  evidence?: { type: string; url: string }[];
   cvssScore?: number;
   references?: string[];
   tags?: string[];
@@ -75,323 +81,325 @@ const formatTime = (iso: string) => {
   }
 };
 
-const reports: Report[] = [
-  {
-    id: "1",
-    title: "Stored XSS in user profile",
-    hacker: "Alice",
-    company: "BugCorp",
-    reward: 1500,
-    severity: "High",
-    status: "Open",
-    date: "2025-08-15",
-    summary:
-      "The vulnerability allowed persistent XSS in user profile bios, affecting all users visiting the profile page.",
-    impact:
-      "Attackers could steal session cookies, impersonate users, or deliver malicious payloads to thousands of customers.",
-    steps: [
-      "Log in and go to your profile settings.",
-      "Insert `<script>alert('XSS')</script>` in the bio field.",
-      "Save and reload the profile page — the script executes.",
-    ],
-    remediation:
-      "Sanitize all user inputs using a whitelist approach, and implement output encoding before rendering content.",
-    affectedAssets: ["https://bugcorp.com/profile", "Mobile App Profile Screen"],
-    disclosureDate: "2025-08-15",
-    resolvedDate: null,
-    attachments: [
-      { type: "screenshot", url: "/proof/xss-profile.png" },
-      { type: "poc", url: "/proof/xss-poc.html" },
-    ],
-    cvssScore: 7.5,
-    references: [
-      "https://owasp.org/Top10/A03_2021-Injection/",
-      "https://developer.mozilla.org/en-US/docs/Web/API/Document/cookie",
-    ],
-    tags: ["XSS", "Injection", "Web App"],
-    comments: [
-      {
-        sender: "Alice",
-        role: "Hacker",
-        message: "Found a stored XSS in profile bios, POC attached.",
-        timestamp: "2025-08-15T10:30:00Z",
-      },
-      {
-        sender: "BugCorp Security Team",
-        role: "Company",
-        image: "/temp.png",
-        message: "Thanks for reporting! We are validating this.",
-        timestamp: "2025-08-15T12:45:00Z",
-      },
-    ],
-  },
-  {
-    id: "2",
-    title: "SQL Injection in Login",
-    hacker: "John Doe",
-    company: "BugCorp",
-    reward: 500,
-    severity: "High",
-    status: "Closed",
-    date: "2025-08-15",
-    summary:
-      "The login form was vulnerable to SQL Injection, allowing attackers to bypass authentication.",
-    impact:
-      "Attackers could log in as any user without valid credentials, exposing sensitive accounts.",
-    steps: [
-      "Open the login page.",
-      "Enter `admin' OR '1'='1 --` as the username and any password.",
-      "Login bypasses authentication and grants access.",
-    ],
-    remediation:
-      "Use parameterized queries (prepared statements) to prevent SQL injection attacks.",
-    affectedAssets: ["https://bugcorp.com/login", "Internal Auth Service"],
-    disclosureDate: "2025-08-15",
-    resolvedDate: "2025-08-16",
-    attachments: [
-      { type: "screenshot", url: "/proof/sql-injection-login.png" },
-      { type: "poc", url: "/proof/sql-injection-poc.txt" },
-    ],
-    cvssScore: 8.1,
-    references: [
-      "https://owasp.org/Top10/A03_2021-Injection/",
-      "https://owasp.org/www-community/attacks/SQL_Injection",
-    ],
-    tags: ["SQLi", "Authentication", "Critical"],
-    comments: [
-      {
-        sender: "John Doe",
-        role: "Hacker",
-        message: "Found an SQL Injection vulnerability in the login form.",
-        timestamp: "2025-08-15T11:00:00Z",
-      },
-      {
-        sender: "BugCorp Security Team",
-        role: "Company",
-        message: "Patched and closed. Thank you for the report.",
-        timestamp: "2025-08-16T09:00:00Z",
-      },
-    ],
-  },
-  {
-    id: "3",
-    title: "Privilege Escalation in Dashboard",
-    hacker: "Alice Smith",
-    company: "BugCorp",
-    reward: 800,
-    severity: "Critical",
-    status: "In Review",
-    date: "2025-08-20",
-    summary:
-      "Privilege escalation vulnerability in the admin dashboard allowed unauthorized users to gain admin rights.",
-    impact:
-      "Attackers could gain administrative access, modify sensitive data, and control other user accounts.",
-    steps: [
-      "Log in as a standard user.",
-      "Intercept request to `/dashboard/settings`.",
-      "Modify role parameter to `admin` and resend.",
-      "Access is upgraded to administrator privileges.",
-    ],
-    remediation:
-      "Enforce proper access control checks on server-side and validate user roles.",
-    affectedAssets: ["https://bugcorp.com/dashboard", "Admin APIs"],
-    disclosureDate: "2025-08-20",
-    resolvedDate: null,
-    attachments: [
-      { type: "screenshot", url: "/proof/priv-esc-dashboard.png" },
-    ],
-    cvssScore: 9.0,
-    references: [
-      "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/",
-    ],
-    tags: ["Privilege Escalation", "Access Control"],
-    comments: [
-      {
-        sender: "Alice Smith",
-        role: "Hacker",
-        message: "I was able to escalate my privileges to an admin account.",
-        timestamp: "2025-08-20T14:20:00Z",
-      },
-    ],
-  },
-  {
-    id: "4",
-    title: "CSRF on Payment Page",
-    hacker: "David Miller",
-    company: "BugCorp",
-    reward: 300,
-    severity: "Medium",
-    status: "Closed",
-    date: "2025-08-25",
-    summary:
-      "The payment page was vulnerable to CSRF attacks, allowing unauthorized transactions.",
-    impact:
-      "Attackers could trick users into unknowingly making payments on their behalf.",
-    steps: [
-      "Craft a malicious HTML form targeting `/payment/submit`.",
-      "Send link to logged-in victim.",
-      "Victim clicks, triggering unintended payment.",
-    ],
-    remediation:
-      "Implement anti-CSRF tokens and enforce same-site cookie attributes.",
-    affectedAssets: ["https://bugcorp.com/payment", "Payment Gateway APIs"],
-    disclosureDate: "2025-08-25",
-    resolvedDate: "2025-08-25",
-    attachments: [{ type: "poc", url: "/proof/csrf-payment-poc.html" }],
-    cvssScore: 6.1,
-    references: [
-      "https://owasp.org/Top10/A08_2021-CSRF/",
-    ],
-    tags: ["CSRF", "Payment", "Web App"],
-    comments: [
-      {
-        sender: "David Miller",
-        role: "Hacker",
-        message: "CSRF vulnerability on the payment processing page.",
-        timestamp: "2025-08-25T08:30:00Z",
-      },
-    ],
-  },
-  {
-    id: "5",
-    title: "SQL Injection in Login",
-    hacker: "John Doe",
-    company: "BugCorp",
-    reward: 500,
-    severity: "High",
-    status: "Closed",
-    date: "2025-08-15",
-    summary:
-      "The login form was vulnerable to SQL Injection, allowing attackers to bypass authentication.",
-    impact:
-      "Attackers could log in as any user without valid credentials, exposing sensitive accounts.",
-    steps: [
-      "Open the login page.",
-      "Enter `admin' OR '1'='1 --` as the username and any password.",
-      "Login bypasses authentication and grants access.",
-    ],
-    remediation:
-      "Use parameterized queries (prepared statements) to prevent SQL injection attacks.",
-    affectedAssets: ["https://bugcorp.com/login", "Internal Auth Service"],
-    disclosureDate: "2025-08-15",
-    resolvedDate: "2025-08-16",
-    attachments: [
-      { type: "screenshot", url: "/proof/sql-injection-login.png" },
-      { type: "poc", url: "/proof/sql-injection-poc.txt" },
-    ],
-    cvssScore: 8.1,
-    references: [
-      "https://owasp.org/Top10/A03_2021-Injection/",
-      "https://owasp.org/www-community/attacks/SQL_Injection",
-    ],
-    tags: ["SQLi", "Authentication", "Critical"],
-    comments: [
-      {
-        sender: "John Doe",
-        role: "Hacker",
-        message: "Found an SQL Injection vulnerability in the login form.",
-        timestamp: "2025-08-15T11:00:00Z",
-      },
-      {
-        sender: "BugCorp Security Team",
-        role: "Company",
-        message: "Patched and closed. Thank you for the report.",
-        timestamp: "2025-08-16T09:00:00Z",
-      },
-    ],
-  },
-  {
-    id: "6",
-    title: "Privilege Escalation in Dashboard",
-    hacker: "Alice Smith",
-    company: "BugCorp",
-    reward: 800,
-    severity: "Critical",
-    status: "In Review",
-    date: "2025-08-20",
-    summary:
-      "Privilege escalation vulnerability in the admin dashboard allowed unauthorized users to gain admin rights.",
-    impact:
-      "Attackers could gain administrative access, modify sensitive data, and control other user accounts.",
-    steps: [
-      "Log in as a standard user.",
-      "Intercept request to `/dashboard/settings`.",
-      "Modify role parameter to `admin` and resend.",
-      "Access is upgraded to administrator privileges.",
-    ],
-    remediation:
-      "Enforce proper access control checks on server-side and validate user roles.",
-    affectedAssets: ["https://bugcorp.com/dashboard", "Admin APIs"],
-    disclosureDate: "2025-08-20",
-    resolvedDate: null,
-    attachments: [
-      { type: "screenshot", url: "/proof/priv-esc-dashboard.png" },
-    ],
-    cvssScore: 9.0,
-    references: [
-      "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/",
-    ],
-    tags: ["Privilege Escalation", "Access Control"],
-    comments: [
-      {
-        sender: "Alice Smith",
-        role: "Hacker",
-        message: "I was able to escalate my privileges to an admin account.",
-        timestamp: "2025-08-20T14:20:00Z",
-      },
-    ],
-  },
-  {
-    id: "7",
-    title: "CSRF on Payment Page",
-    hacker: "David Miller",
-    company: "BugCorp",
-    reward: 300,
-    severity: "Medium",
-    status: "Closed",
-    date: "2025-08-25",
-    summary:
-      "The payment page was vulnerable to CSRF attacks, allowing unauthorized transactions.",
-    impact:
-      "Attackers could trick users into unknowingly making payments on their behalf.",
-    steps: [
-      "Craft a malicious HTML form targeting `/payment/submit`.",
-      "Send link to logged-in victim.",
-      "Victim clicks, triggering unintended payment.",
-    ],
-    remediation:
-      "Implement anti-CSRF tokens and enforce same-site cookie attributes.",
-    affectedAssets: ["https://bugcorp.com/payment", "Payment Gateway APIs"],
-    disclosureDate: "2025-08-25",
-    resolvedDate: "2025-08-25",
-    attachments: [{ type: "poc", url: "/proof/csrf-payment-poc.html" }],
-    cvssScore: 6.1,
-    references: [
-      "https://owasp.org/Top10/A08_2021-CSRF/",
-    ],
-    tags: ["CSRF", "Payment", "Web App"],
-    comments: [
-      {
-        sender: "David Miller",
-        role: "Hacker",
-        message: "CSRF vulnerability on the payment processing page.",
-        timestamp: "2025-08-25T08:30:00Z",
-      },
-    ],
-  },
-]
+// const reports: Report[] = [
+//   {
+//     id: "1",
+//     title: "Stored XSS in user profile",
+//     hacker: "Alice",
+//     company: "BugCorp",
+//     reward: 1500,
+//     severity: "High",
+//     status: "Open",
+//     date: "2025-08-15",
+//     summary:
+//       "The vulnerability allowed persistent XSS in user profile bios, affecting all users visiting the profile page.",
+//     impact:
+//       "Attackers could steal session cookies, impersonate users, or deliver malicious payloads to thousands of customers.",
+//     steps: [
+//       "Log in and go to your profile settings.",
+//       "Insert `<script>alert('XSS')</script>` in the bio field.",
+//       "Save and reload the profile page — the script executes.",
+//     ],
+//     remediation:
+//       "Sanitize all user inputs using a whitelist approach, and implement output encoding before rendering content.",
+//     affectedAssets: ["https://bugcorp.com/profile", "Mobile App Profile Screen"],
+//     disclosureDate: "2025-08-15",
+//     resolvedDate: null,
+//     attachments: [
+//       { type: "screenshot", url: "/proof/xss-profile.png" },
+//       { type: "poc", url: "/proof/xss-poc.html" },
+//     ],
+//     cvssScore: 7.5,
+//     references: [
+//       "https://owasp.org/Top10/A03_2021-Injection/",
+//       "https://developer.mozilla.org/en-US/docs/Web/API/Document/cookie",
+//     ],
+//     tags: ["XSS", "Injection", "Web App"],
+//     comments: [
+//       {
+//         sender: "Alice",
+//         role: "Hacker",
+//         message: "Found a stored XSS in profile bios, POC attached.",
+//         timestamp: "2025-08-15T10:30:00Z",
+//       },
+//       {
+//         sender: "BugCorp Security Team",
+//         role: "Company",
+//         image: "/temp.png",
+//         message: "Thanks for reporting! We are validating this.",
+//         timestamp: "2025-08-15T12:45:00Z",
+//       },
+//     ],
+//   },
+//   {
+//     id: "2",
+//     title: "SQL Injection in Login",
+//     hacker: "John Doe",
+//     company: "BugCorp",
+//     reward: 500,
+//     severity: "High",
+//     status: "Closed",
+//     date: "2025-08-15",
+//     summary:
+//       "The login form was vulnerable to SQL Injection, allowing attackers to bypass authentication.",
+//     impact:
+//       "Attackers could log in as any user without valid credentials, exposing sensitive accounts.",
+//     steps: [
+//       "Open the login page.",
+//       "Enter `admin' OR '1'='1 --` as the username and any password.",
+//       "Login bypasses authentication and grants access.",
+//     ],
+//     remediation:
+//       "Use parameterized queries (prepared statements) to prevent SQL injection attacks.",
+//     affectedAssets: ["https://bugcorp.com/login", "Internal Auth Service"],
+//     disclosureDate: "2025-08-15",
+//     resolvedDate: "2025-08-16",
+//     attachments: [
+//       { type: "screenshot", url: "/proof/sql-injection-login.png" },
+//       { type: "poc", url: "/proof/sql-injection-poc.txt" },
+//     ],
+//     cvssScore: 8.1,
+//     references: [
+//       "https://owasp.org/Top10/A03_2021-Injection/",
+//       "https://owasp.org/www-community/attacks/SQL_Injection",
+//     ],
+//     tags: ["SQLi", "Authentication", "Critical"],
+//     comments: [
+//       {
+//         sender: "John Doe",
+//         role: "Hacker",
+//         message: "Found an SQL Injection vulnerability in the login form.",
+//         timestamp: "2025-08-15T11:00:00Z",
+//       },
+//       {
+//         sender: "BugCorp Security Team",
+//         role: "Company",
+//         message: "Patched and closed. Thank you for the report.",
+//         timestamp: "2025-08-16T09:00:00Z",
+//       },
+//     ],
+//   },
+//   {
+//     id: "3",
+//     title: "Privilege Escalation in Dashboard",
+//     hacker: "Alice Smith",
+//     company: "BugCorp",
+//     reward: 800,
+//     severity: "Critical",
+//     status: "In Review",
+//     date: "2025-08-20",
+//     summary:
+//       "Privilege escalation vulnerability in the admin dashboard allowed unauthorized users to gain admin rights.",
+//     impact:
+//       "Attackers could gain administrative access, modify sensitive data, and control other user accounts.",
+//     steps: [
+//       "Log in as a standard user.",
+//       "Intercept request to `/dashboard/settings`.",
+//       "Modify role parameter to `admin` and resend.",
+//       "Access is upgraded to administrator privileges.",
+//     ],
+//     remediation:
+//       "Enforce proper access control checks on server-side and validate user roles.",
+//     affectedAssets: ["https://bugcorp.com/dashboard", "Admin APIs"],
+//     disclosureDate: "2025-08-20",
+//     resolvedDate: null,
+//     attachments: [
+//       { type: "screenshot", url: "/proof/priv-esc-dashboard.png" },
+//     ],
+//     cvssScore: 9.0,
+//     references: [
+//       "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/",
+//     ],
+//     tags: ["Privilege Escalation", "Access Control"],
+//     comments: [
+//       {
+//         sender: "Alice Smith",
+//         role: "Hacker",
+//         message: "I was able to escalate my privileges to an admin account.",
+//         timestamp: "2025-08-20T14:20:00Z",
+//       },
+//     ],
+//   },
+//   {
+//     id: "4",
+//     title: "CSRF on Payment Page",
+//     hacker: "David Miller",
+//     company: "BugCorp",
+//     reward: 300,
+//     severity: "Medium",
+//     status: "Closed",
+//     date: "2025-08-25",
+//     summary:
+//       "The payment page was vulnerable to CSRF attacks, allowing unauthorized transactions.",
+//     impact:
+//       "Attackers could trick users into unknowingly making payments on their behalf.",
+//     steps: [
+//       "Craft a malicious HTML form targeting `/payment/submit`.",
+//       "Send link to logged-in victim.",
+//       "Victim clicks, triggering unintended payment.",
+//     ],
+//     remediation:
+//       "Implement anti-CSRF tokens and enforce same-site cookie attributes.",
+//     affectedAssets: ["https://bugcorp.com/payment", "Payment Gateway APIs"],
+//     disclosureDate: "2025-08-25",
+//     resolvedDate: "2025-08-25",
+//     attachments: [{ type: "poc", url: "/proof/csrf-payment-poc.html" }],
+//     cvssScore: 6.1,
+//     references: [
+//       "https://owasp.org/Top10/A08_2021-CSRF/",
+//     ],
+//     tags: ["CSRF", "Payment", "Web App"],
+//     comments: [
+//       {
+//         sender: "David Miller",
+//         role: "Hacker",
+//         message: "CSRF vulnerability on the payment processing page.",
+//         timestamp: "2025-08-25T08:30:00Z",
+//       },
+//     ],
+//   },
+//   {
+//     id: "5",
+//     title: "SQL Injection in Login",
+//     hacker: "John Doe",
+//     company: "BugCorp",
+//     reward: 500,
+//     severity: "High",
+//     status: "Closed",
+//     date: "2025-08-15",
+//     summary:
+//       "The login form was vulnerable to SQL Injection, allowing attackers to bypass authentication.",
+//     impact:
+//       "Attackers could log in as any user without valid credentials, exposing sensitive accounts.",
+//     steps: [
+//       "Open the login page.",
+//       "Enter `admin' OR '1'='1 --` as the username and any password.",
+//       "Login bypasses authentication and grants access.",
+//     ],
+//     remediation:
+//       "Use parameterized queries (prepared statements) to prevent SQL injection attacks.",
+//     affectedAssets: ["https://bugcorp.com/login", "Internal Auth Service"],
+//     disclosureDate: "2025-08-15",
+//     resolvedDate: "2025-08-16",
+//     attachments: [
+//       { type: "screenshot", url: "/proof/sql-injection-login.png" },
+//       { type: "poc", url: "/proof/sql-injection-poc.txt" },
+//     ],
+//     cvssScore: 8.1,
+//     references: [
+//       "https://owasp.org/Top10/A03_2021-Injection/",
+//       "https://owasp.org/www-community/attacks/SQL_Injection",
+//     ],
+//     tags: ["SQLi", "Authentication", "Critical"],
+//     comments: [
+//       {
+//         sender: "John Doe",
+//         role: "Hacker",
+//         message: "Found an SQL Injection vulnerability in the login form.",
+//         timestamp: "2025-08-15T11:00:00Z",
+//       },
+//       {
+//         sender: "BugCorp Security Team",
+//         role: "Company",
+//         message: "Patched and closed. Thank you for the report.",
+//         timestamp: "2025-08-16T09:00:00Z",
+//       },
+//     ],
+//   },
+//   {
+//     id: "6",
+//     title: "Privilege Escalation in Dashboard",
+//     hacker: "Alice Smith",
+//     company: "BugCorp",
+//     reward: 800,
+//     severity: "Critical",
+//     status: "In Review",
+//     date: "2025-08-20",
+//     summary:
+//       "Privilege escalation vulnerability in the admin dashboard allowed unauthorized users to gain admin rights.",
+//     impact:
+//       "Attackers could gain administrative access, modify sensitive data, and control other user accounts.",
+//     steps: [
+//       "Log in as a standard user.",
+//       "Intercept request to `/dashboard/settings`.",
+//       "Modify role parameter to `admin` and resend.",
+//       "Access is upgraded to administrator privileges.",
+//     ],
+//     remediation:
+//       "Enforce proper access control checks on server-side and validate user roles.",
+//     affectedAssets: ["https://bugcorp.com/dashboard", "Admin APIs"],
+//     disclosureDate: "2025-08-20",
+//     resolvedDate: null,
+//     attachments: [
+//       { type: "screenshot", url: "/proof/priv-esc-dashboard.png" },
+//     ],
+//     cvssScore: 9.0,
+//     references: [
+//       "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/",
+//     ],
+//     tags: ["Privilege Escalation", "Access Control"],
+//     comments: [
+//       {
+//         sender: "Alice Smith",
+//         role: "Hacker",
+//         message: "I was able to escalate my privileges to an admin account.",
+//         timestamp: "2025-08-20T14:20:00Z",
+//       },
+//     ],
+//   },
+//   {
+//     id: "7",
+//     title: "CSRF on Payment Page",
+//     hacker: "David Miller",
+//     company: "BugCorp",
+//     reward: 300,
+//     severity: "Medium",
+//     status: "Closed",
+//     date: "2025-08-25",
+//     summary:
+//       "The payment page was vulnerable to CSRF attacks, allowing unauthorized transactions.",
+//     impact:
+//       "Attackers could trick users into unknowingly making payments on their behalf.",
+//     steps: [
+//       "Craft a malicious HTML form targeting `/payment/submit`.",
+//       "Send link to logged-in victim.",
+//       "Victim clicks, triggering unintended payment.",
+//     ],
+//     remediation:
+//       "Implement anti-CSRF tokens and enforce same-site cookie attributes.",
+//     affectedAssets: ["https://bugcorp.com/payment", "Payment Gateway APIs"],
+//     disclosureDate: "2025-08-25",
+//     resolvedDate: "2025-08-25",
+//     attachments: [{ type: "poc", url: "/proof/csrf-payment-poc.html" }],
+//     cvssScore: 6.1,
+//     references: [
+//       "https://owasp.org/Top10/A08_2021-CSRF/",
+//     ],
+//     tags: ["CSRF", "Payment", "Web App"],
+//     comments: [
+//       {
+//         sender: "David Miller",
+//         role: "Hacker",
+//         message: "CSRF vulnerability on the payment processing page.",
+//         timestamp: "2025-08-25T08:30:00Z",
+//       },
+//     ],
+//   },
+// ]
 
 
 export default function ActivityPage() {
+  const [reports, setReports] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedReport, setSelectedReport] = useState<Report | null>(reports[0]);
+  const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [filter, setFilter] = useState<"All" | "Open" | "Closed" | "In Review" | "Resolved">("All");
   const [chat, setChat] = useState<{
     [key: string]: { sender: string; message: string; image?: string; timestamp: string; role: string }[]
   }>(() =>
     reports.reduce((acc, report) => {
       if (report.comments) {
-        acc[report.id] = report.comments.map(c => ({
+        acc[report.id] = report.comments.map((c: NonNullable<Report["comments"]>[number]) => ({
           sender: c.sender,
           message: c.message,
           image: c.image,
@@ -432,7 +440,51 @@ export default function ActivityPage() {
     }
   }, [chat, selectedReport?.id]);
 
+  const fetchCompanyReports = async () => {
+    try {
+      const res = await fetch('/api/report/viewReport/viewCompanyReports/', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include', // ensures JWT/session cookies are sent
+      });
 
+      if (!res.ok) {
+        console.error('Failed to fetch company reports:', res.statusText);
+        return;
+      }
+
+      const data = await res.json();
+      console.log(data)
+      if (data.length > 0) {
+        setSelectedReport(data[0]); // ✅ Automatically select first report
+      }
+      setReports(data);
+    } catch (error) {
+      console.error('Error fetching company reports:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => {
+    fetchCompanyReports();
+  }, []);
+
+  const formatDate = (createdAt: any) => {
+    if (!createdAt) return "N/A";
+
+    // If Firestore Timestamp
+    if (createdAt._seconds) {
+      return new Date(createdAt._seconds * 1000).toLocaleString();
+    }
+
+    // If already string
+    return new Date(createdAt).toLocaleString();
+  };
+
+
+  if (loading) return <p>Loading...</p>;
   return (
     <div className="p-6 max-w-7xl h-[78vh] bg-background text-foreground">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
@@ -485,11 +537,11 @@ export default function ActivityPage() {
               const results = filteredReports.filter((report) => {
                 const term = searchTerm.toLowerCase();
                 return (
-                  report.title.toLowerCase().includes(term) ||
-                  (report.summary && report.summary.toLowerCase().includes(term)) ||
-                  report.status.toLowerCase().includes(term) ||
-                  report.company.toLowerCase().includes(term) ||
-                  report.hacker.toLowerCase().includes(term)
+                  report?.title.toLowerCase().includes(term) ||
+                  (report?.description && report.description.toLowerCase().includes(term)) ||
+                  report?.status?.toLowerCase().includes(term) ||
+                  report?.companyName?.toLowerCase().includes(term) ||
+                  report?.hackerName?.toLowerCase().includes(term)
                 );
               });
 
@@ -518,7 +570,7 @@ export default function ActivityPage() {
                     {/* Bottom Row: Summary + Status */}
                     <div className="flex justify-between items-center mt-0.5">
                       <p className="text-xs text-muted-foreground truncate max-w-[70%]">
-                        {report.summary}
+                        {report.description}
                       </p>
                       <Badge className="text-xs px-2 py-1 bg-primary/10 text-primary font-medium">
                         {report.status}
@@ -560,8 +612,8 @@ export default function ActivityPage() {
                   <div className="flex items-center gap-2">
                     <div className="text-sm text-muted-foreground">
                       Reported by{" "}
-                      <span className="font-semibold text-foreground">{selectedReport.hacker}</span>{" "}
-                      On {selectedReport.date}
+                      <span className="font-semibold text-foreground">{selectedReport.hackerName}</span>{" "}
+                      {/* On {selectedReport.date} */}
                     </div>
 
                     {/* Actions menu (3-dot) at top-right */}
@@ -622,13 +674,38 @@ export default function ActivityPage() {
                 <Card className="bg-card border border-border text-card-foreground rounded-lg p-4 space-y-4">
                   <h3 className="text-lg font-semibold mb-2">Report Details</h3>
 
+                  {selectedReport.companyName && (
+                    <div>
+                      <h4 className="font-medium text-sm text-muted-foreground">
+                        Company Name
+                      </h4>
+                      <p className="text-foreground">{selectedReport.companyName}</p>
+                    </div>
+                  )}
+
+                  {selectedReport.programName && (
+                    <div>
+                      <h4 className="font-medium text-sm text-muted-foreground">
+                        Program Name
+                      </h4>
+                      <p className="text-foreground">{selectedReport.programName}</p>
+                    </div>
+                  )}
+                  {selectedReport.bugType && (
+                    <div>
+                      <h4 className="font-medium text-sm text-muted-foreground">
+                        Bug Type
+                      </h4>
+                      <p className="text-foreground">{selectedReport.bugType}</p>
+                    </div>
+                  )}
                   {/* Summary */}
-                  {selectedReport.summary && (
+                  {selectedReport.description && (
                     <div>
                       <h4 className="font-medium text-sm text-muted-foreground">
                         Summary
                       </h4>
-                      <p className="text-foreground">{selectedReport.summary}</p>
+                      <p className="text-foreground">{selectedReport.description}</p>
                     </div>
                   )}
 
@@ -643,37 +720,31 @@ export default function ActivityPage() {
                   )}
 
                   {/* Steps to Reproduce */}
-                  {selectedReport.steps && (
+                  {selectedReport.stepsToReproduce && (
                     <div>
                       <h4 className="font-medium text-sm text-muted-foreground">
                         Steps to Reproduce
                       </h4>
                       <ul className="list-disc list-inside text-foreground space-y-1">
-                        {selectedReport.steps.map((step, i) => (
-                          <li key={i}>{step}</li>
-                        ))}
+                        {selectedReport.stepsToReproduce
+                          .split(/\d+\.\s*/) // ✅ Split by "1. ", "2. ", etc.
+                          .filter((step) => step.trim() !== '') // ✅ Remove empty strings
+                          .map((step, i) => (
+                            <li key={i}>{step.trim()}</li>
+                          ))}
                       </ul>
                     </div>
                   )}
 
-                  {/* Remediation */}
-                  {/* {selectedReport.remediation && (
-                  <div>
-                    <h4 className="font-medium text-sm text-muted-foreground">
-                      Remediation
-                    </h4>
-                    <p className="text-foreground">{selectedReport.remediation}</p>
-                  </div>
-                )} */}
 
-                  {/* Affected Assets */}
-                  {selectedReport.affectedAssets && (
+                  {/* Affected Endpoints */}
+                  {selectedReport.affectedEndpoints && (
                     <div>
                       <h4 className="font-medium text-sm text-muted-foreground">
                         Affected Assets
                       </h4>
                       <ul className="list-disc list-inside text-foreground space-y-1">
-                        {selectedReport.affectedAssets.map((asset, i) => (
+                        {selectedReport.affectedEndpoints.map((asset, i) => (
                           <li key={i}>{asset}</li>
                         ))}
                       </ul>
@@ -683,11 +754,18 @@ export default function ActivityPage() {
                   {/* Disclosure & Resolution Dates */}
                   <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
                     <p>
-                      Disclosure Date: {selectedReport.disclosureDate || "N/A"}
+                      Created At:{" "}
+                      {formatDate(selectedReport?.createdAt)}
                     </p>
                     <p>
-                      Resolved Date: {selectedReport.resolvedDate || "Not resolved yet"}
+                      Updated At:{" "}
+                      {formatDate(selectedReport?.updatedAt)}
+
                     </p>
+                    <p>
+                      Visibility: {selectedReport?.isPublic ? "Public" : "Private"}
+                    </p>
+
                   </div>
 
                   {/* CVSS Score */}
@@ -701,13 +779,13 @@ export default function ActivityPage() {
                 )} */}
 
                   {/* Attachments */}
-                  {selectedReport.attachments && (
+                  {selectedReport.evidence && selectedReport.evidence.length > 0 && (
                     <div>
                       <h4 className="font-medium text-sm text-muted-foreground">
                         Attachments
                       </h4>
                       <ul className="list-disc list-inside text-primary">
-                        {selectedReport.attachments.map((file, i) => (
+                        {selectedReport.evidence.map((file, i) => (
                           <li key={i}>
                             <a
                               href={file.url}
@@ -906,7 +984,6 @@ export default function ActivityPage() {
                     <Send className="h-5" />
                   </Button>
                 </div>
-
               </div>
 
             </div>

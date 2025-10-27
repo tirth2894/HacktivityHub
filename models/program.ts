@@ -12,7 +12,7 @@ export type Program = {
   visibility: string;
   status: 'active' | 'paused' | 'deleted';
   focusAreas: string[];
-  avgResponseTime: number;
+  avgResponseTime: string;
   website: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;

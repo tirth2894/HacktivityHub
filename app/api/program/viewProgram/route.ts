@@ -6,6 +6,7 @@ import { User } from '@/models/user';
 
 interface ProgramWithCompanyName extends Program {
   companyName: string;
+  reportCount: number;
 }
 
 export async function GET(req: NextRequest) {
@@ -49,18 +50,39 @@ export async function GET(req: NextRequest) {
         .collection('program')
         .where('visibility', '==', 'public')
         .get();
-        console.log('Fetched public programs for hacker:', programsSnapshot.docs.map(doc => doc.id));
+      console.log(
+        'Fetched public programs for hacker:',
+        programsSnapshot.docs.map((doc) => doc.id)
+      );
     } else {
       return NextResponse.json({ message: 'Access denied for this role' }, { status: 403 });
     }
 
     const allPrograms: ProgramWithCompanyName[] = [];
 
+    // ✅ Fetch all report counts in parallel for efficiency
+    const programIds = programsSnapshot.docs.map((doc) => doc.id);
+
+    // Run a single query per program in parallel
+    const reportCountPromises = programIds.map(async (programId) => {
+      const reportsSnapshot = await db
+        .collection('reports')
+        .where('programId', '==', programId)
+        .get();
+      return { programId, count: reportsSnapshot.size };
+    });
+
+    const reportCounts = await Promise.all(reportCountPromises);
+    const reportCountMap = Object.fromEntries(
+      reportCounts.map((r) => [r.programId, r.count])
+    );
+
+    // Combine all data
     for (const doc of programsSnapshot.docs) {
       const programData = doc.data() as Program;
       const programId = doc.id;
 
-      // Get company name from Users collection
+      // Get company name
       const companyId = programData.companyId;
       let companyName = 'Unknown Company';
 
@@ -74,15 +96,18 @@ export async function GET(req: NextRequest) {
         console.warn(`Could not fetch company info for ID: ${companyId}`, err);
       }
 
+      // Get report count
+      const reportCount = reportCountMap[programId] || 0;
+
       allPrograms.push({
         ...programData,
         programId,
         companyName,
+        reportCount,
       });
     }
 
     return NextResponse.json(allPrograms, { status: 200 });
-
   } catch (error) {
     console.error('Error fetching programs:', error);
     return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });

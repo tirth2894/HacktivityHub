@@ -10,16 +10,15 @@ export async function POST(req: NextRequest) {
     // 1. Authorize the request with NextAuth.js
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
     console.log("Token:", token);
-    if (!token) {
+    if (!token || !token.id) {
       return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
     }
-
+    const companyId = token.id;
     const body = await req.json();
-    const { companyId, title, description, scope, rules, minRewardPoint, maxRewardPoint, visibility, status, focusAreas, avgResponseTime, website } = body;
+    const { title, description, scope, rules, minRewardPoint, maxRewardPoint, visibility, status, focusAreas, website } = body;
 
     // Basic validation for required fields
     if (
-      !companyId ||
       !title ||
       !description ||
       !scope ||
@@ -29,11 +28,14 @@ export async function POST(req: NextRequest) {
       !visibility ||
       !status ||
       !focusAreas ||
-      avgResponseTime == null ||
       !website
     ) {
       return NextResponse.json({ message: 'Missing required fields' }, { status: 400 });
     }
+
+    // Convert scope and focusAreas strings into arrays separated by numbered points (e.g. "1. Web 2. Mobile")
+
+
 
     // 2. Authorize User Role and check account status
     const userDocRef = db.collection('Users').doc(token.id as string);
@@ -79,7 +81,7 @@ export async function POST(req: NextRequest) {
       visibility: visibility,
       status: status,
       focusAreas: focusAreas,
-      avgResponseTime: avgResponseTime,
+      avgResponseTime: "100%",
       website: website,
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
@@ -88,7 +90,7 @@ export async function POST(req: NextRequest) {
     // Add the new program to the 'program' collection
     await db.collection('program').doc(newProgram.programId).set(newProgram);
 
-    return NextResponse.json({ message: 'Program created successfully', program: newProgram }, { status: 201 });
+    return NextResponse.json({ program: newProgram }, { status: 201 });
   } catch (error) {
     console.error('Error creating program:', error);
     return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });

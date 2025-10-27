@@ -1,6 +1,7 @@
 "use client"
 
 import { useParams, useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
 import {
   Card,
   CardContent,
@@ -33,63 +34,67 @@ const formatDate = (dateString: string) => {
 // Program type
 type Program = {
   id: string
-  name: string
-  type: "Public" | "Private" | "VDP"
+  title: string
+  visibility: "Public" | "Private" | "VDP"
   status: "Active" | "Paused" | "Closed"
   reports: number
   rewards: number
   startDate: string
   lastUpdated: string
   description: string
-  scope: string[]
+  scope: string
+  focusAreas: string
   rules: string
 }
 
-// Dummy data
-const programs: Program[] = [
-  {
-    id: "1",
-    name: "Payment API Bug Bounty",
-    type: "Public",
-    status: "Active",
-    reports: 120,
-    rewards: 5000,
-    startDate: "2025-01-01",
-    lastUpdated: "2025-08-20",
-    description:
-      "This program focuses on securing our payment APIs. Researchers are encouraged to test authentication, authorization, and data validation vulnerabilities.",
-    scope: [
-      "api.company.com/v1/payments",
-      "api.company.com/v1/users",
-      "app.company.com",
-    ],
-    rules: "1. Only test on in-scope domains\n2. Do not access or modify user data\n3. Do not perform social engineering attacks\n4. Report vulnerabilities within 90 days of discovery\n5. Follow responsible disclosure practices",
-  },
-  {
-    id: "2",
-    name: "Mobile App VDP",
-    type: "Private",
-    status: "Paused",
-    reports: 60,
-    rewards: 2000,
-    startDate: "2025-03-01",
-    lastUpdated: "2025-08-18",
-    description:
-      "VDP program for Android and iOS apps, covering user authentication and transaction flows.",
-    scope: [
-      "iOS App (v2.0+)",
-      "Android App (v2.0+)",
-    ],
-    rules: "1. Test only on latest app versions\n2. No jailbroken/rooted devices\n3. Report must include step-by-step reproduction\n4. Respect user privacy",
-  },
-]
+
 
 export default function ProgramDetailPage() {
   const params = useParams()
   const router = useRouter()
   const programId = params?.programId as string
-  const program = programs.find((p) => p.id === programId)
+  const [program, setProgram] = useState<Program | null>(null);
+  const [loading, setLoading] = useState(true);
 
+  useEffect(() => {
+    if (!programId) return;
+
+    const fetchProgram = async () => {
+      try {
+        const res = await fetch(`/api/program/viewProgram/viewSingleProgram/${programId}`);
+        if (!res.ok) {
+          throw new Error(`Failed to fetch program (${res.status})`);
+        }
+        const data = await res.json();
+        const programData = {
+          ...data,
+          startDate: data.startDate?._seconds
+            ? new Date(data.startDate._seconds * 1000).toISOString()
+            : new Date().toISOString(),
+          lastUpdated: data.lastUpdated?._seconds
+            ? new Date(data.lastUpdated._seconds * 1000).toISOString()
+            : new Date().toISOString(),
+        };
+
+        setProgram(programData);
+        console.log("Loaded program:", programData);
+      } catch (error) {
+        console.error("Error loading program:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProgram();
+  }, [programId]);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-64 text-muted-foreground">
+        Loading program details...
+      </div>
+    );
+  }
   if (!program) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
@@ -107,8 +112,8 @@ export default function ProgramDetailPage() {
   const handleShare = () => {
     if (navigator.share) {
       navigator.share({
-        title: program.name,
-        text: `Check out this program: ${program.name} (${program.type})`,
+        title: program.title,
+        text: `Check out this program: ${program.title} (${program.visibility})`,
         url: window.location.href,
       })
     } else {
@@ -130,7 +135,7 @@ export default function ProgramDetailPage() {
           </div>
 
           <div className="flex items-center gap-4 mt-4">
-            <CardTitle className="text-3xl font-bold">{program.name}</CardTitle>
+            <CardTitle className="text-3xl font-bold">{program.title}</CardTitle>
             <Badge
               variant={"outline"}
               className="px-3 py-1 bg-primary text-white text-sm font-semibold rounded-full"
@@ -141,7 +146,7 @@ export default function ProgramDetailPage() {
 
           <div className="flex flex-wrap gap-4 mt-3 text-muted-foreground text-sm">
             <div className="flex items-center gap-1">
-              <Shield className="w-4 h-4" /> {program.type} Program
+              <Shield className="w-4 h-4" />  {program.visibility.charAt(0).toUpperCase() + program.visibility.slice(1)} Program
             </div>
             <div className="flex items-center gap-1">
               <CalendarDays className="w-4 h-4" />
@@ -156,7 +161,7 @@ export default function ProgramDetailPage() {
 
         <CardContent className="space-y-8 pt-6">
           <div className="flex items-center gap-2 text-xl font-bold text-green-600">
-            <Award className="w-6 h-6" /> Rewards Paid: {program.rewards.toLocaleString()}
+            <Award className="w-6 h-6" /> Rewards Paid: {program?.rewards?.toLocaleString()}
           </div>
 
           <Separator className="my-6" />
@@ -175,12 +180,29 @@ export default function ProgramDetailPage() {
               <Users className="w-5 h-5 text-blue-500" /> Scope
             </h3>
             <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
-              {program.scope.map((item, i) => (
-                <li key={i}>{item}</li>
-              ))}
+              {program.scope
+                ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g) // split by "1.", commas, semicolons, newlines, or 2+ spaces
+                .filter(Boolean)
+                .map((item, i) => (
+                  <li key={i}>{item.trim()}</li>
+                ))}
+
+
             </ul>
           </section>
-
+          <section>
+            <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
+              <Users className="w-5 h-5 text-purple-500" /> Focus Areas
+            </h3>
+            <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+              {program.focusAreas
+                ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
+                .filter(Boolean)
+                .map((item, i) => (
+                  <li key={i}>{item.trim()}</li>
+                ))}
+            </ul>
+          </section>
           <section>
             <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
               <AlertTriangle className="w-5 h-5 text-red-500" /> Rules

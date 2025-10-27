@@ -1,0 +1,101 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getToken } from "next-auth/jwt";
+import { firestore as db } from "@/lib/firebaseAdmin";
+import { FieldValue } from "firebase-admin/firestore";
+
+export async function PUT(req: NextRequest) {
+  try {
+    // 1️⃣ Authenticate company
+    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+console .log("Token:", token);
+    const companyId = token.id || token.sub;
+    if (!companyId) {
+      return NextResponse.json({ error: "Invalid token" }, { status: 400 });
+    }
+
+    // 2️⃣ Parse request body
+    const body = await req.json();
+    const {
+      programId,
+      title,
+      description,
+      scope,
+      rules,
+      focusAreas,
+      website,
+      minRewardPoint,
+      maxRewardPoint,
+      visibility,
+      status,
+      avgResponseTime,
+    } = body;
+
+    if (!programId) {
+      return NextResponse.json({ error: "Program ID is required" }, { status: 400 });
+    }
+
+    // 3️⃣ Check company validity
+    const companyRef = db.collection("Users").doc(companyId);
+    const companySnap = await companyRef.get();
+
+    if (!companySnap.exists) {
+      return NextResponse.json({ error: "Company not found" }, { status: 404 });
+    }
+
+    const companyData = companySnap.data();
+    if (companyData?.role !== "company") {
+      return NextResponse.json({ error: "Access denied" }, { status: 403 });
+    }
+
+    if (["inactive", "banned", "deleted"].includes(companyData.accountStatus)) {
+      return NextResponse.json({ error: "Company account not active" }, { status: 403 });
+    }
+
+    // 4️⃣ Verify program ownership
+    const programRef = db.collection("program").doc(programId);
+    const programSnap = await programRef.get();
+
+    if (!programSnap.exists) {
+      return NextResponse.json({ error: "Program not found" }, { status: 404 });
+    }
+
+    const programData = programSnap.data();
+    if (programData?.companyId !== companyId) {
+      return NextResponse.json(
+        { error: "Not authorized to update this program" },
+        { status: 403 }
+      );
+    }
+
+    // 5️⃣ Prepare updated fields — only include provided ones
+    const updatedFields: Record<string, any> = {
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+
+    if (title) updatedFields.title = title;
+    if (description) updatedFields.description = description;
+    if (scope) updatedFields.scope = scope; // now string
+    if (focusAreas) updatedFields.focusAreas = focusAreas; // now string
+    if (rules) updatedFields.rules = rules;
+    if (website) updatedFields.website = website;
+    if (visibility) updatedFields.visibility = visibility;
+    if (status) updatedFields.status = status;
+    if (avgResponseTime) updatedFields.avgResponseTime = avgResponseTime;
+    if (typeof minRewardPoint === "number") updatedFields.minRewardPoint = minRewardPoint;
+    if (typeof maxRewardPoint === "number") updatedFields.maxRewardPoint = maxRewardPoint;
+
+    // 6️⃣ Update Firestore
+    await programRef.update(updatedFields);
+
+    return NextResponse.json(
+      { message: "Program updated successfully" },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error("Error updating program:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 import {
   Select,
   SelectContent,
@@ -47,43 +48,28 @@ type Status = "Active" | "Paused" | "Closed";
 type Type = "Public" | "Private";
 
 type Program = {
-  id: string;
-  name: string;
-  type: Type;
-  status: Status;
+  programId: string;
+  description: string;
+  title: string;
+  scope: string;
+  rules: string;
+  focusAreas: string;
+  website?: string;
+  visibility: string;
+  status: string;
   reports: number;
-  minReward: number;
-  maxReward: number;
-  startDate: Date;
+  minRewardPoint: number;
+  maxRewardPoint: number;
+  createdAt: Date;
   lastUpdated: Date;
+  reportCount?: number;
 };
 
 export default function ProgramsPage() {
-  const [programs, setPrograms] = useState<Program[]>([
-    {
-      id: "1",
-      name: "Payment API Bug Bounty",
-      type: "Public",
-      status: "Active",
-      reports: 120,
-      minReward: 100,
-      maxReward: 5000,
-      startDate: new Date("2025-01-15"),
-      lastUpdated: new Date("2025-08-20"),
-    },
-    {
-      id: "2",
-      name: "Mobile App VDP",
-      type: "Private",
-      status: "Paused",
-      reports: 45,
-      minReward: 50,
-      maxReward: 2200,
-      startDate: new Date("2025-02-10"),
-      lastUpdated: new Date("2025-08-18"),
-    },
-  ]);
 
+  const [programs, setPrograms] = useState<Program[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState("newest");
@@ -98,13 +84,13 @@ export default function ProgramsPage() {
     name: "",
     description: "",
     scope: "",
-    type: "" as Type,
+    visibility: "",
     rules: "",
-    minReward: "",
-    maxReward: "",
+    minRewardPoint: "",
+    maxRewardPoint: "",
     website: "",
-    avgResponseTime: "",
-    status: "" as Status,
+    focusAreas: "",
+    status: "",
   });
 
   const [addForm, setAddForm] = useState({
@@ -112,22 +98,114 @@ export default function ProgramsPage() {
     description: "",
     scope: "",
     rules: "",
-    minReward: "",
-    maxReward: "",
+    minRewardPoint: "",
+    maxRewardPoint: "",
     website: "",
-    avgResponseTime: "",
-    type: "Public" as Type,
+    focusAreas: "",
+    visibility: "Public" as Type,
     status: "Active" as Status,
   });
 
+  const fetchPrograms = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const res = await fetch("/api/program/viewProgram/", {
+        method: "GET",
+        credentials: "same-origin", // include cookies (NextAuth)
+        headers: { Accept: "application/json" },
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || "Failed to fetch programs");
+      }
+
+      const data = await res.json();
+      console.log("Fetched company programs:", data);
+      const parsedPrograms = data.map((program: any) => ({
+        ...program,
+        createdAt: toDate(program.createdAt),
+        lastUpdated: toDate(program.updatedAt || program.lastUpdated || program.createdAt),
+      }));
+      setPrograms(parsedPrograms);
+    } catch (err: any) {
+      console.error("Error fetching programs:", err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPrograms();
+  }, []);
+
+  const handleAddProgram = async () => {
+    try {
+      // Prepare payload
+      const payload = {
+        title: addForm.name,
+        description: addForm.description,
+        scope: addForm.scope,
+        rules: addForm.rules,
+        website: addForm.website,
+        focusAreas: addForm.focusAreas,
+        minRewardPoint: Number(addForm.minRewardPoint),
+        maxRewardPoint: Number(addForm.maxRewardPoint),
+        visibility: addForm.visibility,
+        status: addForm.status,
+      };
+
+      const res = await fetch("/api/program/createProgram", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+        credentials: "same-origin", // include cookies if using NextAuth
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || "Failed to add program");
+      }
+
+      const newProgram: Program = await res.json();
+      console.log("New program created:", newProgram);
+      // Update local state
+      // setPrograms((prev) => [newProgram, ...prev]);
+      await fetchPrograms();
+      // Close dialog and reset form
+      setIsAddDialogOpen(false);
+      setAddForm({
+        name: "",
+        description: "",
+        scope: "",
+        rules: "",
+        minRewardPoint: "",
+        maxRewardPoint: "",
+        website: "",
+        focusAreas: "",
+        visibility: "Public",
+        status: "Active",
+      });
+
+      console.log("Program added successfully:", newProgram);
+    } catch (err: any) {
+      console.error("Error adding program:", err);
+      alert(err.message);
+    }
+  };
+
   const pageSize = 6;
 
-  // Filtering
   const filteredPrograms = programs.filter(
     (p) =>
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.type.toLowerCase().includes(search.toLowerCase()) ||
-      p.status.toLowerCase().includes(search.toLowerCase())
+      p?.title?.toLowerCase().includes(search.toLowerCase()) ||
+      // p.type.toLowerCase().includes(search.toLowerCase()) ||
+      p?.status?.toLowerCase().includes(search.toLowerCase())
   );
 
   // Sorting
@@ -138,13 +216,21 @@ export default function ProgramsPage() {
       case "oldest":
         return a.lastUpdated.getTime() - b.lastUpdated.getTime();
       case "reports":
-        return b.reports - a.reports;
+        return (b?.reportCount ?? 0) - (a?.reportCount ?? 0);
       case "rewards":
-        return b.maxReward - a.maxReward;
+        return (b.maxRewardPoint ?? 0) - (a.maxRewardPoint ?? 0);
       default:
         return 0;
     }
   });
+  const toDate = (val: any): Date => {
+    if (!val) return new Date();
+    if (val instanceof Date) return val;
+    if (val._seconds) return new Date(val._seconds * 1000);
+    if (typeof val === "string" || typeof val === "number") return new Date(val);
+    return new Date();
+  };
+
 
   const totalPages = Math.ceil(sortedPrograms.length / pageSize);
   const paginatedPrograms = sortedPrograms.slice(
@@ -154,90 +240,115 @@ export default function ProgramsPage() {
 
   const handleEditClick = (program: Program) => {
     setSelectedProgram(program);
+    console.log("Editing program:", program);
     setEditForm({
-      name: program.name,
-      description: "",
-      scope: "",
-      rules: "",
-      type: program.type,
-      minReward: program.minReward.toString(),
-      maxReward: program.maxReward.toString(),
-      website: "",
-      avgResponseTime: "",
-      status: program.status,
+      name: program.title,
+      description: program.description,
+      scope: program.scope || "",
+      rules: program.rules || "",
+       visibility:
+    program.visibility.charAt(0).toUpperCase() +
+    program.visibility.slice(1).toLowerCase(),
+      minRewardPoint: program.minRewardPoint.toString(),
+      maxRewardPoint: program.maxRewardPoint.toString(),
+      website: program.website || "",
+      focusAreas: program.focusAreas || "",
+      status:
+        program.status.charAt(0).toUpperCase() +
+        program.status.slice(1).toLowerCase(),
     });
     setIsDialogOpen(true);
   };
 
-  const handleSaveChanges = () => {
+  const handleSaveChanges = async () => {
     if (!selectedProgram) return;
-    setPrograms((prev) =>
-      prev.map((p) =>
-        p.id === selectedProgram.id
-          ? {
-            ...p,
-            name: editForm.name,
-            status: editForm.status,
-            type: editForm.type,
-            minReward: Number(editForm.minReward),
-            maxReward: Number(editForm.maxReward),
-            lastUpdated: new Date(),
-          }
-          : p
-      )
-    );
-    setIsDialogOpen(false);
+
+    try {
+      const payload = {
+        programId: selectedProgram.programId,
+        title: editForm.name,
+        description: editForm.description,
+        scope: editForm.scope,
+        rules: editForm.rules,
+        focusAreas: editForm.focusAreas,
+        website: editForm.website,
+        visibility: editForm.visibility,
+        status: editForm.status,
+        minRewardPoint: Number(editForm.minRewardPoint),
+        maxRewardPoint: Number(editForm.maxRewardPoint),
+      };
+
+      const res = await fetch("/api/program/updateProgram", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.message || "Failed to update program");
+
+      alert("Program updated successfully!");
+      setIsDialogOpen(false);
+      await fetchPrograms(); // Refresh the list
+    } catch (err: any) {
+      console.error("Error updating program:", err);
+      alert(err.message);
+    }
   };
 
-  const handleAddProgram = () => {
-    const newProgram: Program = {
-      id: (programs.length + 1).toString(),
-      name: addForm.name,
-      type: addForm.type,
-      status: addForm.status,
-      reports: 0,
-      minReward: Number(addForm.minReward),
-      maxReward: Number(addForm.maxReward),
-      startDate: new Date(),
-      lastUpdated: new Date(),
-    };
 
-    setPrograms((prev) => [newProgram, ...prev]);
-    setIsAddDialogOpen(false);
+  const handleDelete = async (programId: string) => {
+    console.log("Deleting program with ID:", programId);
+    try {
+      const res = await fetch(`/api/program/deleteProgram/`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ programId }),
+      });
 
-    // reset form
-    setAddForm({
-      name: "",
-      description: "",
-      scope: "",
-      rules: "",
-      minReward: "",
-      maxReward: "",
-      website: "",
-      avgResponseTime: "",
-      type: "Public",
-      status: "Active",
-    });
+      const data = await res.json();
+      if (res.ok) {
+        alert("Program deleted successfully!");
+        fetchPrograms();
+        // toast.success("Program marked as deleted!");
+        // Optionally refresh list
+      } else {
+        alert(data.message);
+        // toast.error(data.error || "Failed to delete program");
+      }
+    } catch (err) {
+      console.error(err);
+      // toast.error("Something went wrong");
+      alert("Something went wrong");
+    }
   };
 
-  const handleDelete = (id: string) => {
-    setPrograms((prev) => prev.filter((p) => p.id !== id));
+  const handleTogglePause = async (programId: string) => {
+    try {
+      const res = await fetch("/api/program/pauseProgram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ programId }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        alert("Program updated successfully!");
+        fetchPrograms();
+        // Optionally refresh program list here
+      } else {
+        alert(data.error || "Failed to update program");
+      }
+    } catch (err) {
+      console.error("Error:", err);
+      alert("Something went wrong");
+    }
   };
 
-  const handleTogglePause = (id: string) => {
-    setPrograms((prev) =>
-      prev.map((p) =>
-        p.id === id
-          ? {
-            ...p,
-            status: p.status === "Paused" ? "Active" : "Paused",
-            lastUpdated: new Date(),
-          }
-          : p
-      )
-    );
-  };
-
+  if (loading) return <p className="text-center">Loading programs...</p>;
+  if (error) return <p className="text-center text-red-500">{error}</p>;
   return (
     <div className="container p-6 max-w-5xl mx-auto space-y-6">
       {/* Header */}
@@ -335,41 +446,43 @@ export default function ProgramsPage() {
                     className="h-16"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label className="mb-1 block">Website</Label>
-                    <Input
-                      value={addForm.website}
-                      onChange={(e) =>
-                        setAddForm((prev) => ({ ...prev, website: e.target.value }))
-                      }
-                      placeholder="https://company-website.com"
-                    />
-                  </div>
-                  <div>
-                    <Label className="mb-1 block">Response Time (days)</Label>
-                    <Input
-                      value={addForm.avgResponseTime}
-                      onChange={(e) =>
-                        setAddForm((prev) => ({
-                          ...prev,
-                          avgResponseTime: e.target.value,
-                        }))
-                      }
-                      placeholder="e.g. 7"
-                      type="number"
-                    />
-                  </div>
+                <div>
+                  <Label className="mb-1 block">Focus Areas</Label>
+                  <Textarea
+                    value={addForm.focusAreas}
+                    onChange={(e) =>
+                      setAddForm((prev) => ({
+                        ...prev,
+                        focusAreas: e.target.value,
+                      }))
+                    }
+                    placeholder="Enter focus areas"
+                  />
                 </div>
+
+                <div>
+                  <Label className="mb-1 block">Website</Label>
+                  <Input
+                    value={addForm.website}
+                    onChange={(e) =>
+                      setAddForm((prev) => ({ ...prev, website: e.target.value }))
+                    }
+                    placeholder="https://company-website.com"
+                  />
+                </div>
+
+                {/* <div className="grid grid-cols-2 gap-3">
+                                 
+                </div> */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label className="mb-1 block">Min Rewards</Label>
                     <Input
-                      value={addForm.minReward}
+                      value={addForm.minRewardPoint}
                       onChange={(e) =>
                         setAddForm((prev) => ({
                           ...prev,
-                          minReward: e.target.value,
+                          minRewardPoint: e.target.value,
                         }))
                       }
                       placeholder="e.g. 100"
@@ -378,11 +491,11 @@ export default function ProgramsPage() {
                   <div>
                     <Label className="mb-1 block">Max Rewards</Label>
                     <Input
-                      value={addForm.maxReward}
+                      value={addForm.maxRewardPoint}
                       onChange={(e) =>
                         setAddForm((prev) => ({
                           ...prev,
-                          maxReward: e.target.value,
+                          maxRewardPoint: e.target.value,
                         }))
                       }
                       placeholder="e.g. 5000"
@@ -411,9 +524,9 @@ export default function ProgramsPage() {
                   <div>
                     <Label className="mb-1 block">Visibility</Label>
                     <Select
-                      value={addForm.type}
+                      value={addForm.visibility}
                       onValueChange={(value: Type) =>
-                        setAddForm((prev) => ({ ...prev, type: value }))
+                        setAddForm((prev) => ({ ...prev, visibility: value }))
                       }
                     >
                       <SelectTrigger>
@@ -426,7 +539,7 @@ export default function ProgramsPage() {
                     </Select>
                   </div>
                 </div>
-                
+
                 <Button
                   onClick={handleAddProgram}
                   className="w-full bg-primary hover:bg-primary/90 text-white mt-4"
@@ -440,123 +553,125 @@ export default function ProgramsPage() {
       </div>
 
       {/* Program Cards */}
-      <div className="space-y-2">
-        {paginatedPrograms.map((program) => (
-          <Link key={program.id} href={`/company/programs/${program.id}`}>
-            <Card className="relative mb-3 border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary">
-              {/* Dropdown Menu */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button className="absolute top-4 right-3 p-1 rounded-md hover:bg-muted">
-                    <MoreVertical className="h-5 w-5 text-muted-foreground" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleEditClick(program);
-                    }}
-                  >
-                    <Pencil className="mr-2 h-4 w-4" />
-                    Edit
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleTogglePause(program.id);
-                    }}
-                  >
-                    {program.status === "Paused" ? (
-                      <>
-                        <PlayCircle className="mr-2 h-4 w-4" /> Resume
-                      </>
-                    ) : (
-                      <>
-                        <PauseCircle className="mr-2 h-4 w-4" /> Pause
-                      </>
-                    )}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="text-destructive"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleDelete(program.id);
-                    }}
-                  >
-                    <Trash2 className="mr-2 h-4 w-4" /> Delete
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+      {paginatedPrograms.length === 0 ? (
+        <p className="text-center text-muted-foreground text-sm">
+          No programs found.
+        </p>
+      ) : (
+        paginatedPrograms.map((program) => (
+          <div className="space-y-2" key={program.programId}>
 
-              {/* Name & Type */}
-              <div className="flex items-center justify-between mb-3">
+            <Link href={`/company/programs/${program.programId}`}>
+              <Card className="relative mb-3 border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary">
+                {/* Dropdown Menu */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="absolute top-4 right-3 p-1 rounded-md hover:bg-muted">
+                      <MoreVertical className="h-5 w-5 text-muted-foreground" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleEditClick(program);
+                      }}
+                    >
+                      <Pencil className="mr-2 h-4 w-4" />
+                      Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleTogglePause(program.programId);
+                      }}
+                    >
+                      {program.status.toLowerCase() === "paused" ? (
+                        <>
+                          <PlayCircle className="mr-2 h-4 w-4" /> Resume
+                        </>
+                      ) : (
+                        <>
+                          <PauseCircle className="mr-2 h-4 w-4" /> Pause
+                        </>
+                      )}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="text-destructive"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleDelete(program.programId);
+                      }}
+                    >
+                      <Trash2 className="mr-2 h-4 w-4" /> Delete
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
 
-                <div className="flex items-center justify-center gap-2">
-                  <h3 className="font-semibold text-lg hover:text-primary cursor-pointer truncate">
-                    {program.name}
-                  </h3>
-                  <Badge variant={"outline"} className="bg-primary/10 text-primary border-primary">
-                    {program.type}
-                  </Badge>
-                </div>
-                <div className="mr-10 ">
-                  <Badge variant={"outline"} className="bg-primary/10 text-primary border-primary">
-                    {program.status}
-                  </Badge>
-                </div>
-              </div>
+                {/* Name & Type */}
+                <div className="flex items-center justify-between mb-3">
 
-              {/* Meta Info */}
-              <div className="flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <ListChecks className="h-4 w-4" />
-                  <span>{program.reports} Reports</span>
+                  <div className="flex items-center justify-center gap-2">
+                    <h3 className="font-semibold text-lg hover:text-primary cursor-pointer truncate">
+                      {program.title}
+                    </h3>
+                    <Badge variant={"outline"} className="bg-primary/10 text-primary border-primary">
+                      {program.visibility}
+                    </Badge>
+                  </div>
+                  <div className="mr-10 ">
+                    <Badge variant={"outline"} className="bg-primary/10 text-primary border-primary">
+                      {program.status}
+                    </Badge>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Award className="h-4 w-4" />
-                  <span className="font-medium">
-                    {program.minReward} - {program.maxReward}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4" />
-                  <span>
-                    Started:{" "}
-                    {program.startDate.toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Shield className="h-4 w-4" />
-                  <span>
-                    Updated:{" "}
-                    {program.lastUpdated.toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                  </span>
-                </div>
-              </div>
-            </Card>
-          </Link>
-        ))}
 
-        {/* Empty State */}
-        {paginatedPrograms.length === 0 && (
-          <p className="text-center text-muted-foreground text-sm">
-            No programs found.
-          </p>
-        )}
+                {/* Meta Info */}
+                <div className="flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2">
+                    <ListChecks className="h-4 w-4" />
+                    <span>{program.reportCount} Reports</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Award className="h-4 w-4" />
+                    <span className="font-medium">
+                      {program.minRewardPoint} - {program.maxRewardPoint}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4" />
+                    <span>
+                      Started:{" "}
+                      {program.createdAt.toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Shield className="h-4 w-4" />
+                    <span>
+                      Updated:{" "}
+                      {program.lastUpdated.toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
+                    </span>
+                  </div>
+                </div>
+              </Card>
+            </Link>
 
-        {/* Pagination */}
+          </div>
+        )))}
+      {/* Pagination */}
+
+      {totalPages > 1 && (
         <div className="flex items-center justify-center gap-4 pt-4">
           <Button
             variant="ghost"
@@ -582,7 +697,33 @@ export default function ProgramsPage() {
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
-      </div>
+      )}
+
+      {/* <div className="flex items-center justify-center gap-4 pt-4">
+        <Button
+          variant="ghost"
+          size="icon"
+          disabled={page === 1}
+          onClick={() => setPage((p) => p - 1)}
+          className="h-8 w-8"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+
+        <span className="text-sm">
+          Page {page} of {totalPages}
+        </span>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          disabled={page === totalPages}
+          onClick={() => setPage((p) => p + 1)}
+          className="h-8 w-8"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+      </div> */}
 
       {/* Edit Program Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -643,7 +784,7 @@ export default function ProgramsPage() {
                   />
                 </div>
               </div>
-              
+
               {/* Right Column */}
               <div className="space-y-4">
                 <div>
@@ -657,28 +798,28 @@ export default function ProgramsPage() {
                   />
                 </div>
                 <div>
-                  <Label className="mb-1 block">Average Response Time (days)</Label>
+                  <Label className="mb-1 block">Focus Areas</Label>
                   <Input
-                    value={editForm.avgResponseTime}
+                    value={editForm.focusAreas}
                     onChange={(e) =>
                       setEditForm((prev) => ({
                         ...prev,
-                        avgResponseTime: e.target.value,
+                        focusAreas: e.target.value,
                       }))
                     }
                     placeholder="e.g. 7"
-                    type="number"
+                    type="text"
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="mb-1 block">Min Rewards</Label>
                     <Input
-                      value={editForm.minReward}
+                      value={editForm.minRewardPoint}
                       onChange={(e) =>
                         setEditForm((prev) => ({
                           ...prev,
-                          minReward: e.target.value,
+                          minRewardPoint: e.target.value,
                         }))
                       }
                       placeholder="e.g. 100"
@@ -687,11 +828,11 @@ export default function ProgramsPage() {
                   <div>
                     <Label className="mb-1 block">Max Rewards</Label>
                     <Input
-                      value={editForm.maxReward}
+                      value={editForm.maxRewardPoint}
                       onChange={(e) =>
                         setEditForm((prev) => ({
                           ...prev,
-                          maxReward: e.target.value,
+                          maxRewardPoint: e.target.value,
                         }))
                       }
                       placeholder="e.g. 5000"
@@ -720,9 +861,9 @@ export default function ProgramsPage() {
                   <div>
                     <Label className="mb-1 block">Visibility</Label>
                     <Select
-                      value={editForm.type}
+                      value={editForm.visibility}
                       onValueChange={(value: Type) =>
-                        setEditForm((prev) => ({ ...prev, type: value }))
+                        setEditForm((prev) => ({ ...prev, visibility: value }))
                       }
                     >
                       <SelectTrigger>
@@ -738,7 +879,7 @@ export default function ProgramsPage() {
               </div>
             </div>
           )}
-          
+
           <div className="mt-6">
             <Button
               onClick={handleSaveChanges}

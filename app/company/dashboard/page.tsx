@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -29,22 +29,188 @@ import {
   BarChart,
   PieChart,
 } from "recharts";
-import { ArrowUpDown, ChevronLeft, ChevronRight, Search} from "lucide-react";
+import { ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 
 type Program = {
-  id: number;
-  name: string;
+  programId: number;
+  programName: string;
   reports: number;
-  rewardPaid: number;
+  rewardPoints: number;
   status: string;
-  date: string;
+  createdAt: string;
+};
+type CompanyData = {
+  companyName: string;
+  userProfile: {
+    username: string;
+    email: string;
+  };
+  stats: {
+    reportsReceived: number;
+    programsCount: number;
+    avgResponseTime: number;
+    rewardsPaid: number;
+  };
+  dashboarddata?: any;
+}
+export default function CompanyDashboard() {
+
+  const [companyData, setCompanyData] = useState<CompanyData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [companyReports, setCompanyReports] = useState<any[]>([]);
+  const [topVulnerabilities, setTopVulnerabilities] = useState<any[]>([]);
+  const [statusData, setStatusData] = useState<any[]>([]);
+  const [severityData, setSeverityData] = useState<any[]>([]);
+  const [dashboardPrograms, setDashboardPrograms] = useState<any[]>([]);
+
+
+
+  const fetchCompanyData = async () => {
+    try {
+      setLoading(true);
+      const res = await fetch("/api/company/viewCompany");
+      if (!res.ok) throw new Error("Failed to fetch company data");
+
+      const data = await res.json();
+      console.log(data);
+      setCompanyData(data);
+    } catch (err: any) {
+      console.error("Error fetching company data:", err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCompanyData();
+  }, []);
+
+// ---- 1. Process Bug Types (Bar Chart) ----
+const processBugTypes = (data: any[]) => {
+  const bugTypeCount: Record<string, number> = {};
+  data.forEach((report) => {
+    const type = report.bugType || "Unknown";
+    bugTypeCount[type] = (bugTypeCount[type] || 0) + 1;
+  });
+  return Object.entries(bugTypeCount).map(([type, count]) => ({ type, count }));
 };
 
-export default function CompanyDashboard() {
-  // Rewards Over Time (Area)
+// ---- 3. Process Status (Pie Chart) ----
+const processStatusData = (data: any[]) => {
+  const statusCount: Record<string, number> = {};
+  data.forEach((report) => {
+    const status = report.status || "Unknown";
+    statusCount[status] = (statusCount[status] || 0) + 1;
+  });
+  return Object.entries(statusCount).map(([name, value]) => ({ name, value }));
+};
+
+// ---- 4. Process Severity ----
+const processSeverityData = (data: any[]) => {
+  const severityCount: Record<string, number> = {};
+  data.forEach((report) => {
+    const severity = report.severity || "Unknown";
+    severityCount[severity] = (severityCount[severity] || 0) + 1;
+  });
+  return Object.entries(severityCount).map(([severity, count]) => ({ severity, count }));
+};
+
+// ---- 5. Process Dashboard Program Summary ----
+const processProgramStats = (reportsData: any[], recentPrograms: any[]) => {
+  const programStats: Record<
+    string,
+    {
+      programId: string;
+      programName: string;
+      reports: number;
+      rewardPoints: number;
+      status: string;
+      createdAt: string;
+    }
+  > = {};
+
+  // Step 1: Initialize all programs (even without reports)
+  recentPrograms.forEach((prog) => {
+    const { id, programName, status, createdAt } = prog;
+    programStats[programName] = {
+      programId: id || prog.programId,
+      programName,
+      reports: 0,
+      rewardPoints: 0,
+      status,
+      createdAt: typeof createdAt === "string"
+        ? createdAt
+        : new Date(createdAt._seconds * 1000).toISOString().split("T")[0],
+    };
+  });
+
+  // Step 2: Add report data where applicable
+  reportsData.forEach((report) => {
+    const { programId, programName, rewardPoints = 0 } = report;
+
+    if (!programStats[programName]) {
+      // In case some report is for an older program not in recentPrograms
+      programStats[programName] = {
+        programId,
+        programName,
+        reports: 0,
+        rewardPoints: 0,
+        status: report.status || "Unknown",
+        createdAt: new Date(report.createdAt._seconds * 1000).toISOString().split("T")[0],
+      };
+    }
+
+    programStats[programName].reports += 1;
+    programStats[programName].rewardPoints += rewardPoints;
+  });
+
+  return Object.values(programStats);
+};
+
+useEffect(() => {
+  if (
+    companyReports?.length > 0 &&
+    companyData?.dashboarddata?.recentPrograms?.length > 0
+  ) {
+    const result = processProgramStats(
+      companyReports,
+      companyData?.dashboarddata.recentPrograms
+    );
+    setDashboardPrograms(result);
+  }
+}, [companyReports, companyData]);
+
+
+
+  const fetchReports = async () => {
+    try {
+      const res = await fetch('/api/report/viewReport/viewCompanyReports');
+      const data = await res.json();
+      setCompanyReports(data);
+      console.log(data);
+
+    setTopVulnerabilities(processBugTypes(data));
+    setStatusData(processStatusData(data));
+    setSeverityData(processSeverityData(data));
+   
+
+
+    } catch (err) {
+      console.error("Error fetching reports:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchReports();
+  }, []);
+
+
+  console.log(1)
   const router = useRouter();
   const rewardsOverTime = [
     { month: "Jan", rewards: 2000 },
@@ -55,38 +221,7 @@ export default function CompanyDashboard() {
     { month: "Jun", rewards: 5000 },
   ];
 
-  // Reports Status (Pie)
-  const statusData = [
-    { name: "Open", value: 45 },
-    { name: "In Review", value: 30 },
-    { name: "Resolved", value: 20 },
-    { name: "Closed", value: 55 },
-  ];
-
-  // Severity Levels (Vertical Bar)
-  const severityData = [
-    { severity: "Critical", count: 15 },
-    { severity: "High", count: 30 },
-    { severity: "Medium", count: 45 },
-    { severity: "Low", count: 20 },
-  ];
-
-  const topVulnerabilities = [
-    { type: "RCE", count: 18 },
-    { type: "SQLi", count: 14 },
-    { type: "IDOR", count: 10 },
-    { type: "CSRF", count: 8 },
-    { type: "XSS", count: 12 },
-    { type: "Open Redirect", count: 6 },
-  ];
-
-  const recentPrograms: Program[] = [
-    { id: 1, name: "Payment API", reports: 12, rewardPaid: 3500, status: "Active", date: "2025-08-25" },
-    { id: 2, name: "User Portal", reports: 8, rewardPaid: 2100, status: "Active", date: "2025-08-22" },
-    { id: 3, name: "Admin Dashboard", reports: 15, rewardPaid: 5000, status: "Paused", date: "2025-08-18" },
-    { id: 4, name: "Mobile App", reports: 6, rewardPaid: 1800, status: "Active", date: "2025-08-10" },
-    { id: 5, name: "Public API", reports: 20, rewardPaid: 7500, status: "Active", date: "2025-08-02" },
-  ];
+ 
 
   const [sortConfig, setSortConfig] = useState<{ key: keyof Program; direction: "asc" | "desc" } | null>(null);
   const [page, setPage] = useState(1);
@@ -113,19 +248,25 @@ export default function CompanyDashboard() {
     </TableHead>
   );
 
-  const sortedPrograms = [...recentPrograms].sort((a, b) => {
+  const sortedPrograms = [...dashboardPrograms].sort((a, b) => {
+
     if (!sortConfig) return 0;
+
     const { key, direction } = sortConfig;
     const order = direction === "asc" ? 1 : -1;
-    if (a[key] < b[key]) return -1 * order;
-    if (a[key] > b[key]) return 1 * order;
+    const valA = String(a[key]).toLowerCase();
+  const valB = String(b[key]).toLowerCase();
+
+  if (valA < valB) return -1 * order;
+  if (valA > valB) return 1 * order;
     return 0;
   });
 
   // Filter programs based on search term
-  const filteredPrograms = sortedPrograms.filter(program =>
-    program.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+ const filteredPrograms = sortedPrograms.filter((prog) =>
+  prog.programName?.toLowerCase().includes(searchTerm.toLowerCase())
+);
+
 
   const totalPages = Math.ceil(filteredPrograms.length / pageSize);
   const paginatedPrograms = filteredPrograms.slice((page - 1) * pageSize, page * pageSize);
@@ -143,15 +284,19 @@ export default function CompanyDashboard() {
         <Card className="border shadow-lg rounded-2xl p-6 flex flex-col justify-center items-center space-y-6 md:col-span-1">
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Active Programs</p>
-            <p className="text-4xl font-extrabold text-primary">12</p>
+            <p className="text-4xl font-extrabold text-primary">{
+              companyData?.dashboarddata?.recentPrograms
+                ?.filter((p: any) => p?.status?.toLowerCase() === "active") // keep only active ones
+                ?.length || 0                                // get count or 0 if undefined
+            }</p>
           </div>
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Reports Received</p>
-            <p className="text-4xl font-bold text-primary">325</p>
+            <p className="text-4xl font-bold text-primary">{companyData?.stats?.reportsReceived || 0}</p>
           </div>
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Total Rewards Paid</p>
-            <p className="text-4xl font-bold text-primary">25.6K</p>
+            <p className="text-4xl font-bold text-primary">{companyData?.stats?.rewardsPaid || 0}</p>
           </div>
         </Card>
 
@@ -229,7 +374,7 @@ export default function CompanyDashboard() {
                       {statusData.map((entry, index) => (
                         <Cell
                           key={`cell-${index}`}
-                          fill={`var(--chart-${index+1})`}
+                          fill={`var(--chart-${index + 1})`}
                         />
                       ))}
                     </Pie>
@@ -301,31 +446,31 @@ export default function CompanyDashboard() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            {filteredPrograms.length > 0 ? (
+            {paginatedPrograms.length > 0 ? (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    {renderHeader("Sr No", "id")}
-                    {renderHeader("Program Name", "name")}
+                    {renderHeader("Sr No", "programId")}
+                    {renderHeader("Program Name", "programName", true)}
                     {renderHeader("Reports", "reports", true)}
-                    {renderHeader("Reward Paid", "rewardPaid", true)}
+                    {renderHeader("Reward Points", "rewardPoints", true)}
                     {renderHeader("Status", "status")}
-                    {renderHeader("Date", "date", true)}
+                    {renderHeader("Created At", "createdAt", true)}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {paginatedPrograms.map((program, i) => (
-                    <TableRow key={program.id} className="cursor-pointer hover:bg-muted/50" onClick={() => router.push(`/company/programs/${program.id}`)}>
+                    <TableRow key={program.programId} className="cursor-pointer hover:bg-muted/50" onClick={() => router.push(`/company/programs/${program.programId}`)}>
                       <TableCell>{(page - 1) * pageSize + i + 1}</TableCell>
                       <TableCell>
-                          {program.name}
+                        {program.programName}
                       </TableCell>
                       <TableCell>{program.reports}</TableCell>
                       <TableCell className="text-green-600 font-medium">
-                        {program.rewardPaid.toLocaleString()}
+                        {program.rewardPoints?.toLocaleString()}
                       </TableCell>
-                      <TableCell>{program.status}</TableCell>
-                      <TableCell>{program.date}</TableCell>
+                      <TableCell>{program.status?.toLowerCase()}</TableCell>
+                      <TableCell>{program.createdAt}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

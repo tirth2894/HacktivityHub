@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import {
   Card,
   CardContent,
@@ -33,55 +33,15 @@ import {
 import { MoreVertical, UserX, UserCheck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
+import { set } from "date-fns"
 
-// Mock evaluator data
-const initialTeam = [
-  {
-    id: 1,
-    name: "Alice",
-    email: "alice@gmail.com",
-    status: "active",
-    reportsReviewed: 52,
-    reportsAssigned: 60,
-    rewards: 1200,
-  },
-  {
-    id: 2,
-    name: "Bob",
-    email: "bob@gmail.com",
-    status: "inactive",
-    reportsReviewed: 34,
-    reportsAssigned: 40,
-    rewards: 800,
-  },
-]
-
-// Mock report data
-const initialReports = [
-  { id: "r1", title: "SQL Injection in Login", status: "open" },
-  { id: "r2", title: "Privilege Escalation in Dashboard", status: "open" },
-  { id: "r3", title: "XSS in Profile Section", status: "closed" },
-  { id: "r4", title: "SSRF in File Upload", status: "open" },
-  { id: "r11", title: "SQL Injection in Login", status: "open" },
-  { id: "r12", title: "Privilege Escalation in Dashboard", status: "open" },
-  { id: "r13", title: "XSS in Profile Section", status: "closed" },
-  { id: "r14", title: "SSRF in File Upload", status: "open" },
-  { id: "r21", title: "SQL Injection in Login", status: "open" },
-  { id: "r22", title: "Privilege Escalation in Dashboard", status: "open" },
-  { id: "r23", title: "XSS in Profile Section", status: "closed" },
-  { id: "r24", title: "SSRF in File Upload", status: "open" },
-  { id: "r31", title: "SQL Injection in Login", status: "open" },
-  { id: "r32", title: "Privilege Escalation in Dashboard", status: "open" },
-  { id: "r33", title: "XSS in Profile Section", status: "closed" },
-  { id: "r34", title: "SSRF in File Upload", status: "open" },
-]
 
 export default function TeamPage() {
-  const [team, setTeam] = useState(initialTeam)
-  const [reports] = useState(initialReports)
+  // const [team, setTeam] = useState(initialTeam)
+  // const [reports] = useState(initialReports)
   const [search, setSearch] = useState("")
   const [sortConfig, setSortConfig] = useState<{
-    key: keyof typeof team[0]
+    key: keyof typeof members[0]
     direction: "asc" | "desc"
   } | null>(null)
 
@@ -96,10 +56,124 @@ export default function TeamPage() {
   const [assignDialogOpen, setAssignDialogOpen] = useState(false)
   const [selectedMember, setSelectedMember] = useState<number | null>(null)
   const [selectedReports, setSelectedReports] = useState<string[]>([])
+  const [members, setMembers] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [reports, setReports] = useState<any[]>([])
+const [addDialogOpen, setAddDialogOpen] = useState(false)
 
+  const handleAddMember = async () => {
+    const { name, email, password, confirmPassword } = newMember;
+
+    if (!name || !email || !password || !confirmPassword) {
+      alert("All fields are required!");
+      return;
+    }
+    if (password !== confirmPassword) {
+      alert("Passwords do not match!");
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/evaluators/addTeam", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: name,
+          email,
+          password,
+        }),
+      });
+
+      const data = await res.json();
+      console.log(data);
+      if (!res.ok) {
+        alert(data.error || "Failed to add evaluator");
+        return;
+      }
+
+      alert("Evaluator added successfully!");
+      setMembers([
+        ...members,
+        {
+          id: data.userId,
+          username: name,
+          email,
+          accountStatus: "active",
+          reportsAssigned: 0,
+          reportsReviewed: 0,
+          rewards: 0,
+        },
+      ]);
+      setNewMember({ name: "", email: "", password: "", confirmPassword: "" });
+setAddDialogOpen(false);
+    } catch (error) {
+      console.error(error);
+      alert("An unexpected error occurred");
+    }
+  };
+
+  const fetchTeamMembers = async () => {
+    try {
+      const res = await fetch("/api/evaluators/viewTeam", {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
+      })
+
+      if (!res.ok) {
+        const errorData = await res.json()
+        throw new Error(errorData.error || "Failed to fetch team members")
+      }
+
+      const data = await res.json()
+      console.log("Fetched team members:", data.members)
+      console.log(data.members.length)
+      setMembers(data.members || [])
+    } catch (err) {
+      console.error("Error fetching team members:", err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Call once on mount
+  useEffect(() => {
+    fetchTeamMembers()
+  }, [])
+
+   const fetchCompanyReports = async () => {
+        try {
+          const res = await fetch('/api/report/viewReport/viewCompanyReports/', {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            credentials: 'include', // ensures JWT/session cookies are sent
+          });
+  
+          if (!res.ok) {
+            console.error('Failed to fetch company reports:', res.statusText);
+            return;
+          }
+  
+          const data = await res.json();
+          console.log(data)
+          setReports(data);
+        } catch (error) {
+          console.error('Error fetching company reports:', error);
+        } finally {
+          setLoading(false);
+        }
+      };
+     useEffect(() => {
+        fetchCompanyReports();
+    }, []);
+  
   // Filtering
-  const filteredTeam = team.filter((member) => {
-    return member.name.toLowerCase().includes(search.toLowerCase())
+  const filteredTeam = members.filter((member) => {
+    return member?.username?.toLowerCase().includes(search.toLowerCase())
   })
 
   // Sorting
@@ -112,7 +186,7 @@ export default function TeamPage() {
     return 0
   })
 
-  const requestSort = (key: keyof typeof team[0]) => {
+  const requestSort = (key: keyof typeof members[0]) => {
     let direction: "asc" | "desc" = "asc"
     if (
       sortConfig &&
@@ -124,7 +198,7 @@ export default function TeamPage() {
     setSortConfig({ key, direction })
   }
 
-  const renderHeader = (label: string, key?: keyof typeof team[0]) => (
+  const renderHeader = (label: string, key?: keyof typeof members[0]) => (
     <th
       className={`p-2 ${key ? "cursor-pointer select-none" : ""}`}
       onClick={key ? () => requestSort(key) : undefined}
@@ -136,23 +210,9 @@ export default function TeamPage() {
     </th>
   )
 
-  const handleAddMember = () => {
-    if (!newMember.name || !newMember.email) return
-    const newEntry = {
-      id: team.length + 1,
-      name: newMember.name,
-      email: newMember.email,
-      status: "active",
-      reportsAssigned: 0,
-      reportsReviewed: 0,
-      rewards: 0,
-    }
-    setTeam([...team, newEntry])
-    setNewMember({ name: "", email: "", password: "", confirmPassword: "" })
-  }
 
   const handleDelete = (id: number) => {
-    setTeam(team.filter((member) => member.id !== id))
+    setMembers(members.filter((member) => member.id !== id))
   }
 
   const toggleReport = (reportId: string) => {
@@ -173,6 +233,75 @@ export default function TeamPage() {
     setAssignDialogOpen(false)
   }
 
+  const handleStatusChange = async (memberId: string, currentStatus: string) => {
+  try {
+    // Determine next status
+    const newStatus =
+      currentStatus.toLowerCase() === "active" ? "inactive" : "active";
+
+    const res = await fetch("/api/evaluators/updateTeam", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        evaluatorId: memberId,
+        newStatus,
+      }),
+      credentials: "include", // send cookies for JWT
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      console.error("Error updating evaluator:", data.error);
+      alert(data.error || "Failed to update evaluator");
+      return;
+    }
+
+    // ✅ Update UI
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === memberId ? { ...m, accountStatus: newStatus } : m
+      )
+    );
+
+    alert(`Evaluator status updated to ${newStatus}`);
+  } catch (error) {
+    console.error("Error updating evaluator:", error);
+    alert("An unexpected error occurred");
+  }
+};
+
+const handleDeleteEvaluator = async (memberId: string) => {
+  if (!confirm("Are you sure you want to delete this evaluator?")) return;
+
+  try {
+    const res = await fetch("/api/evaluators/updateTeam", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        evaluatorId: memberId,
+        newStatus: "deleted",
+      }),
+      credentials: "include",
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      console.error("Error deleting evaluator:", data.error);
+      alert(data.error || "Failed to delete evaluator");
+      return;
+    }
+
+    setMembers((prev) => prev.filter((m) => m.id !== memberId));
+    alert("Evaluator deleted successfully");
+  } catch (error) {
+    console.error("Error deleting evaluator:", error);
+    alert("An unexpected error occurred");
+  }
+};
+
+  if (loading) return <p>Loading team members...</p>
+
+  if (members.length === 0) return <p>No team members found.</p>
   return (
     <div className="space-y-6 p-6 max-w-7xl mx-auto">
       {/* Heading */}
@@ -186,22 +315,22 @@ export default function TeamPage() {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">Total Evaluators</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl font-bold">{team.length}</CardContent>
+          <CardContent className="text-2xl font-bold">{members?.length}</CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">Active Evaluators</CardTitle>
           </CardHeader>
           <CardContent className="text-2xl font-bold">
-            {team.filter((m) => m.status === "active").length}
+            {members?.filter((m) => m.accountStatus === "active").length}
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Reports Reviewed</CardTitle>
+            <CardTitle className="text-sm font-medium">Reports Resolved</CardTitle>
           </CardHeader>
           <CardContent className="text-2xl font-bold">
-            {team.reduce((acc, m) => acc + m.reportsReviewed, 0)}
+            {members?.reduce((acc, m) => acc + m.reportsResolved, 0)}
           </CardContent>
         </Card>
       </div>
@@ -215,7 +344,7 @@ export default function TeamPage() {
           className="w-56"
         />
 
-        <Dialog>
+        <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
           <DialogTrigger asChild>
             <Button className="bg-primary text-primary-foreground hover:opacity-90">
               + Add Evaluator
@@ -297,27 +426,15 @@ export default function TeamPage() {
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
                         className="text-destructive"
-                        onClick={() => handleDelete(member.id)}
+                         onClick={() => handleDeleteEvaluator(member.id)}
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
                         Delete
                       </DropdownMenuItem>
                       <DropdownMenuItem
-                        onClick={() =>
-                          setTeam((prev) =>
-                            prev.map((m) =>
-                              m.id === member.id
-                                ? {
-                                  ...m,
-                                  status:
-                                    m.status === "active" ? "inactive" : "active",
-                                }
-                                : m
-                            )
-                          )
-                        }
+                       onClick={() => handleStatusChange(member.id, member.accountStatus)}
                       >
-                        {member.status === "active" ? (
+                        {member.accountStatus === "active" ? (
                           <>
                             <UserX className="mr-2 h-4 w-4" />
                             Mark Inactive
@@ -335,19 +452,19 @@ export default function TeamPage() {
                   {/* Card content */}
                   <CardContent className="flex flex-col items-center text-center space-y-3 pt-6">
                     <div className="w-20 h-20 border-4 border-primary/50 rounded-full flex items-center justify-center bg-primary/20 text-2xl font-bold text-primary">
-                      {member.name.charAt(0)}
+                      {member?.username?.charAt(0)}
                     </div>
                     <div>
-                      <h3 className="text-lg font-semibold">{member.name}</h3>
+                      <h3 className="text-lg font-semibold">{member.username}</h3>
                       <p className="text-sm text-muted-foreground">{member.email}</p>
                     </div>
                     <Badge variant={"outline"} className="bg-primary/10 text-primary">
-                      {member.status === "active" ? "Active" : "Inactive"}
+                      {member.accountStatus === "active" ? "Active" : "Inactive"}
                     </Badge>
 
                     <Button
                       className="w-full bg-primary text-primary-foreground hover:opacity-90"
-                      disabled={member.status !== "active"}
+                      disabled={member.accountStatus !== "active"}
                       onClick={() => {
                         setSelectedMember(member.id)
                         setAssignDialogOpen(true)
@@ -370,7 +487,7 @@ export default function TeamPage() {
                 <tr className="text-left border-b">
                   {renderHeader("Name")}
                   {renderHeader("Reports Assigned", "reportsAssigned")}
-                  {renderHeader("Reports Reviewed", "reportsReviewed")}
+                  {renderHeader("Reports Resolved", "reportsResolved")}
                   {renderHeader("Rewards Distributed", "rewards")}
                 </tr>
               </thead>
@@ -387,10 +504,10 @@ export default function TeamPage() {
                 ) : (
                   sortedTeam.map((member) => (
                     <tr key={member.id} className="border-b">
-                      <td className="p-2">{member.name}</td>
+                      <td className="p-2">{member.username}</td>
                       <td className="p-2">{member.reportsAssigned}</td>
-                      <td className="p-2">{member.reportsReviewed}</td>
-                      <td className="p-2">{member.rewards} Points</td>
+                      <td className="p-2">{member.reportsResolved}</td>
+                      <td className="p-2">{member.totalRewardPoints} Points</td>
                     </tr>
                   ))
                 )}
@@ -407,12 +524,12 @@ export default function TeamPage() {
             <DialogTitle>
               Assign Reports to   {" "}
               {selectedMember &&
-                team.find((m) => m.id === selectedMember)?.name}
+                  members.find((m) => m.id === selectedMember)?.username}
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
-            {reports.filter((r) => r.status === "open").map((report) => (
+            {reports.filter((r) => r.status.toLowerCase() === "open").map((report) => (
               <div
                 key={report.id}
                 className="flex items-center space-x-2 rounded-md border p-2 cursor-pointer hover:bg-muted/50"
