@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
         ? reports.reduce((sum, r) => sum + (r.responseTime || 0), 0) / reportsReceived
         : 0;
 
-    const rewardsPaid = reports.reduce((sum, r) => sum + (r.rewardPaid || 0), 0);
+    const rewardsPaid = reports.reduce((sum, r) => sum + Number(r.rewardPoints || 0), 0);
 
     const { password, ...safeUserData } = userData;
 

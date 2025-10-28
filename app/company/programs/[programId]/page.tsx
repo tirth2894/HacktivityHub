@@ -38,7 +38,7 @@ type Program = {
   visibility: "Public" | "Private" | "VDP"
   status: "Active" | "Paused" | "Closed"
   reports: number
-  rewards: number
+  rewardsPaid: number
   startDate: string
   lastUpdated: string
   description: string
@@ -161,7 +161,7 @@ export default function ProgramDetailPage() {
 
         <CardContent className="space-y-8 pt-6">
           <div className="flex items-center gap-2 text-xl font-bold text-green-600">
-            <Award className="w-6 h-6" /> Rewards Paid: {program?.rewards?.toLocaleString()}
+            <Award className="w-6 h-6" /> Rewards Paid: {program?.rewardsPaid?.toLocaleString()}
           </div>
 
           <Separator className="my-6" />

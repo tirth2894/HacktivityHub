@@ -128,11 +128,12 @@ export async function GET(req: NextRequest) {
 
         const user = userSnap.data();
 
-        const memberReports = reports.filter((r: any) => r.handledBy === uid);
+       const memberReports = reports.filter((r: any) => r.handledBy?.includes(uid));
+
 
         const reportsHandled = memberReports.length;
         const reportsAssigned = memberReports.filter(
-          (r: any) => r.status?.toLowerCase() === "open" || r.status?.toLowerCase() === "in review"
+          (r: any) => r.status?.toLowerCase() === "open" || r.status?.toLowerCase() === "in review" || r.status?.toLowerCase() === "resolved"
         ).length;
         const reportsResolved = memberReports.filter(
           (r: any) => r.status?.toLowerCase() === "resolved"
@@ -143,7 +144,7 @@ export async function GET(req: NextRequest) {
 
         const totalRewardPoints = memberReports
           .filter((r: any) => (r.rewardPoints ?? 0) > 0)
-          .reduce((sum, r: any) => sum + (r.rewardPoints || 0), 0);
+          .reduce((sum, r: any) => sum + Number(r.rewardPoints || 0), 0);
 
         return {
           id: uid,

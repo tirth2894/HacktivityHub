@@ -67,6 +67,7 @@ export default function CompanyDashboard() {
   const [severityData, setSeverityData] = useState<any[]>([]);
   const [dashboardPrograms, setDashboardPrograms] = useState<any[]>([]);
 
+  const [rewardsOverTime, setRewardsOverTime] = useState<any[]>([]);
 
 
   const fetchCompanyData = async () => {
@@ -90,100 +91,127 @@ export default function CompanyDashboard() {
     fetchCompanyData();
   }, []);
 
-// ---- 1. Process Bug Types (Bar Chart) ----
-const processBugTypes = (data: any[]) => {
-  const bugTypeCount: Record<string, number> = {};
-  data.forEach((report) => {
-    const type = report.bugType || "Unknown";
-    bugTypeCount[type] = (bugTypeCount[type] || 0) + 1;
-  });
-  return Object.entries(bugTypeCount).map(([type, count]) => ({ type, count }));
-};
+  // ---- 1. Process Bug Types (Bar Chart) ----
+  const processBugTypes = (data: any[]) => {
+    const bugTypeCount: Record<string, number> = {};
+    data.forEach((report) => {
+      const type = report.bugType || "Unknown";
+      bugTypeCount[type] = (bugTypeCount[type] || 0) + 1;
+    });
+    return Object.entries(bugTypeCount).map(([type, count]) => ({ type, count }));
+  };
+  // ---- Process Rewards Over Time ----
+  const processRewardsOverTime = (data: any[]) => {
+    const monthlyRewards: Record<string, number> = {};
 
-// ---- 3. Process Status (Pie Chart) ----
-const processStatusData = (data: any[]) => {
-  const statusCount: Record<string, number> = {};
-  data.forEach((report) => {
-    const status = report.status || "Unknown";
-    statusCount[status] = (statusCount[status] || 0) + 1;
-  });
-  return Object.entries(statusCount).map(([name, value]) => ({ name, value }));
-};
+    data.forEach((report) => {
+      if (!report.rewardPoints || !report.createdAt) return;
 
-// ---- 4. Process Severity ----
-const processSeverityData = (data: any[]) => {
-  const severityCount: Record<string, number> = {};
-  data.forEach((report) => {
-    const severity = report.severity || "Unknown";
-    severityCount[severity] = (severityCount[severity] || 0) + 1;
-  });
-  return Object.entries(severityCount).map(([severity, count]) => ({ severity, count }));
-};
+      const date = report.createdAt._seconds
+        ? new Date(report.createdAt._seconds * 1000)
+        : new Date(report.createdAt);
 
-// ---- 5. Process Dashboard Program Summary ----
-const processProgramStats = (reportsData: any[], recentPrograms: any[]) => {
-  const programStats: Record<
-    string,
-    {
-      programId: string;
-      programName: string;
-      reports: number;
-      rewardPoints: number;
-      status: string;
-      createdAt: string;
+      const month = date.toLocaleString("default", { month: "short" }); // e.g. "Jan"
+      monthlyRewards[month] = (monthlyRewards[month] || 0) + Number(report.rewardPoints);
+    });
+
+    return Object.entries(monthlyRewards).map(([month, rewards]) => ({
+      month,
+      rewards,
+    }));
+  };
+
+
+  useEffect(() => {
+    if (companyReports.length > 0) {
+      setRewardsOverTime(processRewardsOverTime(companyReports));
     }
-  > = {};
+  }, [companyReports]);
 
-  // Step 1: Initialize all programs (even without reports)
-  recentPrograms.forEach((prog) => {
-    const { id, programName, status, createdAt } = prog;
-    programStats[programName] = {
-      programId: id || prog.programId,
-      programName,
-      reports: 0,
-      rewardPoints: 0,
-      status,
-      createdAt: typeof createdAt === "string"
-        ? createdAt
-        : new Date(createdAt._seconds * 1000).toISOString().split("T")[0],
-    };
-  });
+  // ---- 3. Process Status (Pie Chart) ----
+  const processStatusData = (data: any[]) => {
+    const statusCount: Record<string, number> = {};
+    data.forEach((report) => {
+      const status = report.status || "Unknown";
+      statusCount[status] = (statusCount[status] || 0) + 1;
+    });
+    return Object.entries(statusCount).map(([name, value]) => ({ name, value }));
+  };
 
-  // Step 2: Add report data where applicable
-  reportsData.forEach((report) => {
-    const { programId, programName, rewardPoints = 0 } = report;
+  // ---- 4. Process Severity ----
+  const processSeverityData = (data: any[]) => {
+    const severityCount: Record<string, number> = {};
+    data.forEach((report) => {
+      const severity = report.severity || "Unknown";
+      severityCount[severity] = (severityCount[severity] || 0) + 1;
+    });
+    return Object.entries(severityCount).map(([severity, count]) => ({ severity, count }));
+  };
 
-    if (!programStats[programName]) {
-      // In case some report is for an older program not in recentPrograms
+  // ---- 5. Process Dashboard Program Summary ----
+  const processProgramStats = (reportsData: any[], recentPrograms: any[]) => {
+    const programStats: Record<
+      string,
+      {
+        programId: string;
+        programName: string;
+        reports: number;
+        rewardPoints: number;
+        status: string;
+        createdAt: string;
+      }
+    > = {};
+
+    // Step 1: Initialize all programs (even without reports)
+    recentPrograms.forEach((prog) => {
+      const { id, programName, status, createdAt } = prog;
       programStats[programName] = {
-        programId,
+        programId: id || prog.programId,
         programName,
         reports: 0,
         rewardPoints: 0,
-        status: report.status || "Unknown",
-        createdAt: new Date(report.createdAt._seconds * 1000).toISOString().split("T")[0],
+        status,
+        createdAt: typeof createdAt === "string"
+          ? createdAt
+          : new Date(createdAt._seconds * 1000).toISOString().split("T")[0],
       };
+    });
+
+    // Step 2: Add report data where applicable
+    reportsData.forEach((report) => {
+      const { programId, programName, rewardPoints = 0 } = report;
+
+      if (!programStats[programName]) {
+        // In case some report is for an older program not in recentPrograms
+        programStats[programName] = {
+          programId,
+          programName,
+          reports: 0,
+          rewardPoints: 0,
+          status: report.status || "Unknown",
+          createdAt: new Date(report.createdAt._seconds * 1000).toISOString().split("T")[0],
+        };
+      }
+
+      programStats[programName].reports += 1;
+      programStats[programName].rewardPoints += Number(rewardPoints || 0);
+    });
+
+    return Object.values(programStats);
+  };
+
+  useEffect(() => {
+    if (
+      companyReports?.length > 0 &&
+      companyData?.dashboarddata?.recentPrograms?.length > 0
+    ) {
+      const result = processProgramStats(
+        companyReports,
+        companyData?.dashboarddata.recentPrograms
+      );
+      setDashboardPrograms(result);
     }
-
-    programStats[programName].reports += 1;
-    programStats[programName].rewardPoints += rewardPoints;
-  });
-
-  return Object.values(programStats);
-};
-
-useEffect(() => {
-  if (
-    companyReports?.length > 0 &&
-    companyData?.dashboarddata?.recentPrograms?.length > 0
-  ) {
-    const result = processProgramStats(
-      companyReports,
-      companyData?.dashboarddata.recentPrograms
-    );
-    setDashboardPrograms(result);
-  }
-}, [companyReports, companyData]);
+  }, [companyReports, companyData]);
 
 
 
@@ -194,10 +222,11 @@ useEffect(() => {
       setCompanyReports(data);
       console.log(data);
 
-    setTopVulnerabilities(processBugTypes(data));
-    setStatusData(processStatusData(data));
-    setSeverityData(processSeverityData(data));
-   
+      setTopVulnerabilities(processBugTypes(data));
+      setStatusData(processStatusData(data));
+      setSeverityData(processSeverityData(data));
+      
+
 
 
     } catch (err) {
@@ -212,16 +241,16 @@ useEffect(() => {
 
   console.log(1)
   const router = useRouter();
-  const rewardsOverTime = [
-    { month: "Jan", rewards: 2000 },
-    { month: "Feb", rewards: 3000 },
-    { month: "Mar", rewards: 1500 },
-    { month: "Apr", rewards: 4000 },
-    { month: "May", rewards: 2800 },
-    { month: "Jun", rewards: 5000 },
-  ];
+  // const rewardsOverTime = [
+  //   { month: "Jan", rewards: 2000 },
+  //   { month: "Feb", rewards: 3000 },
+  //   { month: "Mar", rewards: 1500 },
+  //   { month: "Apr", rewards: 4000 },
+  //   { month: "May", rewards: 2800 },
+  //   { month: "Jun", rewards: 5000 },
+  // ];
 
- 
+
 
   const [sortConfig, setSortConfig] = useState<{ key: keyof Program; direction: "asc" | "desc" } | null>(null);
   const [page, setPage] = useState(1);
@@ -255,17 +284,17 @@ useEffect(() => {
     const { key, direction } = sortConfig;
     const order = direction === "asc" ? 1 : -1;
     const valA = String(a[key]).toLowerCase();
-  const valB = String(b[key]).toLowerCase();
+    const valB = String(b[key]).toLowerCase();
 
-  if (valA < valB) return -1 * order;
-  if (valA > valB) return 1 * order;
+    if (valA < valB) return -1 * order;
+    if (valA > valB) return 1 * order;
     return 0;
   });
 
   // Filter programs based on search term
- const filteredPrograms = sortedPrograms.filter((prog) =>
-  prog.programName?.toLowerCase().includes(searchTerm.toLowerCase())
-);
+  const filteredPrograms = sortedPrograms.filter((prog) =>
+    prog.programName?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
 
   const totalPages = Math.ceil(filteredPrograms.length / pageSize);
@@ -467,7 +496,7 @@ useEffect(() => {
                       </TableCell>
                       <TableCell>{program.reports}</TableCell>
                       <TableCell className="text-green-600 font-medium">
-                        {program.rewardPoints?.toLocaleString()}
+                        {program.rewardPoints}
                       </TableCell>
                       <TableCell>{program.status?.toLowerCase()}</TableCell>
                       <TableCell>{program.createdAt}</TableCell>

@@ -40,10 +40,10 @@ export default function TeamPage() {
   // const [team, setTeam] = useState(initialTeam)
   // const [reports] = useState(initialReports)
   const [search, setSearch] = useState("")
-  const [sortConfig, setSortConfig] = useState<{
-    key: keyof typeof members[0]
-    direction: "asc" | "desc"
-  } | null>(null)
+ const [sortConfig, setSortConfig] = useState<{
+  key: keyof any
+  direction: "asc" | "desc"
+} | null>(null);
 
   const [newMember, setNewMember] = useState({
     name: "",
@@ -178,13 +178,22 @@ setAddDialogOpen(false);
 
   // Sorting
   const sortedTeam = [...filteredTeam].sort((a, b) => {
-    if (!sortConfig) return 0
-    const { key, direction } = sortConfig
-    const order = direction === "asc" ? 1 : -1
-    if (a[key] < b[key]) return -1 * order
-    if (a[key] > b[key]) return 1 * order
-    return 0
-  })
+  if (!sortConfig) return 0;
+
+  const { key, direction } = sortConfig;
+  const order = direction === "asc" ? 1 : -1;
+
+  const valA = a[key] ?? 0;
+  const valB = b[key] ?? 0;
+
+  // Convert numeric strings to numbers for sorting
+  const aNum = isNaN(Number(valA)) ? valA : Number(valA);
+  const bNum = isNaN(Number(valB)) ? valB : Number(valB);
+
+  if (aNum < bNum) return -1 * order;
+  if (aNum > bNum) return 1 * order;
+  return 0;
+});
 
   const requestSort = (key: keyof typeof members[0]) => {
     let direction: "asc" | "desc" = "asc"
@@ -488,7 +497,7 @@ const handleDeleteEvaluator = async (memberId: string) => {
                   {renderHeader("Name")}
                   {renderHeader("Reports Assigned", "reportsAssigned")}
                   {renderHeader("Reports Resolved", "reportsResolved")}
-                  {renderHeader("Rewards Distributed", "rewards")}
+                  {renderHeader("Rewards Distributed", "totalRewardPoints")}
                 </tr>
               </thead>
               <tbody>
