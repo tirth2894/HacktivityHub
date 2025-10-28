@@ -48,7 +48,10 @@ export default function LoginPage() {
       router.push("/hacker/dashboard");
     } else if (sessionData?.user?.role === "company") {
       router.push("/company/dashboard");
-    } else {
+    } else if (sessionData?.user?.role === "evaluator") {
+      router.push("/evaluator/dashboard");
+    } 
+    else {
       // Unknown role, redirect or show error
       console.log("Unauthorized role");
       // maybe redirect to a default page or show error message

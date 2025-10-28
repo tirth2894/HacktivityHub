@@ -4,10 +4,12 @@ import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Mail, ShieldCheck, Award, FileText, Clock } from "lucide-react"
 // import { Trophy, Star } from "lucide-react"
-
+import { useState } from "react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import React, { useEffect } from "react"
+import { signOut } from "next-auth/react"
 import {
   Dialog,
   DialogContent,
@@ -27,43 +29,151 @@ export default function HackerProfile() {
     { title: "Rewards Points Paid", value: "12K", icon: <Award className="w-6 h-6 text-primary" /> },
   ]
 
-const companyEvaluators = [
-  {
-    name: 'Alice Johnson',
-    avatar: '/images/avatars/alice.jpg', // Placeholder path
-    role: 'Evaluator', 
-    reports: 125, // Total reports processed/evaluated
-    vulnerabilitiesFixed: 85 // Total vulnerabilities confirmed and fixed
-  },
-  {
-    name: 'Bob Smith',
-    avatar: '/images/avatars/bob.jpg', // Placeholder path
-    role: 'Evaluator',
-    reports: 98,
-    vulnerabilitiesFixed: 64
-  },
-  {
-    name: 'Charlie Davis',
-    avatar: '/images/avatars/charlie.jpg', // Placeholder path
-    role: 'Evaluator',
-    reports: 72,
-    vulnerabilitiesFixed: 51
-  },
-  {
-    name: 'Diana Lee',
-    avatar: '/images/avatars/diana.jpg', // Placeholder path
-    role: 'Evaluator',
-    reports: 55,
-    vulnerabilitiesFixed: 38
-  },
-  {
-    name: 'Ethan Hunt',
-    avatar: '/images/avatars/ethan.jpg', // Placeholder path
-    role: 'Evaluator',
-    reports: 40,
-    vulnerabilitiesFixed: 30
-  },
-];
+  const companyEvaluators = [
+    {
+      name: 'Alice Johnson',
+      avatar: '/images/avatars/alice.jpg', // Placeholder path
+      role: 'Evaluator',
+      reports: 125, // Total reports processed/evaluated
+      vulnerabilitiesFixed: 85 // Total vulnerabilities confirmed and fixed
+    },
+    {
+      name: 'Bob Smith',
+      avatar: '/images/avatars/bob.jpg', // Placeholder path
+      role: 'Evaluator',
+      reports: 98,
+      vulnerabilitiesFixed: 64
+    },
+    {
+      name: 'Charlie Davis',
+      avatar: '/images/avatars/charlie.jpg', // Placeholder path
+      role: 'Evaluator',
+      reports: 72,
+      vulnerabilitiesFixed: 51
+    },
+    {
+      name: 'Diana Lee',
+      avatar: '/images/avatars/diana.jpg', // Placeholder path
+      role: 'Evaluator',
+      reports: 55,
+      vulnerabilitiesFixed: 38
+    },
+    {
+      name: 'Ethan Hunt',
+      avatar: '/images/avatars/ethan.jpg', // Placeholder path
+      role: 'Evaluator',
+      reports: 40,
+      vulnerabilitiesFixed: 30
+    },
+  ];
+
+  const [member, setMember] = useState<any>(null)
+  const [loading, setLoading] = useState<boolean>(true)
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
+  const [curPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+
+  const [name, setName] = useState<string>("");
+  const [email, setEmail] = useState<string>("");
+  useEffect(() => {
+    if (member?.evaluator) {
+      setName(member.evaluator.username || "");
+      setEmail(member.evaluator.email || "");
+    }
+  }, [member]);
+
+
+  const fetchProfile = async () => {
+    try {
+      const res = await fetch("/api/evaluator/viewEvaluator", {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
+      })
+
+      if (!res.ok) {
+        const errorData = await res.json()
+        throw new Error(errorData.error || "Failed to fetch team members")
+      }
+
+      const data = await res.json()
+      console.log("Fetched evaluator:", data)
+      setMember(data || [])
+
+    } catch (err) {
+      console.error("Error fetching team members:", err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Call once on mount
+  useEffect(() => {
+    fetchProfile()
+  }, [])
+
+  const handleProfileUpdate = async () => {
+    if (!name || !email) return alert("Please fill all fields");
+
+    try {
+      const res = await fetch("/api/user/updateUser", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: name, email }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.message);
+
+      alert("Profile updated successfully!");
+      await fetchProfile();
+      setIsEditDialogOpen(false);
+      // optionally refresh data
+    } catch (err: any) {
+      alert(err.message || "Failed to update profile");
+    }
+  };
+
+  const handlePasswordChange = async () => {
+    if (!curPassword || !newPassword || !confirmPassword)
+      return alert("Please fill all fields.");
+
+    if (newPassword !== confirmPassword)
+      return alert("New passwords do not match.");
+
+    try {
+      const res = await fetch("/api/user/updateUser", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          curPassword,
+          password: newPassword,
+        }),
+      });
+
+      const data = await res.json();
+      console.log("Password change response:", data);
+
+      if (!res.ok) throw new Error(data.message || "Failed to change password");
+
+      alert("Password changed successfully!");
+      setIsPasswordDialogOpen(false); // ✅ close dialog after success
+
+      // Optionally clear form fields
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err: any) {
+      alert(err.message || "Error changing password");
+    }
+  };
+
 
   return (
     <div className="container mx-auto p-6">
@@ -80,9 +190,9 @@ const companyEvaluators = [
                 C
               </AvatarFallback>
             </Avatar>
-            <h2 className="mt-4 text-3xl font-bold tracking-tight">company</h2>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight">{member?.evaluator?.username}</h2>
             <p className="text-muted-foreground flex items-center gap-2 text-sm">
-              <Mail className="w-4 h-4" /> company@hackmail.com
+              <Mail className="w-4 h-4" /> {member?.evaluator?.email}
             </p>
             <Separator className="my-4 w-full" />
             <div className="flex flex-wrap justify-center gap-2 mt-2">
@@ -98,7 +208,7 @@ const companyEvaluators = [
             </div>
           </div>
           <div className="flex flex-col gap-4 mt-auto w-full">
-            <Dialog>
+            <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="w-full py-4 gap-2">
                   Edit Profile
@@ -111,48 +221,75 @@ const companyEvaluators = [
                 <div className="grid gap-4 py-4">
                   <div>
                     <Label htmlFor="name">Name</Label>
-                    <Input id="name" placeholder="Neo" className="mt-1" />
+                    <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="mt-1" />
                   </div>
                   <div>
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="neo@hackmail.com" className="mt-1" />
+                    <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="neo@hackmail.com" className="mt-1" />
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button className="w-full">Save Changes</Button>
+                  <Button className="w-full" onClick={handleProfileUpdate}>Save Changes</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
-            <Dialog>
+            <Dialog open={isPasswordDialogOpen} onOpenChange={setIsPasswordDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="w-full py-4 gap-2">
                   Change Password
                 </Button>
               </DialogTrigger>
+
               <DialogContent className="max-w-md">
                 <DialogHeader>
                   <DialogTitle>Change Password</DialogTitle>
                 </DialogHeader>
+
                 <div className="grid gap-4 py-4">
                   <div>
                     <Label htmlFor="current-password">Current Password</Label>
-                    <Input id="current-password" type="password" placeholder="••••••••" className="mt-1" />
+                    <Input
+                      id="current-password"
+                      type="password"
+                      value={curPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="mt-1"
+                    />
                   </div>
                   <div>
                     <Label htmlFor="new-password">New Password</Label>
-                    <Input id="new-password" type="password" placeholder="••••••••" className="mt-1" />
+                    <Input
+                      id="new-password"
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="mt-1"
+                    />
                   </div>
                   <div>
                     <Label htmlFor="confirm-password">Confirm Password</Label>
-                    <Input id="confirm-password" type="password" placeholder="••••••••" className="mt-1" />
+                    <Input
+                      id="confirm-password"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="mt-1"
+                    />
                   </div>
                 </div>
+
                 <DialogFooter>
-                  <Button className="w-full">Update Password</Button>
+                  <Button className="w-full" onClick={handlePasswordChange}>
+                    Update Password
+                  </Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
-            <Button variant="destructive" size="sm" className="w-full py-4 gap-2">
+
+            <Button variant="destructive" size="sm" className="w-full py-4 gap-2" onClick={() => signOut({ callbackUrl: "/" })}>
               Log out
             </Button>
           </div>
@@ -162,21 +299,36 @@ const companyEvaluators = [
         <div className="col-span-1 md:col-span-2 flex flex-col gap-6">
           {/* Stats */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {stats.map((stat, index) => (
-              <Card key={index} className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
-                <div className="p-2 bg-primary/10 rounded-full">{stat.icon}</div>
-                <p className="text-xl font-bold text-primary">{stat.value}</p>
-                <p className="text-xs text-muted-foreground text-center">{stat.title}</p>
+            {/* {stats.map((stat, index) => ( */}
+              <Card  className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
+                <div className="p-2 bg-primary/10 rounded-full"><ShieldCheck className="w-6 h-6 text-primary" /></div>
+                <p className="text-xl font-bold text-primary">{member?.stats?.totalPrograms}</p>
+                <p className="text-xs text-muted-foreground text-center">Programs</p>
               </Card>
-            ))}
+              <Card  className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
+                <div className="p-2 bg-primary/10 rounded-full"><FileText className="w-6 h-6 text-primary" /></div>
+                <p className="text-xl font-bold text-primary">{member?.stats?.totalReports}</p>
+                <p className="text-xs text-muted-foreground text-center">Reports</p>
+              </Card>
+              <Card  className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
+                <div className="p-2 bg-primary/10 rounded-full"><Clock className="w-6 h-6 text-primary" /></div>
+                <p className="text-xl font-bold text-primary">{member?.stats?.reportsReceived}</p>
+                <p className="text-xs text-muted-foreground text-center">Reports Received</p>
+              </Card>
+              <Card  className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
+                <div className="p-2 bg-primary/10 rounded-full"><Award className="w-6 h-6 text-primary" /></div>
+                <p className="text-xl font-bold text-primary">{member?.stats?.rewardsPaid}</p>
+                <p className="text-xs text-muted-foreground text-center">Rewards Paid</p>
+              </Card>
+            {/* // ))} */}
           </div>
           {/* Top Evaluators / Team Members */}
           <Card className="flex-1 p-4 border border-border/50 shadow-md rounded-2xl bg-card flex flex-col">
             <h3 className="text-base font-semibold mb-3 flex items-center gap-2">
-              Top Evaluators
+              Top Programs
             </h3>
             <div className="flex-1 space-y-3 max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent">
-              {companyEvaluators.map((member, i) => (
+              {member?.programs?.map((program: any, i: any) => (
                 <div
                   key={i}
                   className="flex items-center justify-between p-3 rounded-xl border border-border/40 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
@@ -184,20 +336,20 @@ const companyEvaluators = [
                   <div className="flex items-center gap-3">
                     <Avatar className="w-9 h-9">
                       {/* The Avatar will now show the team member's image */}
-                      <AvatarImage src={member.avatar} alt={member.name} />
+                      <AvatarImage src={program?.avatar} alt={program?.name} />
                       <AvatarFallback className="bg-primary/20 text-primary text-sm font-bold">
-                        {member.name[0]}
+                        {program?.name[0]}
                       </AvatarFallback>
                     </Avatar>
                     <div>
                       {/* Displaying their name and role/title */}
-                      <p className="text-sm font-medium">{member.name}</p>
-                      <p className="text-xs text-muted-foreground">{member.role}</p>
+                      <p className="text-sm font-medium">{program?.name}</p>
+                      {/* <p className="text-xs text-muted-foreground">{pro.role}</p> */}
                     </div>
                   </div>
                   {/* The badge now shows performance metrics */}
                   <Badge variant="outline" className="text-xs px-2 py-0.5">
-                    {member.reports} Reports Evaluated
+                    {program?.reportCount} Reports Evaluated
                   </Badge>
                 </div>
               ))}
