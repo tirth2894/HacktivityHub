@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -29,9 +29,10 @@ import {
   BarChart,
   PieChart,
 } from "recharts";
-import { ArrowUpDown, ChevronLeft, ChevronRight, Search} from "lucide-react";
+import { ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useMemo } from "react";
 
 type UserData = {
   id: number;
@@ -40,42 +41,219 @@ type UserData = {
   reports: number;
   status: string;
   joined: string;
+  createdAt: string;
 };
 
 export default function AdminDashboard() {
-  // Reports per User (Bar)
-  const reportsData = [
-    { month: "June 2025", reports: 40 },
-    { month: "July 2025", reports: 25 },
-    { month: "August 2025", reports: 60 },
-    { month: "September 2025", reports: 35 },
+
+  const MONTH_NAMES = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
   ];
 
-  // New Users Over Time (Area)
-  const usersOverTime = [
-    { month: "Jan", users: 120 },
-    { month: "Feb", users: 200 },
-    { month: "Mar", users: 150 },
-    { month: "Apr", users: 300 },
-    { month: "May", users: 250 },
-    { month: "Jun", users: 400 },
-  ];
+  const [profileData, setProfileData] = useState<any>({
+    totalReports: 0,
+    count: 0,
+    users: [],      // always present so .filter won't crash
+    accountStatus: "",
+    name: "",
+    email: ""
+  });
+  const [users, setUsers] = useState<any[]>([]);
+  const usersOverTime = useMemo(() => {
+    if (!users || users.length === 0) return [];
 
-  // Report Status (Pie)
-  const statusData = [
-    { name: "Open", value: 45 },
-    { name: "In Review", value: 30 },
-    { name: "Resolved", value: 20 },
-    { name: "Closed", value: 55 },
-  ];
+    const counts: Record<string, number> = {};
+    const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-  const recentUsers: UserData[] = [
-    { id: 1, name: "Alice Johnson", role: "Hacker", reports: 12, status: "Active", joined: "2025-08-25" },
-    { id: 2, name: "BugCorp Ltd", role: "Company", reports: 8, status: "Active", joined: "2025-08-22" },
-    { id: 3, name: "Ethan Smith", role: "Hacker", reports: 15, status: "Suspended", joined: "2025-08-18" },
-    { id: 4, name: "SecureSoft", role: "Company", reports: 6, status: "Active", joined: "2025-08-10" },
-    { id: 5, name: "Jane Doe", role: "Hacker", reports: 20, status: "Active", joined: "2025-08-02" },
-  ];
+    users.forEach((u: any) => {
+      if (!u.createdAt) return;
+
+      let date: Date;
+
+      // Handle both Firestore Timestamp or string date
+      if (u.createdAt._seconds) {
+        date = new Date(u.createdAt._seconds * 1000);
+      } else {
+        date = new Date(u.createdAt);
+      }
+
+      if (isNaN(date.getTime())) return;
+
+      const month = MONTH_NAMES[date.getMonth()];
+      const year = date.getFullYear();
+      const key = `${month} ${year}`;
+
+      counts[key] = (counts[key] || 0) + 1;
+    });
+
+    const sorted = Object.entries(counts)
+      .sort((a, b) => {
+        const [am, ay] = a[0].split(" ");
+        const [bm, by] = b[0].split(" ");
+        const dateA = new Date(`${am} 1, ${ay}`);
+        const dateB = new Date(`${bm} 1, ${by}`);
+        return dateA.getTime() - dateB.getTime();
+      })
+      .map(([month, users]) => ({ month, users }));
+
+    return sorted;
+  }, [users]);
+
+  const [stats, setStats] = useState({
+    totalUsers: 0,
+    hackerUsers: 0,
+    companyUsers: 0,
+    totalReports: 0,
+    evaluatorUsers: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [reports, setReports] = useState([]);
+
+  const [reportStats, setReportStats] = useState({
+    totalReports: 0,
+    openReports: 0,
+    resolvedReports: 0,
+    pendingReports: 0,
+  });
+  const statusData = useMemo(() => {
+    if (!reports || reports.length === 0) return [];
+
+    // Count reports by status (case insensitive)
+    const counts: Record<string, number> = {};
+
+    reports.forEach((r: any) => {
+      const status = (r.status || "unknown").toLowerCase();
+      counts[status] = (counts[status] || 0) + 1;
+    });
+
+    // Capitalize the first letter of each status for the chart label
+    return Object.entries(counts).map(([status, value]) => ({
+      name: status.charAt(0).toUpperCase() + status.slice(1),
+      value,
+    }));
+  }, [reports]);
+
+  const reportsData = useMemo(() => {
+    if (!reports || reports.length === 0) return [];
+
+    const counts: Record<string, number> = {};
+
+    reports.forEach((r: any) => {
+      if (!r.createdAt) return;
+
+      let date: Date;
+
+      // 🔹 Convert Firestore Timestamp or string to JS Date
+      // 🔹 Convert Firestore Timestamp or string to JS Date
+      if (r.createdAt._seconds) {
+        date = new Date(r.createdAt._seconds * 1000); // Firestore Timestamp with underscore
+      } else {
+        date = new Date(r.createdAt); // normal string or ISO date
+      }
+
+
+      if (isNaN(date.getTime())) return; // skip invalid dates
+
+      const month = MONTH_NAMES[date.getMonth()];
+      const year = date.getFullYear();
+      const key = `${month} ${year}`; // e.g. "Jan 2025"
+
+      counts[key] = (counts[key] || 0) + 1;
+    });
+
+    // 🔹 Sort by actual chronological order
+    const sorted = Object.entries(counts)
+      .sort((a, b) => {
+        const [am, ay] = a[0].split(" ");
+        const [bm, by] = b[0].split(" ");
+        const dateA = new Date(`${am} 1, ${ay}`);
+        const dateB = new Date(`${bm} 1, ${by}`);
+        return dateA.getTime() - dateB.getTime();
+      })
+      .map(([month, count]) => ({ month, count }));
+
+    return sorted;
+  }, [reports]);
+
+  useEffect(() => {
+    async function fetchAdminData() {
+      try {
+        const res = await fetch("/api/admin/viewData");
+        const data = await res.json();
+        setProfileData(data);
+        console.log(data)
+        if (!res.ok) {
+          console.error("Error fetching data:", data.error);
+          setLoading(false);
+          return;
+        }
+
+        const users = data.users || [];
+        setUsers(users);
+        console.log("Fetched users:", users);
+        const totalUsers = users.length - 1;// Exclude admin user
+        const hackerUsers = users.filter((u: any) => u.role === "hacker").length;
+        const companyUsers = users.filter((u: any) => u.role === "company").length;
+        const evaluatorUsers = users.filter((u: any) => u.role === "evaluator").length;
+        const totalReports = users.reduce(
+          (sum: number, u: any) => sum + (u.reportCount || 0),
+          0
+        );
+
+        setStats({ totalUsers, hackerUsers, companyUsers, totalReports, evaluatorUsers });
+        console.log("Admin stats:", { totalUsers, hackerUsers, companyUsers, totalReports, evaluatorUsers });
+      } catch (error) {
+        console.error("Fetch error:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchAdminData();
+  }, []);
+
+
+  useEffect(() => {
+    async function fetchAdminReports() {
+      try {
+        const res = await fetch("/api/admin/viewReports");
+        const data = await res.json();
+
+        if (!res.ok) {
+          console.error("Error fetching reports:", data.error);
+          setLoading(false);
+          return;
+        }
+
+        // Set reports in state
+        setReports(data.reports || []);
+        console.log("Fetched reports:", data.reports);
+
+        // Optional stats (if you want dashboard info)
+        const totalReports = data.reports.length;
+        const openReports = data.reports.filter((r: any) => r.status === "open").length;
+        const resolvedReports = data.reports.filter((r: any) => r.status === "resolved").length;
+        const pendingReports = data.reports.filter((r: any) => r.status === "pending").length;
+
+        setReportStats({
+          totalReports,
+          openReports,
+          resolvedReports,
+          pendingReports,
+        });
+
+        console.log("Report stats:", { totalReports, openReports, resolvedReports, pendingReports });
+      } catch (error) {
+        console.error("Fetch error:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchAdminReports();
+  }, []);
+
 
   const [sortConfig, setSortConfig] = useState<{ key: keyof UserData; direction: "asc" | "desc" } | null>(null);
   const [page, setPage] = useState(1);
@@ -102,14 +280,32 @@ export default function AdminDashboard() {
     </TableHead>
   );
 
-  const sortedUsers = [...recentUsers].sort((a, b) => {
+  const sortedUsers = [...users].sort((a, b) => {
     if (!sortConfig) return 0;
+
     const { key, direction } = sortConfig;
     const order = direction === "asc" ? 1 : -1;
-    if (a[key] < b[key]) return -1 * order;
-    if (a[key] > b[key]) return 1 * order;
+
+    let valA = a[key];
+    let valB = b[key];
+
+    // handle report count
+    if (key === "reports") {
+      valA = a.reportCount || 0;
+      valB = b.reportCount || 0;
+    }
+
+    // handle joined date
+    if (key === "joined" || key === "createdAt") {
+      valA = new Date(a.createdAt || 0);
+      valB = new Date(b.createdAt || 0);
+    }
+
+    if (valA < valB) return -1 * order;
+    if (valA > valB) return 1 * order;
     return 0;
   });
+
 
   // Filter users based on search term
   const filteredUsers = sortedUsers.filter(user =>
@@ -133,15 +329,15 @@ export default function AdminDashboard() {
         <Card className="border shadow-lg rounded-2xl p-6 flex flex-col justify-center items-center space-y-6 md:col-span-1">
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Total Users</p>
-            <p className="text-4xl font-extrabold text-primary">163</p>
+            <p className="text-4xl font-extrabold text-primary">{stats.totalUsers}</p>
           </div>
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Reports Submitted</p>
-            <p className="text-4xl font-bold text-primary">450</p>
+            <p className="text-4xl font-bold text-primary">{stats.totalReports}</p>
           </div>
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Active Programs</p>
-            <p className="text-4xl font-bold text-primary">18</p>
+            <p className="text-4xl font-bold text-primary">{profileData.totalPrograms}</p>
           </div>
         </Card>
 
@@ -159,11 +355,12 @@ export default function AdminDashboard() {
               </TabsList>
 
               {/* Reports - Bar Chart */}
+              {/* Reports - Bar Chart (Reports per Month) */}
               <TabsContent value="reports" className="flex-1">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={reportsData}>
+                  <BarChart data={reportsData} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
                     <XAxis dataKey="month" />
-                    <YAxis />
+                    <YAxis allowDecimals={false} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: "var(--card)",
@@ -173,10 +370,15 @@ export default function AdminDashboard() {
                       }}
                       itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
                     />
-                    <Bar dataKey="reports" fill="var(--primary)" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]}>
+                      {reportsData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} />
+                      ))}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </TabsContent>
+
 
               {/* New Users - Area Chart */}
               <TabsContent value="users" className="flex-1">
@@ -224,7 +426,7 @@ export default function AdminDashboard() {
                       stroke="var(--card)"
                     >
                       {statusData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={`var(--chart-${index+1})`} />
+                        <Cell key={`cell-${index}`} fill={`var(--chart-${index + 1})`} />
                       ))}
                     </Pie>
                     <Tooltip
@@ -239,6 +441,8 @@ export default function AdminDashboard() {
                   </PieChart>
                 </ResponsiveContainer>
               </TabsContent>
+
+
             </Tabs>
           </CardContent>
         </Card>
@@ -283,9 +487,9 @@ export default function AdminDashboard() {
                       <TableCell>{(page - 1) * pageSize + i + 1}</TableCell>
                       <TableCell>{user.name}</TableCell>
                       <TableCell>{user.role}</TableCell>
-                      <TableCell>{user.reports}</TableCell>
-                      <TableCell>{user.status}</TableCell>
-                      <TableCell>{user.joined}</TableCell>
+                      <TableCell>{user.reportCount}</TableCell>
+                      <TableCell>{user.accountStatus}</TableCell>
+                      <TableCell>{user.createdAt}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

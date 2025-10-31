@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 import {
   Card,
   CardContent,
@@ -25,60 +25,107 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
+import { Mail, Users, FileText } from "lucide-react"
+import { stat } from "fs"
 
 
-// Mock user data
-const initialUsers = [
-  {
-    id: 1,
-    name: "Alice Johnson",
-    email: "alice@hackermail.com",
-    type: "Hacker",
-    status: "active",
-    reports: 12,
-    notApplicableReports: 3,
-  },
-  {
-    id: 2,
-    name: "BugCorp Ltd",
-    email: "contact@bugcorp.com",
-    type: "Company",
-    status: "inactive",
-    reports: 8,
-  },
-  {
-    id: 3,
-    name: "Ethan Smith",
-    email: "ethan@hackers.net",
-    type: "Hacker",
-    status: "active",
-    reports: 5,
-    notApplicableReports: 1,
-  },
-  {
-    id: 4,
-    name: "SecureSoft Inc",
-    email: "info@securesoft.com",
-    type: "Company",
-    status: "active",
-    reports: 14,
-  },
-]
+
 
 export default function UsersPage() {
-  const [users, setUsers] = useState(initialUsers)
+  // const [users, setUsers] = useState(initialUsers)
   const [search, setSearch] = useState("")
   const [hoveredUser, setHoveredUser] = useState<number | null>(null)
+  // simple typing for now — replace `any` with a proper interface if you want
+  const [profileData, setProfileData] = useState<any>({
+    totalReports: 0,
+    count: 0,
+    users: [],      // always present so .filter won't crash
+    accountStatus: "",
+    name: "",
+    email: ""
+  });
 
-  const filteredUsers = users.filter((user) =>
-    user.name.toLowerCase().includes(search.toLowerCase())
-  )
+  const [stats, setStats] = useState({
+    totalUsers: 0,
+    hackerUsers: 0,
+    companyUsers: 0,
+    totalReports: 0,
+    evaluatorUsers: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    async function fetchAdminData() {
+      try {
+        const res = await fetch("/api/admin/viewData");
+        const data = await res.json();
+        setProfileData(data);
+        console.log(data)
+        if (!res.ok) {
+          console.error("Error fetching data:", data.error);
+          setLoading(false);
+          return;
+        }
 
-  const hackers = filteredUsers.filter((u) => u.type === "Hacker")
-  const companies = filteredUsers.filter((u) => u.type === "Company")
+        const users = data.users || [];
+        console.log("Fetched users:", users);
+        const totalUsers = users.length - 1; // Exclude admin user
+        const hackerUsers = users.filter((u: any) => u.role === "hacker").length;
+        const companyUsers = users.filter((u: any) => u.role === "company").length;
+        const evaluatorUsers = users.filter((u: any) => u.role === "evaluator").length;
+        const totalReports = data.totalReports ?? users.reduce(
+          (sum: number, u: any) => sum + (u.reportCount || 0),
+          0
+        );
 
-  
-  const renderUserList = (list: typeof users) => (
+
+        setStats({ totalUsers, hackerUsers, companyUsers, totalReports, evaluatorUsers });
+        console.log("Admin stats:", { totalUsers, hackerUsers, companyUsers, totalReports, evaluatorUsers });
+      } catch (error) {
+        console.error("Fetch error:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchAdminData();
+  }, []);
+ 
+
+  const filteredUsers = (profileData.users || []).filter((user: any) =>
+    (user.name || "").toLowerCase().includes(search.toLowerCase())
+  );
+
+
+  const hackers = filteredUsers.filter((u: any) => u.role.toLowerCase() === "hacker");
+  const companies = filteredUsers.filter((u: any) => u.role.toLowerCase() === "company");
+  const evaluators = filteredUsers.filter((u: any) => u.role.toLowerCase() === "evaluator");
+
+  const handleUserStatusUpdate = async (userId: string, newStatus: string) => {
+    try {
+      console.log(`🔄 Updating user ${userId} to status ${newStatus}...`);
+      const res = await fetch("/api/admin/updateUser", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, status: newStatus }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to update user status");
+      }
+
+      const result = await res.json();
+      console.log("✅ User status updated:", result);
+      return result;
+    } catch (err) {
+      console.error("❌ Error updating user:", err);
+      throw err;
+    }
+  };
+
+
+
+  const renderUserList = (list: any[]) => (
     <div className="space-y-2">
       {list.length === 0 ? (
         <div className="text-center p-6 text-muted-foreground bg-muted/20 rounded-lg">
@@ -100,9 +147,8 @@ export default function UsersPage() {
             <div key={user.id} className="relative">
               {/* Main Row */}
               <div
-                className={`h-16 w-full cursor-pointer hover:bg-muted/30 transition-all duration-300 ${
-                  index !== list.length - 1 ? 'border-b' : ''
-                } ${hoveredUser === user.id ? 'bg-muted/20' : ''}`}
+                className={`h-16 w-full cursor-pointer hover:bg-muted/30 transition-all duration-300 ${index !== list.length - 1 ? 'border-b' : ''
+                  } ${hoveredUser === user.id ? 'bg-muted/20' : ''}`}
                 onMouseEnter={() => setHoveredUser(user.id)}
                 onMouseLeave={() => setHoveredUser(null)}
               >
@@ -110,23 +156,23 @@ export default function UsersPage() {
                   <div className="flex-1 grid grid-cols-4 gap-4 items-center">
                     <div>
                       <p className="font-medium text-sm">{user.name}</p>
-                      <p className="text-xs text-muted-foreground">{user.email}</p>
+                      {/* <p className="text-xs text-muted-foreground">{user.email}</p> */}
                     </div>
                     <div>
-                      <Badge variant="outline" className="text-xs">{user.type}</Badge>
+                      <Badge variant="outline" className="text-xs">{user.role}</Badge>
                     </div>
                     <div>
                       <Badge
                         className={
-                          user.status === "active"
+                          user.accountStatus.toLowerCase() === "active"
                             ? "bg-green-100 text-green-700 text-xs"
                             : "bg-red-100 text-red-700 text-xs"
                         }
                       >
-                        {user.status === "active" ? "Active" : "Inactive"}
+                        {user.accountStatus.toLowerCase() === "active" ? "Active" : "Inactive"}
                       </Badge>
                     </div>
-                    <div 
+                    <div
                       className="flex justify-center relative z-10"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -134,9 +180,9 @@ export default function UsersPage() {
                     >
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             className="opacity-60 hover:opacity-100 hover:bg-muted/50"
                             onClick={(e) => {
                               e.stopPropagation();
@@ -147,21 +193,42 @@ export default function UsersPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="z-50">
                           <DropdownMenuItem
-                            onClick={(e) => {
+                            onClick={async (e) => {
                               e.stopPropagation();
-                              setUsers((prev) =>
-                                prev.map((u) =>
-                                  u.id === user.id
-                                    ? {
+
+                              const newStatus =
+                                user.accountStatus.toLowerCase() === "active" ? "inactive" : "active";
+
+                              // 🔹 Optimistic UI update
+                              setProfileData((prev: any) => {
+                                const newUsers = (prev.users || []).map((u: any) =>
+                                  u.id === user.id ? { ...u, accountStatus: newStatus } : u
+                                );
+                                return { ...prev, users: newUsers };
+                              });
+
+                              try {
+                                await handleUserStatusUpdate(user.id, newStatus);
+                              } catch (error) {
+                                // 🔸 Rollback if API fails
+                                setProfileData((prev: any) => {
+                                  const newUsers = (prev.users || []).map((u: any) =>
+                                    u.id === user.id
+                                      ? {
                                         ...u,
-                                        status: u.status === "active" ? "inactive" : "active",
+                                        accountStatus:
+                                          newStatus === "active" ? "inactive" : "active",
                                       }
-                                    : u
-                                )
-                              );
+                                      : u
+                                  );
+                                  return { ...prev, users: newUsers };
+                                });
+                              }
                             }}
+
+
                           >
-                            {user.status === "active" ? (
+                            {user.accountStatus.toLowerCase() === "active" ? (
                               <>
                                 <UserX className="mr-2 h-4 w-4" /> Mark Inactive
                               </>
@@ -178,13 +245,15 @@ export default function UsersPage() {
                 </div>
               </div>
 
-            
+
             </div>
           ))}
         </div>
       )}
     </div>
   )
+
+
 
   return (
     <div className="space-y-6 p-6 max-w-7xl mx-auto">
@@ -194,18 +263,18 @@ export default function UsersPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card>
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Total Users</p>
-            <p className="text-2xl font-bold">{users.length}</p>
+            <p className="text-2xl font-bold">{stats.totalUsers}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Hackers</p>
             <p className="text-2xl font-bold">
-              {users.filter((u) => u.type === "Hacker").length}
+              {stats.hackerUsers}
             </p>
           </CardContent>
         </Card>
@@ -213,7 +282,15 @@ export default function UsersPage() {
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Companies</p>
             <p className="text-2xl font-bold">
-              {users.filter((u) => u.type === "Company").length}
+              {stats.companyUsers}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-sm text-muted-foreground">Evaluators</p>
+            <p className="text-2xl font-bold">
+              {stats.evaluatorUsers}
             </p>
           </CardContent>
         </Card>
@@ -234,10 +311,13 @@ export default function UsersPage() {
         <TabsList>
           <TabsTrigger value="hackers">Hackers</TabsTrigger>
           <TabsTrigger value="companies">Companies</TabsTrigger>
+          <TabsTrigger value="evaluators">Evaluators</TabsTrigger>
         </TabsList>
 
         <TabsContent value="hackers">{renderUserList(hackers)}</TabsContent>
         <TabsContent value="companies">{renderUserList(companies)}</TabsContent>
+        <TabsContent value="evaluators">{renderUserList(evaluators)}</TabsContent>
+
       </Tabs>
     </div>
   )

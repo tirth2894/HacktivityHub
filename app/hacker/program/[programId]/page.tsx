@@ -11,6 +11,7 @@ export default function ProgramPage() {
   const router = useRouter();
   const params = useParams();
   const programId = params?.programId as string;
+  console.log(programId)
   const [program, setProgram] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

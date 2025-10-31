@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Card,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+// import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -31,11 +31,11 @@ type Severity = "Low" | "Medium" | "High" | "Critical";
 type Report = {
   id: string;
   title: string;
-  hacker: string;
-  date: Date;
-  type: string;
-  company: string;
-  reward: number;
+  usernames: string[];
+  createdAt: Date;
+  bugType: string;
+  companyName: string;
+  rewardPoints: number;
   severity: Severity;
 };
 
@@ -43,48 +43,72 @@ export default function Page() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState("date"); // default sorting
-  const [activeTab, setActiveTab] = useState("public");
+  const [reports, setReports] = useState<Report[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [loading, setLoading] = useState(true);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [error, setError] = useState('');
   const pageSize = 6;
 
-  const publicReports: Report[] = [
-    { id: "1", title: "SQL Injection in Login", company: "BugCorp", hacker: "John Doe", date: new Date("2025-08-15"), type: "SQL Injection", reward: 500, severity: "High" },
-    { id: "2", title: "Privilege Escalation in Dashboard", company: "BugCorp", hacker: "Alice Smith", date: new Date("2025-08-20"), type: "Privilege Escalation", reward: 800, severity: "Critical" },
-    { id: "3", title: "CSRF on Payment Page", company: "BugCorp", hacker: "David Miller", date: new Date("2025-08-25"), type: "CSRF", reward: 300, severity: "Medium" },
-    { id: "4", title: "XSS in Profile Section", company: "BugCorp", hacker: "Sophia Taylor", date: new Date("2025-08-26"), type: "Cross-Site Scripting", reward: 450, severity: "High" },
-    { id: "5", title: "Sensitive Data Exposure via API", company: "BugCorp", hacker: "Michael Brown", date: new Date("2025-08-22"), type: "Sensitive Data Exposure", reward: 1200, severity: "Critical" },
-    { id: "6", title: "IDOR in User Settings", company: "BugCorp", hacker: "Emma Johnson", date: new Date("2025-08-19"), type: "IDOR", reward: 600, severity: "Medium" },
-  ];
+  useEffect(() => {
+    const fetchReports = async () => {
+      try {
+        const res = await fetch('/api/report/viewReport/');
 
-  const myReports: Report[] = [
-    { id: "7", title: "SSRF in File Upload", company: "Google", hacker: "You", date: new Date("2025-08-21"), type: "SSRF", reward: 950, severity: "High" },
-    { id: "8", title: "Open Redirect on Login", company: "Microsoft", hacker: "You", date: new Date("2025-08-23"), type: "Open Redirect", reward: 200, severity: "Low" },
-    { id: "9", title: "Weak Password Reset Token", company: "Apple", hacker: "You", date: new Date("2025-08-18"), type: "Authentication Bypass", reward: 700, severity: "Medium" },
-    { id: "10", title: "RCE in Report Generator", company: "Meta", hacker: "You", date: new Date("2025-08-27"), type: "Remote Code Execution", reward: 2500, severity: "Critical" },
-    { id: "11", title: "Clickjacking on Settings Page", company: "Amazon", hacker: "You", date: new Date("2025-08-16"), type: "Clickjacking", reward: 350, severity: "Low" },
-    { id: "12", title: "Directory Traversal in File Viewer", company: "Netflix", hacker: "You", date: new Date("2025-08-24"), type: "Directory Traversal", reward: 900, severity: "High" },
-  ];
+        if (!res.ok) {
+          throw new Error(`Error ${res.status}: ${await res.text()}`);
+        }
 
-  // Get current reports based on active tab
-  const currentReports = activeTab === "public" ? publicReports : myReports;
+        const data = await res.json();
+        console.log(data)
 
-  // Filtering
+        const formattedReports = data.map((report: any) => ({
+          ...report,
+          createdAt:
+            report.createdAt?._seconds != null
+              ? new Date(report.createdAt._seconds * 1000)
+              : new Date(0), // fallback to Epoch start
+          updatedAt:
+            report.updatedAt?._seconds != null
+              ? new Date(report.updatedAt._seconds * 1000)
+              : new Date(0),
+        }));
+
+        setReports(formattedReports);
+
+        console.log('Fetched reports:', formattedReports);
+      } catch (err: any) {
+        console.error('Failed to fetch reports:', err);
+        setError(err.message || 'Unknown error');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchReports();
+  }, []);
+
+ const currentReports = reports;
+
   const filteredReports = currentReports.filter(
     (r) =>
       r.title.toLowerCase().includes(search.toLowerCase()) ||
-      r.hacker.toLowerCase().includes(search.toLowerCase()) ||
-      r.type.toLowerCase().includes(search.toLowerCase()) ||
-      r.company.toLowerCase().includes(search.toLowerCase())
+      r.usernames.some((name) =>
+        name.toLowerCase().includes(search.toLowerCase())
+      ) ||
+      r.bugType.toLowerCase().includes(search.toLowerCase()) ||
+      r.companyName.toLowerCase().includes(search.toLowerCase())
   );
 
   // Sorting
   const sortedReports = [...filteredReports].sort((a, b) => {
     switch (sortBy) {
       case "newest":
-        return b.date.getTime() - a.date.getTime();
+        return b.createdAt.getTime() - a.createdAt.getTime();
       case "oldest":
-        return a.date.getTime() - b.date.getTime();
+        return a.createdAt.getTime() - b.createdAt.getTime();
       case "reward":
-        return b.reward - a.reward;
+        return b.rewardPoints - a.rewardPoints;
       case "severity":
         const order: Severity[] = ["Low", "Medium", "High", "Critical"];
         return order.indexOf(b.severity) - order.indexOf(a.severity);
@@ -139,200 +163,99 @@ export default function Page() {
       </div>
 
       {/* Tabs for Public Reports and My Reports */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="mb-2">
-          <TabsTrigger value="public">Public Reports</TabsTrigger>
-          <TabsTrigger value="my reports">My Reports</TabsTrigger>
-        </TabsList>
+     {/* Public Reports list (single block, tabs removed) */}
+<div className="space-y-4">
+  {paginatedReports.map((report) => (
+    <Link key={report.id} href={`report/${report.id}`}>
+      <Card
+        className="relative hover:text-primary mb-3 border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary"
+      >
+        {/* Severity Badge Top Right */}
+        <Badge
+          variant="outline"
+          className={`absolute top-3 right-3 px-3 py-1 rounded-full text-sm ${report.severity === "Critical"
+            ? "text-red-500 border-red-500"
+            : report.severity === "High"
+              ? "text-orange-500 border-orange-500"
+              : report.severity === "Medium"
+                ? "text-yellow-400 border-yellow-400"
+                : "text-green-400 border-green-400"
+            }`}
+        >
+          {report.severity}
+        </Badge>
 
-        <TabsContent value="public" className="space-y-4">
-          <div className="space-y-4">
-            {paginatedReports.map((report) => (
-              <Link key={report.id} href={`report/${report.id}`}>
-                <Card
-                  className="relative hover:text-primary mb-3 border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary"
-                >
-                  {/* Severity Badge Top Right */}
-                  <Badge
-                    variant="outline"
-                    className={`absolute top-3 right-3 px-3 py-1 rounded-full text-sm ${report.severity === "Critical"
-                      ? "text-red-500 border-red-500"
-                      : report.severity === "High"
-                        ? "text-orange-500 border-orange-500"
-                        : report.severity === "Medium"
-                          ? "text-yellow-400 border-yellow-400"
-                          : "text-green-400 border-green-400"
-                      }`}
-                  >
-                    {report.severity}
-                  </Badge>
+        {/* Title & Type */}
+        <div className="flex flex-col mb-3">
+          <h3 className="font-semibold text-lg">{report.title}</h3>
+          <p className="text-sm text-muted-foreground">{report.bugType}</p>
+        </div>
 
-                  {/* Title & Type */}
-                  <div className="flex flex-col mb-3">
-                    <h3 className="font-semibold text-lg">{report.title}</h3>
-                    <p className="text-sm text-muted-foreground">{report.type}</p>
-                  </div>
-
-                  {/* Meta Info */}
-                  <div className="flex items-center gap-6 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-2">
-                      <User className="h-4 w-4" />
-                      <span>{report.hacker}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Shield className="w-4 h-4" /> {report.company}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Award className="h-4 w-4" />
-                      <span className="font-medium">{report.reward.toLocaleString()}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4" />
-                      <span>
-                        {report.date.toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
-                      </span>
-                    </div>
-                  </div>
-                </Card>
-              </Link>
-            ))}
-
-            {/* Empty State */}
-            {paginatedReports.length === 0 && (
-              <p className="text-center text-muted-foreground text-sm">
-                No public reports found.
-              </p>
-            )}
-
-            {/* Pagination */}
-            {filteredReports.length > 0 && (
-              <div className="flex items-center justify-center gap-4 pt-4">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={page === 1}
-                  onClick={() => setPage((p) => p - 1)}
-                  className="h-8 w-8"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-
-                <span className="text-sm">
-                  Page {page} of {totalPages}
-                </span>
-
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={page === totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="h-8 w-8"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            )}
+        {/* Meta Info */}
+        <div className="flex items-center gap-6 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <User className="h-4 w-4" />
+            <span>{report.usernames.join(", ")}</span>
           </div>
-        </TabsContent>
-
-        <TabsContent value="my reports" className="space-y-4">
-          <div className="space-y-4">
-            {paginatedReports.map((report) => (
-              <Link key={report.id} href={`report/${report.id}`}>
-                <Card
-                  className="relative hover:text-primary mb-3 border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary"
-                >
-                  {/* Severity Badge Top Right */}
-                  <Badge
-                    variant="outline"
-                    className={`absolute top-3 right-3 px-3 py-1 rounded-full text-sm ${report.severity === "Critical"
-                      ? "text-red-500 border-red-500"
-                      : report.severity === "High"
-                        ? "text-orange-500 border-orange-500"
-                        : report.severity === "Medium"
-                          ? "text-yellow-400 border-yellow-400"
-                          : "text-green-400 border-green-400"
-                      }`}
-                  >
-                    {report.severity}
-                  </Badge>
-
-                  {/* Title & Type */}
-                  <div className="flex flex-col mb-3">
-                    <h3 className="font-semibold text-lg">{report.title}</h3>
-                    <p className="text-sm text-muted-foreground">{report.type}</p>
-                  </div>
-
-                  {/* Meta Info */}
-                  <div className="flex items-center gap-6 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-2">
-                      <User className="h-4 w-4" />
-                      <span>{report.hacker}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Shield className="w-4 h-4" /> {report.company}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Award className="h-4 w-4" />
-                      <span className="font-medium">${report.reward.toLocaleString()}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4" />
-                      <span>
-                        {report.date.toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
-                      </span>
-                    </div>
-                  </div>
-                </Card>
-              </Link>
-            ))}
-
-            {/* Empty State */}
-            {paginatedReports.length === 0 && (
-              <p className="text-center text-muted-foreground text-sm">
-                No reports found.
-              </p>
-            )}
-
-            {/* Pagination */}
-            {filteredReports.length > 0 && (
-              <div className="flex items-center justify-center gap-4 pt-4">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={page === 1}
-                  onClick={() => setPage((p) => p - 1)}
-                  className="h-8 w-8"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-
-                <span className="text-sm">
-                  Page {page} of {totalPages}
-                </span>
-
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={page === totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="h-8 w-8"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            )}
+          <div className="flex items-center gap-1">
+            <Shield className="w-4 h-4" /> {report.companyName}
           </div>
-        </TabsContent>
-      </Tabs>
+          <div className="flex items-center gap-2">
+            <Award className="h-4 w-4" />
+            <span className="font-medium">{report.rewardPoints?.toLocaleString()}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Calendar className="h-4 w-4" />
+            <span>
+              {report.createdAt.toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </span>
+          </div>
+        </div>
+      </Card>
+    </Link>
+  ))}
+
+  {/* Empty State */}
+  {paginatedReports.length === 0 && (
+    <p className="text-center text-muted-foreground text-sm">
+      No public reports found.
+    </p>
+  )}
+
+  {/* Pagination */}
+  {filteredReports.length > 0 && (
+    <div className="flex items-center justify-center gap-4 pt-4">
+      <Button
+        variant="ghost"
+        size="icon"
+        disabled={page === 1}
+        onClick={() => setPage((p) => p - 1)}
+        className="h-8 w-8"
+      >
+        <ChevronLeft className="h-4 w-4" />
+      </Button>
+
+      <span className="text-sm">
+        Page {page} of {totalPages}
+      </span>
+
+      <Button
+        variant="ghost"
+        size="icon"
+        disabled={page === totalPages}
+        onClick={() => setPage((p) => p + 1)}
+        className="h-8 w-8"
+      >
+        <ChevronRight className="h-4 w-4" />
+      </Button>
+    </div>
+  )}
+</div>
+
     </div>
   );
 }

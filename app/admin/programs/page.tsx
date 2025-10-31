@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,46 +35,90 @@ type Status = "Active" | "Paused" | "Closed";
 type Type = "Public" | "Private";
 
 type Program = {
-  id: string;
-  name: string;
-  type: Type;
+  programId: string;
+  title: string;
+  visibility: string;
   status: Status;
   reports: number;
-  minReward: number;
-  maxReward: number;
+  minRewardPoint: number;
+  maxRewardPoint: number;
   startDate: Date;
-  lastUpdated: Date;
+  updatedAt: Date;
+  reportCount: number;
 };
 
 export default function AdminProgramsPage() {
-  const [programs, setPrograms] = useState<Program[]>([
-    {
-      id: "1",
-      name: "Payment API Bug Bounty",
-      type: "Public",
-      status: "Active",
-      reports: 120,
-      minReward: 100,
-      maxReward: 5000,
-      startDate: new Date("2025-01-15"),
-      lastUpdated: new Date("2025-08-20"),
-    },
-    {
-      id: "2",
-      name: "Mobile App VDP",
-      type: "Private",
-      status: "Paused",
-      reports: 45,
-      minReward: 50,
-      maxReward: 2200,
-      startDate: new Date("2025-02-10"),
-      lastUpdated: new Date("2025-08-18"),
-    },
-  ]);
+  // const [programs, setPrograms] = useState<Program[]>([
+  //   {
+  //     id: "1",
+  //     name: "Payment API Bug Bounty",
+  //     type: "Public",
+  //     status: "Active",
+  //     reports: 120,
+  //     minReward: 100,
+  //     maxReward: 5000,
+  //     startDate: new Date("2025-01-15"),
+  //     lastUpdated: new Date("2025-08-20"),
+  //   },
+  //   {
+  //     id: "2",
+  //     name: "Mobile App VDP",
+  //     type: "Private",
+  //     status: "Paused",
+  //     reports: 45,
+  //     minReward: 50,
+  //     maxReward: 2200,
+  //     startDate: new Date("2025-02-10"),
+  //     lastUpdated: new Date("2025-08-18"),
+  //   },
+  // ]);
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState("newest");
+  const [programs, setPrograms] = useState<Program[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    const fetchPrograms = async () => {
+      try {
+        setLoading(true);
+        const res = await fetch("/api/program/viewProgram");
+
+        if (!res.ok) {
+          const { message } = await res.json();
+          throw new Error(message || "Failed to fetch programs");
+        }
+
+        const data = await res.json();
+
+        // ✅ Convert Firestore timestamps → JS Date
+        const toDate = (ts: any) => {
+          if (!ts) return new Date();
+          if (ts._seconds) return new Date(ts._seconds * 1000);
+          return new Date(ts);
+        };
+
+        const parsedPrograms = data.map((program: any) => ({
+          ...program,
+          startDate: toDate(program.createdAt),
+          updatedAt: toDate(program.updatedAt),
+        }));
+
+        setPrograms(parsedPrograms);
+        console.log("Fetched programs:", parsedPrograms);
+      } catch (err: any) {
+        setError(err.message || "Something went wrong");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+
+
+    fetchPrograms();
+  }, []);
 
   // const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -82,21 +126,21 @@ export default function AdminProgramsPage() {
 
   const filteredPrograms = programs.filter(
     (p) =>
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.type.toLowerCase().includes(search.toLowerCase()) ||
+      p.title.toLowerCase().includes(search.toLowerCase()) ||
+      p.visibility.toLowerCase().includes(search.toLowerCase()) ||
       p.status.toLowerCase().includes(search.toLowerCase())
   );
 
   const sortedPrograms = [...filteredPrograms].sort((a, b) => {
     switch (sortBy) {
       case "newest":
-        return b.lastUpdated.getTime() - a.lastUpdated.getTime();
+        return b.updatedAt.getTime() - a.updatedAt.getTime();
       case "oldest":
-        return a.lastUpdated.getTime() - b.lastUpdated.getTime();
+        return a.updatedAt.getTime() - b.updatedAt.getTime();
       case "reports":
         return b.reports - a.reports;
       case "rewards":
-        return b.maxReward - a.maxReward;
+        return b.maxRewardPoint - a.maxRewardPoint;
       default:
         return 0;
     }
@@ -133,12 +177,12 @@ export default function AdminProgramsPage() {
   const handleTogglePause = (id: string) => {
     setPrograms((prev) =>
       prev.map((p) =>
-        p.id === id
+        p.programId === id
           ? {
-              ...p,
-              status: p.status === "Paused" ? "Active" : "Paused",
-              lastUpdated: new Date(),
-            }
+            ...p,
+            status: p.status === "Paused" ? "Active" : "Paused",
+            lastUpdated: new Date(),
+          }
           : p
       )
     );
@@ -185,7 +229,7 @@ export default function AdminProgramsPage() {
       {/* Program Cards */}
       <div className="space-y-2">
         {paginatedPrograms.map((program) => (
-          <Link key={program.id} href={`/admin/programs/${program.id}`}>
+          <Link key={program.programId} href={`/admin/programs/${program.programId}`}>
             <Card className="relative mb-3 border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary">
               {/* Dropdown Menu */}
               <DropdownMenu>
@@ -199,7 +243,7 @@ export default function AdminProgramsPage() {
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      handleTogglePause(program.id);
+                      handleTogglePause(program.programId);
                     }}
                   >
                     {program.status === "Paused" ? (
@@ -219,10 +263,10 @@ export default function AdminProgramsPage() {
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center justify-center gap-2">
                   <h3 className="font-semibold text-lg hover:text-primary cursor-pointer truncate">
-                    {program.name}
+                    {program.title}
                   </h3>
                   <Badge variant={"outline"} className="bg-primary/10 text-primary border-primary">
-                    {program.type}
+                    {program.visibility}
                   </Badge>
                 </div>
                 <div className="mr-10">
@@ -236,12 +280,12 @@ export default function AdminProgramsPage() {
               <div className="flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <ListChecks className="h-4 w-4" />
-                  <span>{program.reports} Reports</span>
+                  <span>{program.reportCount} Reports</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Gift className="h-4 w-4" />
                   <span className="font-medium">
-                    {program.minReward} - {program.maxReward}
+                    {program.minRewardPoint} - {program.maxRewardPoint}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -259,7 +303,7 @@ export default function AdminProgramsPage() {
                   <Shield className="h-4 w-4" />
                   <span>
                     Updated:{" "}
-                    {program.lastUpdated.toLocaleDateString("en-US", {
+                    {program.updatedAt.toLocaleDateString("en-US", {
                       month: "short",
                       day: "numeric",
                       year: "numeric",
@@ -303,7 +347,7 @@ export default function AdminProgramsPage() {
         </div>
       </div>
 
-     
+
     </div>
   );
 }

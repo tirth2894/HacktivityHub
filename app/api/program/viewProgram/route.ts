@@ -54,7 +54,15 @@ export async function GET(req: NextRequest) {
         'Fetched public programs for hacker:',
         programsSnapshot.docs.map((doc) => doc.id)
       );
-    } else {
+    } else if (userData.role === 'admin') {
+      // Admin: all programs
+      programsSnapshot = await db.collection('program').get();
+      console.log(
+        'Fetched all programs for admin:',
+        programsSnapshot.docs.map((doc) => doc.id)
+      );
+    }
+    else {
       return NextResponse.json({ message: 'Access denied for this role' }, { status: 403 });
     }
 

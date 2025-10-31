@@ -43,13 +43,15 @@ export default function LoginPage() {
     // Get session to check role
     const sessionRes = await fetch("/api/auth/session");
     const sessionData = await sessionRes.json();
-
+    console.log("Session Data:", sessionData);
     if (sessionData?.user?.role === "hacker") {
       router.push("/hacker/dashboard");
     } else if (sessionData?.user?.role === "company") {
       router.push("/company/dashboard");
     } else if (sessionData?.user?.role === "evaluator") {
       router.push("/evaluator/dashboard");
+    } else if (sessionData?.user?.role === "admin") {
+      router.push("/admin/dashboard");
     } 
     else {
       // Unknown role, redirect or show error
