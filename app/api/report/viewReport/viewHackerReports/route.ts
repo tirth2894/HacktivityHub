@@ -130,7 +130,11 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    return NextResponse.json(enrichedReports, { status: 200 });
+    return NextResponse.json(
+  { uid: userId, reports: enrichedReports },
+  { status: 200 }
+);
+
 
   } catch (error) {
     console.error('Error fetching hacker reports:', error);

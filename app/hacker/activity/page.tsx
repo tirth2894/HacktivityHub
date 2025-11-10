@@ -13,6 +13,8 @@ import { Separator } from "@/components/ui/separator";
 import Image from "next/image";
 import { ArrowDown, ExternalLink, Plus, Send } from "lucide-react";
 import { Timestamp } from "firebase-admin/firestore";
+import { fetchMessages, ChatMessage } from "@/lib/fetchMessages";
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 
@@ -67,44 +69,57 @@ export default function ActivityPage() {
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [filter, setFilter] = useState<"All" | "Open" | "Closed" | "In Review" | "Resolved">("All");
   const [allReports, setReports] = useState<Report[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [loading, setLoading] = useState(true);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [error, setError] = useState<string | null>(null);
-  const [chat, setChat] = useState<{
-    [key: string]: { sender: string; message: string; image?: string; timestamp: string; role: string }[]
-  }>(() =>
-    allReports.reduce((acc, report) => {
-      if (report.comments) {
-        acc[report.id] = report.comments.map(c => ({
-          sender: c.sender,
-          message: c.message,
-          image: c.image,
-          timestamp: c.timestamp,
-          role: c.role
-        }));
-      }
-      return acc;
-    }, {} as { [key: string]: { sender: string; message: string; timestamp: string; role: string }[] })
-  );
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+
+  useEffect(() => {
+    if (!selectedReport?.id) return;
+
+    const unsubscribe = fetchMessages(selectedReport.id, (msgs) => {
+      setMessages(msgs);
+    });
+
+    return () => unsubscribe(); // cleanup listener when switching report
+  }, [selectedReport?.id]);
 
   const [newMessage, setNewMessage] = useState("");
 
-  const sendMessage = (p0: { image?: string; message?: string }) => {
-    if (!selectedReport || !(p0.message || p0.image)) return;
-    const newComment = {
-      sender: "You",
-      message: p0.message ?? "",
-      image: p0.image,
-      timestamp: new Date().toISOString(),
-      role: "User",
-    };
-    setChat((prev) => ({
-      ...prev,
-      [selectedReport.id]: [...(prev[selectedReport.id] || []), newComment],
-    }));
-    setNewMessage("");
-  };
+ const sendMessage = async (p0: { image?: File; message?: string }) => {
+  if (!selectedReport || !(p0.message || p0.image)) return;
+
+  try {
+    // Create FormData
+    const formData = new FormData();
+    formData.append("reportId", selectedReport.id);
+    formData.append("type", p0.image ? "image" : "text");
+    formData.append("message", p0.message || "");
+
+    if (p0.image) {
+      formData.append("evidence", p0.image); // append the file
+    }
+
+    // Send request
+    const res = await fetch("/api/chat/createChat", {
+      method: "POST",
+      body: formData, // note: no Content-Type header, browser sets it automatically
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      console.error("Failed to send message:", err);
+    } else {
+      setNewMessage(""); // reset input
+    }
+  } catch (error) {
+    console.error("Error sending message:", error);
+  }
+};
+
+
   useEffect(() => {
     const fetchReports = async () => {
       try {
@@ -115,9 +130,10 @@ export default function ActivityPage() {
         }
 
         const data = await res.json();
-        setReports(data);
-        if (data.length > 0) {
-          setSelectedReport(data[0]);
+        setReports(data.reports);
+        setUserId(data.uid);
+        if (data.reports.length > 0) {
+          setSelectedReport(data.reports[0]);
         }
         console.log('Fetched reports:', data);
       } catch (err: any) {
@@ -144,7 +160,7 @@ export default function ActivityPage() {
     if (bottomRef.current) {
       bottomRef.current.scrollIntoView({ behavior: "smooth" });
     }
-  }, [chat, selectedReport?.id]);
+  }, [messages]);
 
 
   return (
@@ -272,7 +288,7 @@ export default function ActivityPage() {
                     </Badge>
                   </h2>
                   <div className="mt-2 md:mt-0 flex flex-col md:flex-col md:items-left gap-4 ">
-                    
+
                     <span className="text-sm text-muted-foreground">
                       Reported to{" "}
                       <span className="font-semibold text-foreground">
@@ -299,10 +315,10 @@ export default function ActivityPage() {
                       </h4>
                       <p
                         className={`font-semibold ${selectedReport.rewardPoints > 0
-                            ? "text-green-700"
-                            : selectedReport.rewardPoints < 0
-                              ? "text-red-700"
-                              : "text-foreground"
+                          ? "text-green-700"
+                          : selectedReport.rewardPoints < 0
+                            ? "text-red-700"
+                            : "text-foreground"
                           }`}
                       >
                         {selectedReport.rewardPoints > 0
@@ -359,27 +375,27 @@ export default function ActivityPage() {
 
                   {/* Remediation */}
                   {selectedReport.evidence && selectedReport.evidence.length > 0 && (
-             <section>
-  <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
-    <ExternalLink className="w-5 h-5 text-purple-500" /> Evidence
-  </h3>
-  <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
-    {selectedReport.evidence.map((evidenceUrl: string | undefined, i: number) => (
-      <li key={i}>
-        <a
-          href={evidenceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-blue-600 hover:underline"
-        >
-          Evidence {i + 1}
-        </a>
-      </li>
-    ))}
-  </ul>
-</section>
+                    <section>
+                      <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
+                        <ExternalLink className="w-5 h-5 text-purple-500" /> Evidence
+                      </h3>
+                      <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+                        {selectedReport.evidence.map((evidenceUrl: string | undefined, i: number) => (
+                          <li key={i}>
+                            <a
+                              href={evidenceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-600 hover:underline"
+                            >
+                              Evidence {i + 1}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
 
-            )}
+                  )}
 
                   {/* Affected Assets */}
                   {selectedReport.affectedEndpoints && (
@@ -464,20 +480,19 @@ export default function ActivityPage() {
                     className="space-y-4"
                     ref={chatContainerRef}
                   >
-                    {(chat[selectedReport.id] || []).map((c, i, arr) => {
-                      const currentDate = new Date(c.timestamp).toDateString();
+                    {messages.map((c, i, arr) => {
+                      const currentDate = new Date(c.createdAt).toDateString();
                       const prevDate =
-                        i > 0 ? new Date(arr[i - 1].timestamp).toDateString() : null;
+                        i > 0 ? new Date(arr[i - 1].createdAt).toDateString() : null;
 
+                      // Helper to format date (Today, Yesterday, or full date)
                       const formatDate = (date: Date) => {
                         const today = new Date();
                         const yesterday = new Date();
                         yesterday.setDate(today.getDate() - 1);
 
-                        if (date.toDateString() === today.toDateString())
-                          return "Today";
-                        if (date.toDateString() === yesterday.toDateString())
-                          return "Yesterday";
+                        if (date.toDateString() === today.toDateString()) return "Today";
+                        if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
                         return date.toLocaleDateString(undefined, {
                           day: "numeric",
                           month: "short",
@@ -487,59 +502,58 @@ export default function ActivityPage() {
 
                       return (
                         <div key={i} className="space-y-2">
-                          {/* Date divider */}
+                          {/* Date Divider */}
                           {i === 0 || currentDate !== prevDate ? (
                             <div className="flex justify-center">
                               <span className="bg-muted text-muted-foreground text-xs px-3 py-1 rounded-full shadow">
-                                {formatDate(new Date(c.timestamp))}
+                                {formatDate(new Date(c.createdAt))}
                               </span>
                             </div>
                           ) : null}
 
-                          {/* Chat bubble */}
+                          {/* Chat Bubble */}
                           <div
-                            className={`flex ${c.sender === "You" ? "justify-end" : "justify-start"
+                            className={`flex ${c.senderId === userId ? "justify-end" : "justify-start"
                               }`}
                           >
                             <div
-                              className={`px-4 py-2 rounded-2xl max-w-md shadow-md text-sm text-pretty ${c.sender === "You"
+                              className={`px-4 py-2 rounded-2xl max-w-md shadow-md text-sm text-pretty ${c.senderId === userId
                                 ? "bg-primary text-primary-foreground rounded-br-none"
                                 : "bg-muted rounded-bl-none"
                                 }`}
                             >
-                              {c.sender !== "You" && (
-                                <span className="block font-medium mb-1">
-                                  {c.sender}
-                                </span>
+                              {/* Sender Name (if not 'You') */}
+                              {c.senderId !== userId && (
+                                <span className="block font-medium mb-1">{c.senderName}</span>
                               )}
 
-                              {/* Text */}
+                              {/* Message Text */}
                               {c.message && (
                                 <p className="leading-snug break-words whitespace-pre-wrap">
                                   {c.message}
                                 </p>
                               )}
 
-                              {/* Image */}
-                              {c.image && (
-                                <div className="relative inline-block group">
-                                  {/* Click image to open in new tab */}
-                                  <a href={c.image} target="_blank" rel="noopener noreferrer">
+                              {/* Image Message */}
+                              {c.evidence && (
+                                <div className="relative inline-block group mt-2">
+                                  {/* Click to open full image */}
+                                  <a href={c.evidence} target="_blank" rel="noopener noreferrer">
                                     <Image
-                                      src={c.image || ""}
+                                      src={c.evidence}
                                       alt="chat-img"
                                       width={320}
                                       height={240}
-                                      className="rounded-lg mt-2 max-h-60 object-cover cursor-pointer"
+                                      className="rounded-lg max-h-60 object-cover cursor-pointer"
                                       style={{ objectFit: "cover" }}
                                     />
                                   </a>
 
-                                  {/* Download button - only visible on hover */}
+                                  {/* Download Button - visible on hover */}
                                   <a
-                                    href={c.image}
+                                    href={c.evidence}
                                     download
-                                    className="absolute top-[50%] right-[50%] opacity-0 group-hover:opacity-100 transition-opacity"
+                                    className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                                   >
                                     <Button
                                       size="icon"
@@ -551,16 +565,14 @@ export default function ActivityPage() {
                                 </div>
                               )}
 
-
-
                               {/* Timestamp */}
                               <span
-                                className={`text-[10px] opacity-70 mt-1 block text-right ${c.sender === "You"
+                                className={`text-[10px] opacity-70 mt-1 block text-right ${c.senderId === userId
                                   ? "text-primary-foreground/80"
                                   : "text-muted-foreground/70"
                                   }`}
                               >
-                                {new Date(c.timestamp).toLocaleTimeString([], {
+                                {new Date(c.createdAt).toLocaleTimeString([], {
                                   hour: "2-digit",
                                   minute: "2-digit",
                                 })}
@@ -570,6 +582,7 @@ export default function ActivityPage() {
                         </div>
                       );
                     })}
+
                     {/* Dummy div for auto-scroll */}
                     <div ref={bottomRef}></div>
                   </div>
@@ -591,7 +604,7 @@ export default function ActivityPage() {
                         if (!file) return;
                         const url = URL.createObjectURL(file);
                         if (file.type.startsWith("image/")) {
-                          sendMessage({ image: url });
+                          sendMessage({ image: file });
                         }
                       }}
                     />
