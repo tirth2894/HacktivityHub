@@ -23,7 +23,7 @@ type Report = {
   id: string;
   title: string;
   hackerName: string;
-  company: string;
+  programName: string;
   rewardPoints: number;
   severity: "Low" | "Medium" | "High" | "Critical";
   status: "Open" | "Closed" | "In Review" | "Resolved";
@@ -70,11 +70,42 @@ export default function ActivityPage() {
   const [filter, setFilter] = useState<"All" | "Open" | "Closed" | "In Review" | "Resolved">("All");
   const [allReports, setReports] = useState<Report[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
+  const [user, setUser] = useState<any>(null);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [loading, setLoading] = useState(true);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+
+  useEffect(() => {
+    async function fetchUser() {
+      try {
+        const res = await fetch("/api/user/viewUser", {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!res.ok) {
+          console.error("Error:", await res.json());
+          setLoading(false);
+          return;
+        }
+
+        const data = await res.json();
+        console.log(data)
+        setUserId(data.userId)
+        setUser(data);
+      } catch (err) {
+        console.error("Fetch failed:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchUser();
+  }, []);
 
   useEffect(() => {
     if (!selectedReport?.id) return;
@@ -88,36 +119,36 @@ export default function ActivityPage() {
 
   const [newMessage, setNewMessage] = useState("");
 
- const sendMessage = async (p0: { image?: File; message?: string }) => {
-  if (!selectedReport || !(p0.message || p0.image)) return;
+  const sendMessage = async (p0: { image?: File; message?: string }) => {
+    if (!selectedReport || !(p0.message || p0.image)) return;
 
-  try {
-    // Create FormData
-    const formData = new FormData();
-    formData.append("reportId", selectedReport.id);
-    formData.append("type", p0.image ? "image" : "text");
-    formData.append("message", p0.message || "");
+    try {
+      // Create FormData
+      const formData = new FormData();
+      formData.append("reportId", selectedReport.id);
+      formData.append("type", p0.image ? "image" : "text");
+      formData.append("message", p0.message || "");
 
-    if (p0.image) {
-      formData.append("evidence", p0.image); // append the file
+      if (p0.image) {
+        formData.append("evidence", p0.image); // append the file
+      }
+
+      // Send request
+      const res = await fetch("/api/chat/createChat", {
+        method: "POST",
+        body: formData, // note: no Content-Type header, browser sets it automatically
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        console.error("Failed to send message:", err);
+      } else {
+        setNewMessage(""); // reset input
+      }
+    } catch (error) {
+      console.error("Error sending message:", error);
     }
-
-    // Send request
-    const res = await fetch("/api/chat/createChat", {
-      method: "POST",
-      body: formData, // note: no Content-Type header, browser sets it automatically
-    });
-
-    if (!res.ok) {
-      const err = await res.json();
-      console.error("Failed to send message:", err);
-    } else {
-      setNewMessage(""); // reset input
-    }
-  } catch (error) {
-    console.error("Error sending message:", error);
-  }
-};
+  };
 
 
   useEffect(() => {
@@ -130,11 +161,14 @@ export default function ActivityPage() {
         }
 
         const data = await res.json();
-        setReports(data.reports);
-        setUserId(data.uid);
-        if (data.reports.length > 0) {
-          setSelectedReport(data.reports[0]);
+        setReports(data);
+        if (data.length > 0) {
+          setSelectedReport(data[0]);
         }
+        // setUserId(data.uid);
+        // if (data.reports.length > 0) {
+        //   setSelectedReport(data.reports[0]);
+        // }
         console.log('Fetched reports:', data);
       } catch (err: any) {
         console.error('Failed to fetch reports:', err);
@@ -218,7 +252,7 @@ export default function ActivityPage() {
                   report.title.toLowerCase().includes(term) ||
                   (report.description && report.description.toLowerCase().includes(term)) ||
                   report.status.toLowerCase().includes(term) ||
-                  report.company.toLowerCase().includes(term) ||
+                  report.companyName.toLowerCase().includes(term) ||
                   report.hackerName.toLowerCase().includes(term)
                 );
               });
@@ -306,37 +340,23 @@ export default function ActivityPage() {
                 {/* Report Details */}
                 <Card className="bg-card border border-border text-card-foreground rounded-lg p-4 space-y-4">
                   <h3 className="text-lg font-semibold mb-2">Report Details</h3>
-
-                  {/* Summary */}
-                  {selectedReport.description && (
+                  {selectedReport.companyName && (
                     <div>
                       <h4 className="font-medium text-sm text-muted-foreground">
-                        Reward Points
+                        Company Name
                       </h4>
-                      <p
-                        className={`font-semibold ${selectedReport.rewardPoints > 0
-                          ? "text-green-700"
-                          : selectedReport.rewardPoints < 0
-                            ? "text-red-700"
-                            : "text-foreground"
-                          }`}
-                      >
-                        {selectedReport.rewardPoints > 0
-                          ? `+${selectedReport.rewardPoints}`
-                          : selectedReport.rewardPoints}
-                      </p>
-
+                      <p className="text-foreground">{selectedReport.companyName}</p>
                     </div>
                   )}
-                  {selectedReport.description && (
+                  {selectedReport.programName && (
                     <div>
                       <h4 className="font-medium text-sm text-muted-foreground">
-                        Summary
+                        Program Name
                       </h4>
-                      <p className="text-foreground">{selectedReport.description}</p>
+                      <p className="text-foreground">{selectedReport.programName}</p>
                     </div>
                   )}
-                  {selectedReport.description && (
+ {selectedReport.bugType && (
                     <div>
                       <h4 className="font-medium text-sm text-muted-foreground">
                         Bug Type
@@ -345,6 +365,47 @@ export default function ActivityPage() {
                     </div>
                   )}
 
+                  {/* Summary */}
+                {selectedReport.rewardPoints !== undefined && selectedReport.rewardPoints !== null ? (
+  <div>
+    <h4 className="font-medium text-sm text-muted-foreground">
+      Reward Points
+    </h4>
+
+    <p
+      className={`font-semibold ${
+        selectedReport.rewardPoints > 0
+          ? "text-green-700"
+          : selectedReport.rewardPoints < 0
+            ? "text-red-700"
+            : "text-foreground"
+      }`}
+    >
+      {selectedReport.rewardPoints > 0
+        ? `+${selectedReport.rewardPoints}`
+        : selectedReport.rewardPoints < 0
+          ? `-${Math.abs(selectedReport.rewardPoints)}`
+          : "0"}
+    </p>
+  </div>
+) : (
+  <div>
+    <h4 className="font-medium text-sm text-muted-foreground">
+      Reward Points
+    </h4>
+    <p className="font-semibold text-foreground">None</p>
+  </div>
+)}
+
+                  {selectedReport.description && (
+                    <div>
+                      <h4 className="font-medium text-sm text-muted-foreground">
+                        Summary
+                      </h4>
+                      <p className="text-foreground">{selectedReport.description}</p>
+                    </div>
+                  )}
+                 
                   {/* Impact */}
                   {selectedReport.impact && (
                     <div>

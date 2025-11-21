@@ -23,7 +23,7 @@ import {
   DropdownMenuPortal,
   DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu";
-
+import { fetchMessages, ChatMessage } from "@/lib/fetchMessages";
 // Assume 'selectedReport', 'handleSeverityChange', and 'handleMarkAs' are available
 // Assume 'menuOpen' and 'setMenuOpen' state is used to control the top-level menu
 
@@ -83,61 +83,99 @@ const formatTime = (iso: string) => {
 export default function ActivityPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState<"All" | "Open" | "Closed" | "In Review" | "Resolved">("All");
-
-
+  const [userId, setUserId] = useState<string | null>(null);
+  const [user, setUser] = useState<any>(null);
+  const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
 
-  const sendMessage = (p0: { image?: string; message?: string }) => {
+  const sendMessage = async (p0: { image?: File; message?: string }) => {
     if (!selectedReport || !(p0.message || p0.image)) return;
-    const newComment = {
-      sender: "You",
-      message: p0.message ?? "",
-      image: p0.image,
-      timestamp: new Date().toISOString(),
-      role: "User",
-    };
-    setChat((prev) => ({
-      ...prev,
-      [selectedReport.id]: [...(prev[selectedReport.id] || []), newComment],
-    }));
-    setNewMessage("");
-  };
 
+    try {
+      // Create FormData
+      const formData = new FormData();
+      formData.append("reportId", selectedReport.id);
+      formData.append("type", p0.image ? "image" : "text");
+      formData.append("message", p0.message || "");
+
+      if (p0.image) {
+        formData.append("evidence", p0.image); // append the file
+      }
+
+      // Send request
+      const res = await fetch("/api/chat/createChat", {
+        method: "POST",
+        body: formData, // note: no Content-Type header, browser sets it automatically
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        console.error("Failed to send message:", err);
+      } else {
+        setNewMessage(""); // reset input
+      }
+    } catch (error) {
+      console.error("Error sending message:", error);
+    }
+  };
+  useEffect(() => {
+    if (!selectedReport?.id) return;
+
+    const unsubscribe = fetchMessages(selectedReport.id, (msgs) => {
+      setMessages(msgs);
+    });
+
+    return () => unsubscribe(); // cleanup listener when switching report
+  }, [selectedReport?.id]);
+  useEffect(() => {
+    async function fetchUser() {
+      try {
+        const res = await fetch("/api/user/viewUser", {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!res.ok) {
+          console.error("Error:", await res.json());
+          setLoading(false);
+          return;
+        }
+
+        const data = await res.json();
+        console.log(data)
+        setUserId(data.userId)
+        setUser(data);
+      } catch (err) {
+        console.error("Fetch failed:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchUser();
+  }, []);
 
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   // const filteredReports = filter === "All" ? reports : reports.filter((r) => r.status === filter);
-  const reportList = reports;
 
-  const filteredReports =
-    filter === "All" ? reports : reports.filter((r) => r.status === filter);
+  const filteredReports = reports
+    .filter((r) => filter === "All" || r.status === filter)
+    .filter((r) =>
+      (r.title ?? "").toLowerCase().includes(searchTerm.toLowerCase())
+    );
 
-
-  const [selectedReport, setSelectedReport] = useState<Report | null>(reports[0]);
-  const [chat, setChat] = useState<{
-    [key: string]: { sender: string; message: string; image?: string; timestamp: string; role: string }[]
-  }>(() =>
-    reports.reduce((acc, report) => {
-      if (report.comments) {
-        acc[report.id] = report.comments.map(c => ({
-          sender: c.sender,
-          message: c.message,
-          image: c.image,
-          timestamp: c.timestamp,
-          role: c.role
-        }));
-      }
-      return acc;
-    }, {} as { [key: string]: { sender: string; message: string; timestamp: string; role: string }[] })
-  );
 
   useEffect(() => {
     if (bottomRef.current) {
       bottomRef.current.scrollIntoView({ behavior: "smooth" });
     }
-  }, [chat, selectedReport?.id]);
+  }, [messages]);
 
   const fetchReports = async () => {
     try {
@@ -315,7 +353,7 @@ export default function ActivityPage() {
                     <div className="text-sm text-muted-foreground">
                       Reported by {" "}
                       <span className="font-semibold text-foreground">{selectedReport.hackerNames[0]}</span>{" "}
-                     
+
                     </div>
 
                     {/* Actions menu (3-dot) at top-right */}
@@ -438,16 +476,7 @@ export default function ActivityPage() {
                     </div>
                   )}
 
-                  {/* Remediation */}
-                  {/* {selectedReport.remediation && (
-                  <div>
-                    <h4 className="font-medium text-sm text-muted-foreground">
-                      Remediation
-                    </h4>
-                    <p className="text-foreground">{selectedReport.remediation}</p>
-                  </div>
-                )} */}
-
+                
                   {/* Affected Assets */}
                   {selectedReport.affectedEndpoints && (
                     <div>
@@ -474,16 +503,6 @@ export default function ActivityPage() {
 
                     </p>
                   </div>
-
-                  {/* CVSS Score */}
-                  {/* {selectedReport.cvssScore && (
-                  <p className="text-sm text-foreground">
-                    <span className="font-medium text-muted-foreground">
-                      CVSS Score:
-                    </span>{" "}
-                    {selectedReport.cvssScore}
-                  </p>
-                )} */}
 
                   {/* Attachments */}
                   {selectedReport?.attachments && (
@@ -543,71 +562,80 @@ export default function ActivityPage() {
                     className="space-y-4"
                     ref={chatContainerRef}
                   >
-                    {(chat[selectedReport.id] || []).map((c, i, arr) => {
-                      const currentDate = new Date(c.timestamp).toDateString();
+                    {messages.map((c, i, arr) => {
+                      const currentDate = new Date(c.createdAt).toDateString();
                       const prevDate =
-                        i > 0 ? new Date(arr[i - 1].timestamp).toDateString() : null;
+                        i > 0 ? new Date(arr[i - 1].createdAt).toDateString() : null;
+
+                      // Helper to format date (Today, Yesterday, or full date)
+                      const formatDate = (date: Date) => {
+                        const today = new Date();
+                        const yesterday = new Date();
+                        yesterday.setDate(today.getDate() - 1);
+
+                        if (date.toDateString() === today.toDateString()) return "Today";
+                        if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+                        return date.toLocaleDateString(undefined, {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        });
+                      };
 
                       return (
                         <div key={i} className="space-y-2">
-                          {/* Date divider */}
+                          {/* Date Divider */}
                           {i === 0 || currentDate !== prevDate ? (
                             <div className="flex justify-center">
                               <span className="bg-muted text-muted-foreground text-xs px-3 py-1 rounded-full shadow">
-                                {new Date(c.timestamp).toLocaleDateString("en-US", {
-                                  month: "short",
-                                  day: "numeric",
-                                  year: "numeric",
-                                })}
+                                {formatDate(new Date(c.createdAt))}
                               </span>
                             </div>
-
                           ) : null}
 
-                          {/* Chat bubble */}
+                          {/* Chat Bubble */}
                           <div
-                            className={`flex ${c.sender === "You" ? "justify-end" : "justify-start"
+                            className={`flex ${c.senderId === userId ? "justify-end" : "justify-start"
                               }`}
                           >
                             <div
-                              className={`px-4 py-2 rounded-2xl max-w-md shadow-md text-sm text-pretty ${c.sender === "You"
+                              className={`px-4 py-2 rounded-2xl max-w-md shadow-md text-sm text-pretty ${c.senderId === userId
                                 ? "bg-primary text-primary-foreground rounded-br-none"
                                 : "bg-muted rounded-bl-none"
                                 }`}
                             >
-                              {c.sender !== "You" && (
-                                <span className="block font-medium mb-1">
-                                  {c.sender}
-                                </span>
+                              {/* Sender Name (if not 'You') */}
+                              {c.senderId !== userId && (
+                                <span className="block font-medium mb-1">{c.senderName}</span>
                               )}
 
-                              {/* Text */}
+                              {/* Message Text */}
                               {c.message && (
                                 <p className="leading-snug break-words whitespace-pre-wrap">
                                   {c.message}
                                 </p>
                               )}
 
-                              {/* Image */}
-                              {c.image && (
-                                <div className="relative inline-block group">
-                                  {/* Click image to open in new tab */}
-                                  <a href={c.image} target="_blank" rel="noopener noreferrer">
+                              {/* Image Message */}
+                              {c.evidence && (
+                                <div className="relative inline-block group mt-2">
+                                  {/* Click to open full image */}
+                                  <a href={c.evidence} target="_blank" rel="noopener noreferrer">
                                     <Image
-                                      src={c.image || ""}
+                                      src={c.evidence}
                                       alt="chat-img"
                                       width={320}
                                       height={240}
-                                      className="rounded-lg mt-2 max-h-60 object-cover cursor-pointer"
+                                      className="rounded-lg max-h-60 object-cover cursor-pointer"
                                       style={{ objectFit: "cover" }}
                                     />
                                   </a>
 
-                                  {/* Download button - only visible on hover */}
+                                  {/* Download Button - visible on hover */}
                                   <a
-                                    href={c.image}
+                                    href={c.evidence}
                                     download
-                                    className="absolute top-[50%] right-[50%] opacity-0 group-hover:opacity-100 transition-opacity"
+                                    className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                                   >
                                     <Button
                                       size="icon"
@@ -619,16 +647,17 @@ export default function ActivityPage() {
                                 </div>
                               )}
 
-
-
                               {/* Timestamp */}
                               <span
-                                className={`text-[10px] opacity-70 mt-1 block text-right ${c.sender === "You"
+                                className={`text-[10px] opacity-70 mt-1 block text-right ${c.senderId === userId
                                   ? "text-primary-foreground/80"
                                   : "text-muted-foreground/70"
                                   }`}
                               >
-                                {formatTime(c.timestamp)}
+                                {new Date(c.createdAt).toLocaleTimeString([], {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
                               </span>
                             </div>
                           </div>
@@ -656,7 +685,7 @@ export default function ActivityPage() {
                         if (!file) return;
                         const url = URL.createObjectURL(file);
                         if (file.type.startsWith("image/")) {
-                          sendMessage({ image: url });
+                          sendMessage({ image: file });
                         }
                       }}
                     />
