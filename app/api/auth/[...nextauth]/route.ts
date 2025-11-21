@@ -36,8 +36,16 @@ const handler = NextAuth({
         // 2. Get the user data and check the password
         const userDoc = snapshot.docs[0];
         const user = userDoc.data() as User; // Use the User model for type-safety
+       
         console.log(userDoc)
-        console.log(  user)
+        console.log(user)
+
+         // Check if the user account is banned, inactive, or deleted
+        if (["banned", "inactive", "deleted"].includes(user.accountStatus)) {
+          console.log("User account is not active.");
+          return null; // stops login
+        }
+
         // Ensure the stored password is valid and hash it for comparison
         if (!user.password || typeof user.password !== 'string') {
           console.log("Password field is missing or invalid.");
