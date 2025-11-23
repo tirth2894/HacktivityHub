@@ -24,6 +24,7 @@ import {
   DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu";
 import { fetchMessages, ChatMessage } from "@/lib/fetchMessages";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface ReportPayload {
   id: string;
@@ -68,6 +69,9 @@ export default function ActivityPage() {
   const [filter, setFilter] = useState<"All" | "Open" | "Closed" | "In Review" | "Resolved">("All");
   const [userId, setUserId] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
+  const [isResolveDialogOpen, setIsResolveDialogOpen] = useState(false);
+  const [rewardPoints, setRewardPoints] = useState("");
+
 
   useEffect(() => {
     async function fetchUser() {
@@ -305,7 +309,7 @@ export default function ActivityPage() {
   // };
 
   // Common update function
-  
+
   const updateReport = async (data: ReportPayload) => {
     try {
       if (!data.id) throw new Error("Report ID is missing");
@@ -537,7 +541,14 @@ export default function ActivityPage() {
                                   <DropdownMenuItem onClick={() => handleMarkAs("Duplicate")}>Duplicate</DropdownMenuItem>
                                   <DropdownMenuItem onClick={() => handleMarkAs("Not Applicable")}>Not Applicable</DropdownMenuItem>
                                   <DropdownMenuItem onClick={() => handleMarkAs("Informative")}>Informative</DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => handleMarkAs("Resolved")}>Resolved</DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setIsResolveDialogOpen(true);
+                                    }}
+                                  >
+                                    Resolved
+                                  </DropdownMenuItem>
+
                                 </DropdownMenuSubContent>
                               </DropdownMenuPortal>
                             </DropdownMenuSub>
@@ -546,6 +557,39 @@ export default function ActivityPage() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
+                    
+                    <Dialog open={isResolveDialogOpen} onOpenChange={setIsResolveDialogOpen}>
+                      <DialogContent className="max-w-sm">
+                        <DialogHeader>
+                          <DialogTitle>Enter Reward Points</DialogTitle>
+                          <DialogDescription>
+                            Add reward points for resolving this report.
+                          </DialogDescription>
+                        </DialogHeader>
+
+                        <div className="space-y-4">
+                          <input
+                            type="number"
+                            className="w-full border rounded-md p-2"
+                            placeholder="Enter points"
+                            value={rewardPoints}
+                            onChange={(e) => setRewardPoints(e.target.value)}
+                          />
+
+                          <Button
+                            className="w-full"
+                            onClick={() => {
+                              handleMarkAs("Resolved", rewardPoints);
+                              setIsResolveDialogOpen(false);
+                              setRewardPoints("");
+                            }}
+                          >
+                            Submit
+                          </Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+
                   </div>
 
 

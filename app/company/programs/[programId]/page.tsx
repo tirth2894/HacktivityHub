@@ -15,14 +15,12 @@ import {
   Shield,
   CalendarDays,
   FileText,
-  Award,
   Share2,
   ChevronLeft,
   Users,
   AlertTriangle,
 } from "lucide-react"
 import Link from "next/link"
-import { Separator } from "@/components/ui/separator"
 
 // Utility function for consistent date formatting
 const formatDate = (dateString: string) => {
@@ -95,6 +93,7 @@ export default function ProgramDetailPage() {
       </div>
     );
   }
+
   if (!program) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
@@ -160,11 +159,12 @@ export default function ProgramDetailPage() {
         </CardHeader>
 
         <CardContent className="space-y-8 pt-6">
-          <div className="flex items-center gap-2 text-xl font-bold text-green-600">
-            <Award className="w-6 h-6" /> Rewards Paid: {program?.rewardsPaid?.toLocaleString()}
-          </div>
 
-          <Separator className="my-6" />
+          <div className="mb-4">
+            <Link href={`/company/programs/${programId}/report`}>
+              <Button className="text-white">Report</Button>
+            </Link>
+          </div>
 
           <section>
             <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">

@@ -24,40 +24,9 @@ import {
   DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu";
 import { fetchMessages, ChatMessage } from "@/lib/fetchMessages";
-// Assume 'selectedReport', 'handleSeverityChange', and 'handleMarkAs' are available
-// Assume 'menuOpen' and 'setMenuOpen' state is used to control the top-level menu
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-// Report type
-type Report = {
-  id: string;
-  title: string;
-  hackerNames: string[];
-  companyName: string;
-  programName: string;
-  bugType: string;
-  reward: number;
-  severity: "Low" | "Medium" | "High" | "Critical";
-  status: "Open" | "Closed" | "In Review" | "Resolved";
-  date: string;
-  description?: string;
-  impact?: string;
-  stepsToReproduce?: string;
-  remediation?: string;
-  affectedEndpoints?: string[];
-  createdAt?: string;
-  updatedAt?: string | null;
-  attachments?: { type: string; url: string }[];
-  cvssScore?: number;
-  references?: string[];
-  tags?: string[];
-  comments?: {
-    sender: string;
-    role: string;
-    image?: string;
-    message: string;
-    timestamp: string;
-  }[];
-};
+
 
 interface ReportPayload {
   id: string;
@@ -101,6 +70,9 @@ export default function ActivityPage() {
   const [selectedReport, setSelectedReport] = useState<ReportPayload | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
+  const [isResolveDialogOpen, setIsResolveDialogOpen] = useState(false);
+  const [rewardPoints, setRewardPoints] = useState("");
+
 
   const sendMessage = async (p0: { image?: File; message?: string }) => {
     if (!selectedReport || !(p0.message || p0.image)) return;
@@ -561,7 +533,14 @@ export default function ActivityPage() {
                                   <DropdownMenuItem onClick={() => handleMarkAs("Duplicate")}>Duplicate</DropdownMenuItem>
                                   <DropdownMenuItem onClick={() => handleMarkAs("Not Applicable")}>Not Applicable</DropdownMenuItem>
                                   <DropdownMenuItem onClick={() => handleMarkAs("Informative")}>Informative</DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => handleMarkAs("Resolved")}>Resolved</DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setIsResolveDialogOpen(true);
+                                    }}
+                                  >
+                                    Resolved
+                                  </DropdownMenuItem>
+
                                 </DropdownMenuSubContent>
                               </DropdownMenuPortal>
                             </DropdownMenuSub>
@@ -570,6 +549,39 @@ export default function ActivityPage() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
+
+                    <Dialog open={isResolveDialogOpen} onOpenChange={setIsResolveDialogOpen}>
+                      <DialogContent className="max-w-sm">
+                        <DialogHeader>
+                          <DialogTitle>Enter Reward Points</DialogTitle>
+                          <DialogDescription>
+                            Add reward points for resolving this report.
+                          </DialogDescription>
+                        </DialogHeader>
+
+                        <div className="space-y-4">
+                          <input
+                            type="number"
+                            className="w-full border rounded-md p-2"
+                            placeholder="Enter points"
+                            value={rewardPoints}
+                            onChange={(e) => setRewardPoints(e.target.value)}
+                          />
+
+                          <Button
+                            className="w-full"
+                            onClick={() => {
+                              handleMarkAs("Resolved", rewardPoints);
+                              setIsResolveDialogOpen(false);
+                              setRewardPoints("");
+                            }}
+                          >
+                            Submit
+                          </Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+
                   </div>
 
 
@@ -872,7 +884,6 @@ export default function ActivityPage() {
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (!file) return;
-                        const url = URL.createObjectURL(file);
                         if (file.type.startsWith("image/")) {
                           sendMessage({ image: file });
                         }

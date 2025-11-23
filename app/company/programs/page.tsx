@@ -25,6 +25,7 @@ import {
   Trash2,
   PauseCircle,
   PlayCircle,
+  FileText
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -246,9 +247,9 @@ export default function ProgramsPage() {
       description: program.description,
       scope: program.scope || "",
       rules: program.rules || "",
-       visibility:
-    program.visibility.charAt(0).toUpperCase() +
-    program.visibility.slice(1).toLowerCase(),
+      visibility:
+        program.visibility.charAt(0).toUpperCase() +
+        program.visibility.slice(1).toLowerCase(),
       minRewardPoint: program.minRewardPoint.toString(),
       maxRewardPoint: program.maxRewardPoint.toString(),
       website: program.website || "",
@@ -571,6 +572,11 @@ export default function ProgramsPage() {
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
+                      <Link href={`/company/programs/${program.programId}/report`}>
+                    <DropdownMenuItem>
+                          <FileText className="mr-2 h-4 w-4" /> Report
+                    </DropdownMenuItem>
+                      </Link>
                     <DropdownMenuItem
                       onClick={(e) => {
                         e.preventDefault();
