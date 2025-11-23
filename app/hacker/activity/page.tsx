@@ -356,7 +356,7 @@ export default function ActivityPage() {
                       <p className="text-foreground">{selectedReport.programName}</p>
                     </div>
                   )}
- {selectedReport.bugType && (
+                  {selectedReport.bugType && (
                     <div>
                       <h4 className="font-medium text-sm text-muted-foreground">
                         Bug Type
@@ -366,36 +366,35 @@ export default function ActivityPage() {
                   )}
 
                   {/* Summary */}
-                {selectedReport.rewardPoints !== undefined && selectedReport.rewardPoints !== null ? (
-  <div>
-    <h4 className="font-medium text-sm text-muted-foreground">
-      Reward Points
-    </h4>
+                  {selectedReport.rewardPoints !== undefined && selectedReport.rewardPoints !== null ? (
+                    <div>
+                      <h4 className="font-medium text-sm text-muted-foreground">
+                        Reward Points
+                      </h4>
 
-    <p
-      className={`font-semibold ${
-        selectedReport.rewardPoints > 0
-          ? "text-green-700"
-          : selectedReport.rewardPoints < 0
-            ? "text-red-700"
-            : "text-foreground"
-      }`}
-    >
-      {selectedReport.rewardPoints > 0
-        ? `+${selectedReport.rewardPoints}`
-        : selectedReport.rewardPoints < 0
-          ? `-${Math.abs(selectedReport.rewardPoints)}`
-          : "0"}
-    </p>
-  </div>
-) : (
-  <div>
-    <h4 className="font-medium text-sm text-muted-foreground">
-      Reward Points
-    </h4>
-    <p className="font-semibold text-foreground">None</p>
-  </div>
-)}
+                      <p
+                        className={`font-semibold ${selectedReport.rewardPoints > 0
+                            ? "text-green-700"
+                            : selectedReport.rewardPoints < 0
+                              ? "text-red-700"
+                              : "text-foreground"
+                          }`}
+                      >
+                        {selectedReport.rewardPoints > 0
+                          ? `+${selectedReport.rewardPoints}`
+                          : selectedReport.rewardPoints < 0
+                            ? `-${Math.abs(selectedReport.rewardPoints)}`
+                            : "0"}
+                      </p>
+                    </div>
+                  ) : (
+                    <div>
+                      <h4 className="font-medium text-sm text-muted-foreground">
+                        Reward Points
+                      </h4>
+                      <p className="font-semibold text-foreground">None</p>
+                    </div>
+                  )}
 
                   {selectedReport.description && (
                     <div>
@@ -405,7 +404,7 @@ export default function ActivityPage() {
                       <p className="text-foreground">{selectedReport.description}</p>
                     </div>
                   )}
-                 
+
                   {/* Impact */}
                   {selectedReport.impact && (
                     <div>
@@ -537,16 +536,13 @@ export default function ActivityPage() {
 
                 {/* Comments Section */}
                 <div className="relative">
-                  <div
-                    className="space-y-4"
-                    ref={chatContainerRef}
-                  >
+                  <div className="space-y-4" ref={chatContainerRef}>
                     {messages.map((c, i, arr) => {
                       const currentDate = new Date(c.createdAt).toDateString();
                       const prevDate =
                         i > 0 ? new Date(arr[i - 1].createdAt).toDateString() : null;
 
-                      // Helper to format date (Today, Yesterday, or full date)
+                      // Helper to format date
                       const formatDate = (date: Date) => {
                         const today = new Date();
                         const yesterday = new Date();
@@ -561,6 +557,8 @@ export default function ActivityPage() {
                         });
                       };
 
+                      const isSystem = c.type === "system";
+
                       return (
                         <div key={i} className="space-y-2">
                           {/* Date Divider */}
@@ -574,17 +572,25 @@ export default function ActivityPage() {
 
                           {/* Chat Bubble */}
                           <div
-                            className={`flex ${c.senderId === userId ? "justify-end" : "justify-start"
+                            className={`flex ${isSystem
+                              ? "justify-center"
+                              : c.senderId === userId
+                                ? "justify-end"
+                                : "justify-start"
                               }`}
                           >
                             <div
-                              className={`px-4 py-2 rounded-2xl max-w-md shadow-md text-sm text-pretty ${c.senderId === userId
-                                ? "bg-primary text-primary-foreground rounded-br-none"
-                                : "bg-muted rounded-bl-none"
-                                }`}
+                              className={`px-4 py-1 rounded-2xl max-w-md shadow-md text-sm text-pretty 
+                                                ${isSystem
+                                  ? "bg-muted text-muted-foreground text-center font-medium rounded-md"
+                                  : c.senderId === userId
+                                    ? "bg-primary text-primary-foreground rounded-br-none"
+                                    : "bg-muted rounded-bl-none"
+                                }
+                                              `}
                             >
-                              {/* Sender Name (if not 'You') */}
-                              {c.senderId !== userId && (
+                              {/* Sender Name (except system messages & except your own messages) */}
+                              {!isSystem && c.senderId !== userId && (
                                 <span className="block font-medium mb-1">{c.senderName}</span>
                               )}
 
@@ -596,7 +602,7 @@ export default function ActivityPage() {
                               )}
 
                               {/* Image Message */}
-                              {c.evidence && (
+                              {c.evidence && !isSystem && (
                                 <div className="relative inline-block group mt-2">
                                   {/* Click to open full image */}
                                   <a href={c.evidence} target="_blank" rel="noopener noreferrer">
@@ -626,18 +632,20 @@ export default function ActivityPage() {
                                 </div>
                               )}
 
-                              {/* Timestamp */}
-                              <span
-                                className={`text-[10px] opacity-70 mt-1 block text-right ${c.senderId === userId
-                                  ? "text-primary-foreground/80"
-                                  : "text-muted-foreground/70"
-                                  }`}
-                              >
-                                {new Date(c.createdAt).toLocaleTimeString([], {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}
-                              </span>
+                              {/* Timestamp (hide for system messages) */}
+                              {!isSystem && (
+                                <span
+                                  className={`text-[10px] opacity-70 mt-1 block text-right ${c.senderId === userId
+                                    ? "text-primary-foreground/80"
+                                    : "text-muted-foreground/70"
+                                    }`}
+                                >
+                                  {new Date(c.createdAt).toLocaleTimeString([], {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>

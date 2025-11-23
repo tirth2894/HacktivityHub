@@ -4,12 +4,15 @@ import { getToken } from "next-auth/jwt";
 import { realtimeDB } from "@/lib/firebaseConfig";
 import { firestore as db } from '@/lib/firebaseAdmin';
 import { v2 as cloudinary } from 'cloudinary';
+import { send } from "process";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   api_key: process.env.CLOUDINARY_API_KEY,
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
+
+
 async function uploadBufferToCloudinary(buffer: Buffer, filename: string): Promise<string> {
   return new Promise((resolve, reject) => {
     cloudinary.uploader
@@ -49,28 +52,27 @@ export async function POST(req: NextRequest) {
 
     // 3️⃣ Parse request body
     const body = await req.formData();
-   const reportId = body.get("reportId") as string;
-const type = body.get("type") as string;
-const message = body.get("message") as string;
-const evidence = body.get("evidence") as File | null;
+    const reportId = body.get("reportId") as string;
+    const type = body.get("type") as string;
+    const message = body.get("message") as string;
+    const evidence = body.get("evidence") as File | null;
 
     if (!reportId || !type || !(message || evidence)) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 }
       );
-    } 
-    
+    }
+
     const fileItem = evidence // get a single file
     let evidenceUrl = '';
 
     if (evidence) {
-  const buffer = Buffer.from(await evidence.arrayBuffer());
-  evidenceUrl = await uploadBufferToCloudinary(buffer, evidence.name);
-}
+      const buffer = Buffer.from(await evidence.arrayBuffer());
+      evidenceUrl = await uploadBufferToCloudinary(buffer, evidence.name);
+    }
 
     console.log('Uploaded file URL:', evidenceUrl);
-
 
 
 

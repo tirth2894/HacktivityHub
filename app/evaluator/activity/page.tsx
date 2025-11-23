@@ -59,33 +59,46 @@ type Report = {
   }[];
 };
 
-
-
-// Deterministic date/time formatting to avoid SSR/client hydration mismatches
-const formatTime = (iso: string) => {
-  try {
-    const d = new Date(iso);
-    const h = d.getHours();
-    const m = d.getMinutes();
-    const hh = ((h + 11) % 12) + 1; // 12-hour format
-    const mm = m.toString().padStart(2, '0');
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    return `${hh.toString().padStart(2, '0')}:${mm} ${ampm}`;
-  } catch (e) {
-    console.error("Error formatting time:", e);
-    return iso;
-  }
-};
-
-
-
+interface ReportPayload {
+  id: string;
+  title: string;
+  description: string;
+  stepsToReproduce: string;
+  evidence: string[];
+  affectedEndpoints: string[];
+  rewardPoints: number;
+  reputationChange: number;
+  severity: string;
+  status: string;
+  isPublic: boolean;
+  bugType: string;
+  handledBy: string[];
+  duplicateOf: string;
+  closedAt: {
+    _seconds: number;
+    _nanoseconds: number;
+  };
+  hackerIds: string[];
+  programId: string;
+  companyName: string;
+  programName: string;
+  hackerName: string;
+  createdAt: {
+    _seconds: number;
+    _nanoseconds: number;
+  };
+  updatedAt: {
+    _seconds: number;
+    _nanoseconds: number;
+  };
+}
 
 export default function ActivityPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState<"All" | "Open" | "Closed" | "In Review" | "Resolved">("All");
   const [userId, setUserId] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
-  const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+  const [selectedReport, setSelectedReport] = useState<ReportPayload | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
 
@@ -160,7 +173,7 @@ export default function ActivityPage() {
 
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
-  const [reports, setReports] = useState<Report[]>([]);
+  const [reports, setReports] = useState<ReportPayload[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   // const filteredReports = filter === "All" ? reports : reports.filter((r) => r.status === filter);
 
@@ -225,6 +238,163 @@ export default function ActivityPage() {
     });
   }
 
+
+  const handleSeverityChange = async (value: string) => {
+    if (!selectedReport) return;
+
+    const updated = {
+      ...selectedReport,
+      severity: value,
+    };
+
+    const res = await updateReport(updated);
+
+    if (res.ok) {
+
+      try {
+        // Create FormData
+        const formData = new FormData();
+        formData.append("reportId", selectedReport.id);
+        formData.append("type", "system");
+        formData.append("message", "Changed severity to " + value + " by " + user?.username + ".");
+
+        // Send request
+        const res = await fetch("/api/chat/createChat", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          console.error("Failed to send message:", err);
+        } else {
+          setNewMessage("");
+        }
+      } catch (error) {
+        console.error("Error sending message:", error);
+      }
+    }
+
+  };
+
+  const handleVisibilityChange = async (value: string) => {
+    if (!selectedReport) return;
+
+    let updated = { ...selectedReport };
+
+    if (value === "Public") {
+      updated = {
+        ...updated,
+        isPublic: true,
+      };
+    }
+    else if (value === "Private") {
+      updated = {
+        ...updated,
+        isPublic: false,
+      };
+    }
+    const res = await updateReport(updated);
+
+    if (res.ok) {
+
+      try {
+        // Create FormData
+        const formData = new FormData();
+        formData.append("reportId", selectedReport.id);
+        formData.append("type", "system");
+        formData.append("message", "Changed visibility to " + value + " by " + user?.username + ".");
+
+        // Send request
+        const res = await fetch("/api/chat/createChat", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          console.error("Failed to send message:", err);
+        } else {
+          setNewMessage("");
+        }
+      } catch (error) {
+        console.error("Error sending message:", error);
+      }
+    }
+
+  };
+
+  // const handleMarkAs = (value) => {
+  //   console.log("Marked as:", value);
+
+  //   updateReport({ status: value });
+  // };
+
+  // Common update function
+
+  const updateReport = async (data: ReportPayload) => {
+    try {
+      if (!data.id) throw new Error("Report ID is missing");
+
+      const payload: Partial<ReportPayload> = {};
+
+      const fields: (keyof ReportPayload)[] = [
+        "id",
+        "title",
+        "description",
+        "stepsToReproduce",
+        "evidence",
+        "affectedEndpoints",
+        "rewardPoints",
+        "reputationChange",
+        "severity",
+        "status",
+        "isPublic",
+        "bugType",
+        "handledBy",
+        "duplicateOf",
+        "closedAt",
+        "hackerIds",
+        "programId",
+        "companyName",
+        "programName",
+        "hackerName",
+        "createdAt",
+        "updatedAt"
+      ];
+
+      fields.forEach((field) => {
+        if (data[field] !== undefined) {
+          payload[field] = data[field] as any;
+        }
+      });
+
+      console.log(payload)
+      const res = await fetch(`/api/report/updateReport/${data.id}`, {
+        method: "PUT",
+        credentials: "include",   // <- REQUIRED so cookies / JWT are sent
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+
+      if (!res.ok) {
+        const error = await res.json();
+        console.error("Update failed:", error);
+        throw new Error(error.message || "Failed to update report");
+      }
+      else {
+        await fetchReports();
+      }
+
+      return res;
+
+    } catch (error) {
+      console.error("Error updating report:", error);
+      throw error;
+    }
+  };
+
   return (
     <div className="p-6 max-w-7xl h-[78vh] bg-background text-foreground">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
@@ -281,7 +451,7 @@ export default function ActivityPage() {
                   (report.description && report.description.toLowerCase().includes(term)) ||
                   report.status.toLowerCase().includes(term) ||
                   report.companyName.toLowerCase().includes(term) ||
-                  report.hackerNames[0].toLowerCase().includes(term)
+                  report.hackerName[0].toLowerCase().includes(term)
                 );
               });
 
@@ -350,59 +520,65 @@ export default function ActivityPage() {
                   </h2>
 
                   <div className="flex items-center gap-2">
-                    <div className="text-sm text-muted-foreground">
-                      Reported by {" "}
-                      <span className="font-semibold text-foreground">{selectedReport.hackerNames[0]}</span>{" "}
-
-                    </div>
-
-                    {/* Actions menu (3-dot) at top-right */}
                     <div className="relative">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <EllipsisVertical />
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent className="" align="end">
+
+                        <DropdownMenuContent align="end">
                           <DropdownMenuGroup>
+
+                            {/* Severity */}
                             <DropdownMenuSub>
-                              <DropdownMenuSubTrigger>Change Servity</DropdownMenuSubTrigger>
+                              <DropdownMenuSubTrigger>Change Severity</DropdownMenuSubTrigger>
                               <DropdownMenuPortal>
                                 <DropdownMenuSubContent>
-                                  <DropdownMenuItem>Critical</DropdownMenuItem>
-                                  <DropdownMenuItem>High</DropdownMenuItem>
-                                  <DropdownMenuItem>Medium</DropdownMenuItem>
-                                  <DropdownMenuItem>Low</DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleSeverityChange("Critical")}>Critical</DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleSeverityChange("High")}>High</DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleSeverityChange("Medium")}>Medium</DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleSeverityChange("Low")}>Low</DropdownMenuItem>
                                 </DropdownMenuSubContent>
                               </DropdownMenuPortal>
                             </DropdownMenuSub>
 
+                            {/* Visibility */}
                             <DropdownMenuSub>
                               <DropdownMenuSubTrigger>Change Visibility</DropdownMenuSubTrigger>
                               <DropdownMenuPortal>
                                 <DropdownMenuSubContent>
-                                  <DropdownMenuItem>Private</DropdownMenuItem>
-                                  <DropdownMenuItem>Public</DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleVisibilityChange("Private")}>Private</DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleVisibilityChange("Public")}>Public</DropdownMenuItem>
                                 </DropdownMenuSubContent>
                               </DropdownMenuPortal>
                             </DropdownMenuSub>
 
+                            {/* Mark As */}
                             <DropdownMenuSub>
                               <DropdownMenuSubTrigger>Mark As</DropdownMenuSubTrigger>
                               <DropdownMenuPortal>
                                 <DropdownMenuSubContent>
-                                  <DropdownMenuItem>Duplicate</DropdownMenuItem>
-                                  <DropdownMenuItem>Not Aplicable</DropdownMenuItem>
-                                  <DropdownMenuItem>Informative </DropdownMenuItem>
-                                  <DropdownMenuItem>Resolved</DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleMarkAs("Duplicate")}>Duplicate</DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleMarkAs("Not Applicable")}>Not Applicable</DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleMarkAs("Informative")}>Informative</DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleMarkAs("Resolved")}>Resolved</DropdownMenuItem>
                                 </DropdownMenuSubContent>
                               </DropdownMenuPortal>
                             </DropdownMenuSub>
+
                           </DropdownMenuGroup>
-
-
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
+                  </div>
+
+
+                </div>
+                <div className="flex items-center ">
+                  <div className="text-sm text-muted-foreground">
+                    Reported by{" "}
+                    <span className="font-semibold text-foreground">{selectedReport.hackerName}</span>{" "}
+                    {/* On {selectedReport.date} */}
                   </div>
 
                 </div>
@@ -476,7 +652,7 @@ export default function ActivityPage() {
                     </div>
                   )}
 
-                
+
                   {/* Affected Assets */}
                   {selectedReport.affectedEndpoints && (
                     <div>
@@ -501,6 +677,9 @@ export default function ActivityPage() {
                     <p>
                       Updated At: {formatFirestoreTimestamp(selectedReport.updatedAt)}
 
+                    </p>
+                    <p>
+                      Visibility: {selectedReport?.isPublic ? "Public" : "Private"}
                     </p>
                   </div>
 
@@ -558,16 +737,13 @@ export default function ActivityPage() {
 
                 {/* Comments Section */}
                 <div className="relative">
-                  <div
-                    className="space-y-4"
-                    ref={chatContainerRef}
-                  >
+                  <div className="space-y-4" ref={chatContainerRef}>
                     {messages.map((c, i, arr) => {
                       const currentDate = new Date(c.createdAt).toDateString();
                       const prevDate =
                         i > 0 ? new Date(arr[i - 1].createdAt).toDateString() : null;
 
-                      // Helper to format date (Today, Yesterday, or full date)
+                      // Helper to format date
                       const formatDate = (date: Date) => {
                         const today = new Date();
                         const yesterday = new Date();
@@ -582,6 +758,8 @@ export default function ActivityPage() {
                         });
                       };
 
+                      const isSystem = c.type === "system";
+
                       return (
                         <div key={i} className="space-y-2">
                           {/* Date Divider */}
@@ -595,17 +773,25 @@ export default function ActivityPage() {
 
                           {/* Chat Bubble */}
                           <div
-                            className={`flex ${c.senderId === userId ? "justify-end" : "justify-start"
+                            className={`flex ${isSystem
+                              ? "justify-center"
+                              : c.senderId === userId
+                                ? "justify-end"
+                                : "justify-start"
                               }`}
                           >
                             <div
-                              className={`px-4 py-2 rounded-2xl max-w-md shadow-md text-sm text-pretty ${c.senderId === userId
-                                ? "bg-primary text-primary-foreground rounded-br-none"
-                                : "bg-muted rounded-bl-none"
-                                }`}
+                              className={`px-4 py-1 rounded-2xl max-w-md shadow-md text-sm text-pretty 
+                                ${isSystem
+                                  ? "bg-muted text-muted-foreground text-center font-medium rounded-md"
+                                  : c.senderId === userId
+                                    ? "bg-primary text-primary-foreground rounded-br-none"
+                                    : "bg-muted rounded-bl-none"
+                                }
+                              `}
                             >
-                              {/* Sender Name (if not 'You') */}
-                              {c.senderId !== userId && (
+                              {/* Sender Name (except system messages & except your own messages) */}
+                              {!isSystem && c.senderId !== userId && (
                                 <span className="block font-medium mb-1">{c.senderName}</span>
                               )}
 
@@ -617,7 +803,7 @@ export default function ActivityPage() {
                               )}
 
                               {/* Image Message */}
-                              {c.evidence && (
+                              {c.evidence && !isSystem && (
                                 <div className="relative inline-block group mt-2">
                                   {/* Click to open full image */}
                                   <a href={c.evidence} target="_blank" rel="noopener noreferrer">
@@ -647,23 +833,26 @@ export default function ActivityPage() {
                                 </div>
                               )}
 
-                              {/* Timestamp */}
-                              <span
-                                className={`text-[10px] opacity-70 mt-1 block text-right ${c.senderId === userId
-                                  ? "text-primary-foreground/80"
-                                  : "text-muted-foreground/70"
-                                  }`}
-                              >
-                                {new Date(c.createdAt).toLocaleTimeString([], {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}
-                              </span>
+                              {/* Timestamp (hide for system messages) */}
+                              {!isSystem && (
+                                <span
+                                  className={`text-[10px] opacity-70 mt-1 block text-right ${c.senderId === userId
+                                    ? "text-primary-foreground/80"
+                                    : "text-muted-foreground/70"
+                                    }`}
+                                >
+                                  {new Date(c.createdAt).toLocaleTimeString([], {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
                       );
                     })}
+
                     {/* Dummy div for auto-scroll */}
                     <div ref={bottomRef}></div>
                   </div>

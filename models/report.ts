@@ -17,7 +17,7 @@ export type Report = {
   isPublic: boolean;
   bugType: string;
   affectedEndpoints: string[];
-  closedAt?: string;
+  closedAt?: Timestamp;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 };
