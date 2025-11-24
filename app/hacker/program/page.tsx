@@ -14,14 +14,23 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 
-type Program = {
-  programId: string;
-  title: string;
-  companyName: string;
-  description: string;
-  focusAreas: string[];
-};
 
+
+type Program = {
+  programId: string
+  companyName: string
+  title: string
+  visibility: "Public" | "Private" | "VDP"
+  status: "Active" | "Paused" | "Closed"
+  reports: number
+  rewardsPaid: number
+  startDate: string
+  lastUpdated: string
+  description: string
+  scope: string
+  focusAreas: string
+  rules: string
+}
 
 // Number of programs to display per page
 const ITEMS_PER_PAGE = 9;
@@ -97,40 +106,53 @@ if (loading) {
       </div>
 
       {/* Programs Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {currentPrograms.length > 0 ? (
-          currentPrograms.map((program) => (
-            <Link href={`program/${program.programId}`} key={program.programId}>
-              <Card className="bg-card hover:text-primary text-card-foreground border-border transition-all cursor-pointer">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-xl font-semibold">{program.title}</CardTitle>
-                  <p className="text-sm text-muted-foreground">by {program.companyName}</p>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-foreground mb-4 line-clamp-2">
-                    {program.description}
-                  </p>
-                  <div className="flex flex-wrap gap-1">
-                    {program.focusAreas.map((area, index) => (
-                      <span
-                        key={index}
-                        className="text-xs bg-primary/10 text-primary px-2 py-1 rounded"
-                      >
-                        {area}
-                      </span>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+  {currentPrograms.length > 0 ? (
+    currentPrograms.map((program) => (
+      <Link
+        href={`program/${program.programId}`}
+        key={program.programId}
+        className="h-full"
+      >
+        <Card className="h-full flex flex-col bg-card hover:text-primary text-card-foreground border-border transition-all cursor-pointer">
 
-            </Link>
-          ))
-        ) : (
-          <div className="col-span-full text-center py-10 text-muted-foreground">
-            No programs found matching your search.
-          </div>
-        )}
-      </div>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-xl font-semibold line-clamp-1">
+              {program.title}
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              by {program.companyName}
+            </p>
+          </CardHeader>
+
+          <CardContent className="flex flex-col justify-between flex-grow">
+
+            {/* Description */}
+            <p className="text-foreground mb-4 line-clamp-2">
+              {program.description}
+            </p>
+
+            {/* Focus Areas */}
+            <ul className="list-disc pl-6 text-muted-foreground space-y-1 line-clamp-3 overflow-hidden">
+              {program.focusAreas
+                ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
+                .filter(Boolean)
+                .map((item, i) => (
+                  <li key={i}>{item.trim()}</li>
+                ))}
+            </ul>
+
+          </CardContent>
+        </Card>
+      </Link>
+    ))
+  ) : (
+    <div className="col-span-full text-center py-10 text-muted-foreground">
+      No programs found matching your search.
+    </div>
+  )}
+</div>
+
 
       {/* Simple Pagination Controls */}
       {totalPages > 1 && (

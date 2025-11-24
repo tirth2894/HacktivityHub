@@ -209,7 +209,16 @@ export default function ProgramDetailPage() {
             </h3>
             <div className="bg-muted/50 p-4 rounded-lg">
               <pre className="text-sm text-muted-foreground whitespace-pre-wrap font-sans">
-                {program.rules}
+                <ul className="list-decimal list-inside space-y-1">
+                  {program.rules
+                    ?.split(/(?:\d+\.\s*)/g)
+                    .filter(Boolean)
+                    .map((item: string, i: number) => (
+                      <li key={i}>{item.trim()}</li>
+                    ))}
+                </ul>
+                
+
               </pre>
             </div>
           </section>

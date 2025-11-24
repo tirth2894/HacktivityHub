@@ -45,6 +45,7 @@ type Program = {
   description: string
   scope: string
   rules: string
+  focusAreas: string
 }
 
 // // Dummy data
@@ -133,19 +134,6 @@ export default function ProgramDetailPage() {
   }, [])
 
 
-  if (!program) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-lg text-muted-foreground">Program not found</p>
-        <Link href="/company/programs" className="mt-4">
-          <Button variant="outline" size="sm">
-            <ArrowLeft className="w-4 h-4 mr-1" />
-            Back
-          </Button>
-        </Link>
-      </div>
-    )
-  }
 
   const handleShare = () => {
     if (navigator.share) {
@@ -158,6 +146,13 @@ export default function ProgramDetailPage() {
       alert("Sharing is not supported in this browser.")
     }
   }
+const Loader = () => (
+  <div className="flex flex-col items-center justify-center py-20">
+    <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full"></div>
+    <p className="mt-4 text-muted-foreground text-lg">Loading program...</p>
+  </div>
+)
+if (loading) return <Loader />
 
   return (
     <div className="max-w-4xl mx-auto p-6 space-y-8">
@@ -226,14 +221,37 @@ export default function ProgramDetailPage() {
                 ))}
             </ul>
           </section>
-
+<section>
+            <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
+              <Users className="w-5 h-5 text-purple-500" /> Focus Areas
+            </h3>
+            <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+              {program.focusAreas
+                ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
+                .filter(Boolean)
+                .map((item, i) => (
+                  <li key={i}>{item.trim()}</li>
+                ))}
+            </ul>
+          </section>
           <section>
             <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
               <AlertTriangle className="w-5 h-5 text-red-500" /> Rules
             </h3>
             <div className="bg-muted/50 p-4 rounded-lg">
               <pre className="text-sm text-muted-foreground whitespace-pre-wrap font-sans">
-                {program.rules}
+                 {program.rules && typeof program.rules === 'string' ? (
+               <ul className="list-decimal list-inside space-y-1">
+  {program.rules
+    ?.split(/(?:\d+\.\s*)/g)
+    .filter(Boolean)
+    .map((item: string, i: number) => (
+      <li key={i}>{item.trim()}</li>
+    ))}
+</ul>
+              ) : (
+                <p>No rules available.</p>
+              )}
               </pre>
             </div>
           </section>

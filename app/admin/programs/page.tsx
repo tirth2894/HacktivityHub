@@ -120,7 +120,6 @@ export default function AdminProgramsPage() {
     fetchPrograms();
   }, []);
 
-  // const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const pageSize = 6;
 
@@ -153,26 +152,6 @@ export default function AdminProgramsPage() {
   );
 
 
-  // const handleSaveChanges = () => {
-  //   if (!selectedProgram) return;
-  //   setPrograms((prev) =>
-  //     prev.map((p) =>
-  //       p.id === selectedProgram.id
-  //         ? {
-  //             ...p,
-  //             name: editForm.name,
-  //             status: editForm.status,
-  //             type: editForm.type,
-  //             minReward: Number(editForm.minReward),
-  //             maxReward: Number(editForm.maxReward),
-  //             lastUpdated: new Date(),
-  //           }
-  //         : p
-  //     )
-  //   );
-  //   setIsDialogOpen(false);
-  // };
-
 
   const handleTogglePause = (id: string) => {
     setPrograms((prev) =>
@@ -187,7 +166,13 @@ export default function AdminProgramsPage() {
       )
     );
   };
-
+const Loader = () => (
+  <div className="flex flex-col items-center justify-center py-20">
+    <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full"></div>
+    <p className="mt-4 text-muted-foreground text-lg">Loading program...</p>
+  </div>
+)
+if (loading) return <Loader />
   return (
     <div className="container p-6 max-w-5xl mx-auto space-y-6">
       {/* Header */}

@@ -5,6 +5,21 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlusCircle, Search, Award, ChevronLeft, Link } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
+
+type Program = {
+  id: string
+  title: string
+  visibility: "Public" | "Private" | "VDP"
+  status: "Active" | "Paused" | "Closed"
+  reports: number
+  rewardsPaid: number
+  startDate: string
+  lastUpdated: string
+  description: string
+  scope: string
+  focusAreas: string
+  rules: string
+}
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 export default function ProgramPage() {
@@ -108,11 +123,15 @@ export default function ProgramPage() {
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">Focus Areas:</p>
               <div className="flex flex-wrap gap-2">
-                {program.focusAreas.map((area: string, index: number) => (
-                  <span key={index} className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
-                    {area}
-                  </span>
-                ))}
+                <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+                  {program.focusAreas
+                    ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
+                    .filter(Boolean)
+                    .map((item: string, i: string) => (
+                      <li key={i}>{item.trim()}</li>
+                    ))}
+                </ul>
+
               </div>
             </div>
           </CardContent>
@@ -161,9 +180,12 @@ export default function ProgramPage() {
           </CardHeader>
           <CardContent>
             <ul className="list-disc list-inside space-y-1 text-foreground">
-              {program.scope.map((domain: string, index: number) => (
-                <li key={index}>{domain}</li>
-              ))}
+              {program.scope
+                ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g) // split by "1.", commas, semicolons, newlines, or 2+ spaces
+                .filter(Boolean)
+                .map((item: string, i: number) => (
+                  <li key={i}>{item.trim()}</li>
+                ))}
             </ul>
           </CardContent>
         </Card>
@@ -178,17 +200,15 @@ export default function ProgramPage() {
           <CardContent>
             <CardContent>
               {program.rules && typeof program.rules === 'string' ? (
-                <ol className="list-decimal list-inside space-y-1">
+                <ul className="list-decimal list-inside space-y-1">
                   {program.rules
-                    // Split on number + dot + space (e.g., "1. ", "2. ")
-                    .split(/\d+\.\s*/)
-                    // Remove empty entries
-                    .filter((rule: string) => rule.trim().length > 0)
-                    // Map rules to list items
-                    .map((rule: string, index: number) => (
-                      <li key={index}>{rule.trim()}</li>
+                    ?.split(/(?:\d+\.\s*)/g)
+                    .filter(Boolean)
+                    .map((item: string, i: number) => (
+                      <li key={i}>{item.trim()}</li>
                     ))}
-                </ol>
+                </ul>
+
               ) : (
                 <p>No rules available.</p>
               )}

@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
       // Hacker: only public programs
       programsSnapshot = await db
         .collection('program')
-        .where('visibility', '==', 'public')
+        .where('visibility', 'in', ['public', 'Public', 'PUBLIC'])
         .get();
       console.log(
         'Fetched public programs for hacker:',
