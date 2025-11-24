@@ -25,6 +25,20 @@ import { Badge } from "@/components/ui/badge";
 type Status = "Active" | "Paused" | "Closed";
 type Type = "Public" | "Private";
 
+
+type RewardRange = {
+  min: number;
+  max: number;
+};
+
+// 2. Define the summary object (the key/value map for severity levels)
+// Keys must match what is stored in the Firestore document (critical, high, etc.)
+type RewardSummary = {
+  critical: RewardRange;
+  high: RewardRange;
+  medium: RewardRange;
+  low: RewardRange;
+};
 type Program = {
     programId: string;
     description: string;
@@ -36,11 +50,12 @@ type Program = {
     visibility: string;
     status: string;
     reports: number;
-    minRewardPoint: number;
-    maxRewardPoint: number;
+    rewardsPaid: number;
     createdAt: Date;
     lastUpdated: Date;
     reportCount?: number;
+  rewardSummary: RewardSummary;
+
 };
 
 export default function ProgramsPage() {
@@ -107,8 +122,8 @@ export default function ProgramsPage() {
                 return a.lastUpdated.getTime() - b.lastUpdated.getTime();
             case "reports":
                 return (b?.reportCount ?? 0) - (a?.reportCount ?? 0);
-            case "rewards":
-                return (b.maxRewardPoint ?? 0) - (a.maxRewardPoint ?? 0);
+            // case "rewards":
+            //     return (b.rewardsPaid ?? 0) - (a.rewardsPaid ?? 0);
             default:
                 return 0;
         }
@@ -156,7 +171,7 @@ export default function ProgramsPage() {
                                 <SelectItem value="newest">Newest</SelectItem>
                                 <SelectItem value="oldest">Oldest</SelectItem>
                                 <SelectItem value="reports">Reports</SelectItem>
-                                <SelectItem value="rewards">Max Reward</SelectItem>
+                                {/* <SelectItem value="rewards">Max Reward</SelectItem> */}
                             </SelectContent>
                         </Select>
                     </div>
@@ -197,7 +212,7 @@ export default function ProgramsPage() {
                                     <div className="flex items-center gap-2">
                                         <Award className="h-4 w-4" />
                                         <span className="font-medium">
-                                            {program.minRewardPoint} - {program.maxRewardPoint}
+                                             {program.rewardSummary?.low?.min} - {program.rewardSummary?.critical?.max}
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-2">

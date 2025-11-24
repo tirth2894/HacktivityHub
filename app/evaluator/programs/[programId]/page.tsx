@@ -21,6 +21,7 @@ import {
   AlertTriangle,
 } from "lucide-react"
 import Link from "next/link"
+import { Award } from "lucide-react"
 
 // Utility function for consistent date formatting
 const formatDate = (dateString: string) => {
@@ -28,6 +29,20 @@ const formatDate = (dateString: string) => {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   return `${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`
 }
+
+type RewardRange = {
+  min: number;
+  max: number;
+};
+
+// 2. Define the summary object (the key/value map for severity levels)
+// Keys must match what is stored in the Firestore document (critical, high, etc.)
+type RewardSummary = {
+  critical: RewardRange;
+  high: RewardRange;
+  medium: RewardRange;
+  low: RewardRange;
+};
 
 // Program type
 type Program = {
@@ -43,6 +58,7 @@ type Program = {
   scope: string
   focusAreas: string
   rules: string
+  rewardSummary: RewardSummary;
 }
 
 
@@ -169,6 +185,31 @@ export default function ProgramDetailPage() {
             </p>
           </section>
 
+
+ <section>
+            <h3 className="text-lg font-semibold flex items-center gap-2 mb-3">
+              <Award className="w-5 h-5 text-primary" /> Reward Summary
+            </h3>
+
+            {/* 💡 Key Change: Remove ml-6 from UL and wrap in a new div 
+     that handles the left padding to align with surrounding text blocks. */}
+            <div className="pl-6">
+              <ul className="list-disc text-sm text-muted-foreground space-y-1">
+                <li>
+                  <span className="font-medium ">Critical:</span> {program.rewardSummary.critical.min} - {program.rewardSummary.critical.max}
+                </li>
+                <li>
+                  <span className="font-medium ">High:</span> {program.rewardSummary.high.min} - {program.rewardSummary.high.max}
+                </li>
+                <li>
+                  <span className="font-medium ">Medium:</span> {program.rewardSummary.medium.min} - {program.rewardSummary.medium.max}
+                </li>
+                <li>
+                  <span className="font-medium ">Low:</span> {program.rewardSummary.low.min} - {program.rewardSummary.low.max}
+                </li>
+              </ul>
+            </div>
+          </section>
           <section>
             <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
               <Users className="w-5 h-5 text-blue-500" /> Scope
