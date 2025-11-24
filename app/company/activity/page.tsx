@@ -27,17 +27,12 @@ import {
 import { fetchMessages, ChatMessage } from "@/lib/fetchMessages";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-type EvidenceFile = {
-  url: string;
-  type: string;
-};
-
 interface ReportPayload {
   id: string;
   title: string;
   description: string;
   stepsToReproduce: string;
-  evidence: EvidenceFile[];
+  evidence: string[];
   affectedEndpoints: string[];
   rewardPoints: number;
   reputationChange: number;
@@ -762,11 +757,17 @@ export default function ActivityPage() {
                         {selectedReport.evidence.map((file, i) => (
                           <li key={i}>
                             <a
-                              href={file.url}
+                              href={file}
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              {file.type}
+                              <Image 
+                              src={file}
+                              alt={`Evidence ${i+1}`}
+                              className="w-full h-48 object-cover rounded"
+                              width={320}
+                              height={240}
+                              />
                             </a>
                           </li>
                         ))}

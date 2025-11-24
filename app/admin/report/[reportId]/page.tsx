@@ -59,7 +59,6 @@ type Report = {
 
 
 export default function ReportDetailPage() {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const params = useParams()
   const router = useRouter();
   const { reportId } = useParams();
@@ -272,6 +271,7 @@ if (loading) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {report.evidence.map((evidence, i) => (
                     <div key={i} className="border rounded-lg p-4">
+                      <a href={evidence} target="_blank" rel="noopener noreferrer">
                       <Image
                         src={evidence}
                         alt={`Evidence ${i + 1}`}
@@ -282,6 +282,7 @@ if (loading) {
                       //   e.currentTarget.src = '/placeholder-image.png'
                       // }}
                       />
+                      </a>
                       <p className="text-sm text-muted-foreground mt-2">Evidence {i + 1}</p>
                     </div>
                   ))}
