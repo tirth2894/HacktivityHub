@@ -44,10 +44,25 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+import { add, set } from "date-fns";
 
 type Status = "Active" | "Paused" | "Closed";
 type Type = "Public" | "Private";
 
+
+type RewardRange = {
+  min: number;
+  max: number;
+};
+
+// 2. Define the summary object (the key/value map for severity levels)
+// Keys must match what is stored in the Firestore document (critical, high, etc.)
+type RewardSummary = {
+  critical: RewardRange;
+  high: RewardRange;
+  medium: RewardRange;
+  low: RewardRange;
+};
 type Program = {
   programId: string;
   description: string;
@@ -59,11 +74,11 @@ type Program = {
   visibility: string;
   status: string;
   reports: number;
-  minRewardPoint: number;
-  maxRewardPoint: number;
   createdAt: Date;
   lastUpdated: Date;
   reportCount?: number;
+  rewardSummary: RewardSummary;
+
 };
 
 export default function ProgramsPage() {
@@ -87,11 +102,13 @@ export default function ProgramsPage() {
     scope: "",
     visibility: "",
     rules: "",
-    minRewardPoint: "",
-    maxRewardPoint: "",
     website: "",
     focusAreas: "",
     status: "",
+    criticalReward: "",
+    highReward: "",
+    mediumReward: "",
+    lowReward: "",
   });
 
   const [addForm, setAddForm] = useState({
@@ -99,12 +116,14 @@ export default function ProgramsPage() {
     description: "",
     scope: "",
     rules: "",
-    minRewardPoint: "",
-    maxRewardPoint: "",
     website: "",
     focusAreas: "",
     visibility: "Public" as Type,
     status: "Active" as Status,
+    criticalReward: "",
+    highReward: "",
+    mediumReward: "",
+    lowReward: "",
   });
 
   const fetchPrograms = async () => {
@@ -153,8 +172,10 @@ export default function ProgramsPage() {
         rules: addForm.rules,
         website: addForm.website,
         focusAreas: addForm.focusAreas,
-        minRewardPoint: Number(addForm.minRewardPoint),
-        maxRewardPoint: Number(addForm.maxRewardPoint),
+        critical: addForm.criticalReward,
+        high: addForm.highReward,
+        medium: addForm.mediumReward,
+        low: addForm.lowReward,
         visibility: addForm.visibility,
         status: addForm.status,
       };
@@ -185,12 +206,14 @@ export default function ProgramsPage() {
         description: "",
         scope: "",
         rules: "",
-        minRewardPoint: "",
-        maxRewardPoint: "",
         website: "",
         focusAreas: "",
         visibility: "Public",
         status: "Active",
+        criticalReward: "",
+        highReward: "",
+        mediumReward: "",
+        lowReward: "",
       });
 
       console.log("Program added successfully:", newProgram);
@@ -218,8 +241,8 @@ export default function ProgramsPage() {
         return a.lastUpdated.getTime() - b.lastUpdated.getTime();
       case "reports":
         return (b?.reportCount ?? 0) - (a?.reportCount ?? 0);
-      case "rewards":
-        return (b.maxRewardPoint ?? 0) - (a.maxRewardPoint ?? 0);
+      // case "rewards":
+      //   return (b.maxRewardPoint ?? 0) - (a.maxRewardPoint ?? 0);
       default:
         return 0;
     }
@@ -250,13 +273,16 @@ export default function ProgramsPage() {
       visibility:
         program.visibility.charAt(0).toUpperCase() +
         program.visibility.slice(1).toLowerCase(),
-      minRewardPoint: program.minRewardPoint.toString(),
-      maxRewardPoint: program.maxRewardPoint.toString(),
       website: program.website || "",
       focusAreas: program.focusAreas || "",
       status:
         program.status.charAt(0).toUpperCase() +
         program.status.slice(1).toLowerCase(),
+
+      criticalReward: `${program.rewardSummary.critical.min} - ${program.rewardSummary.critical.max}`,
+      highReward: `${program.rewardSummary.high.min} - ${program.rewardSummary.high.max}`,
+      mediumReward: `${program.rewardSummary.medium.min} - ${program.rewardSummary.medium.max}`,
+      lowReward: `${program.rewardSummary.low.min} - ${program.rewardSummary.low.max}`,
     });
     setIsDialogOpen(true);
   };
@@ -275,8 +301,10 @@ export default function ProgramsPage() {
         website: editForm.website,
         visibility: editForm.visibility,
         status: editForm.status,
-        minRewardPoint: Number(editForm.minRewardPoint),
-        maxRewardPoint: Number(editForm.maxRewardPoint),
+        critical: editForm.criticalReward,
+        high: editForm.highReward,
+        medium: editForm.mediumReward,
+        low: editForm.lowReward,
       };
 
       const res = await fetch("/api/program/updateProgram", {
@@ -387,21 +415,21 @@ export default function ProgramsPage() {
           </div>
 
           {/* Add Program Button */}
-          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}  >
             <DialogTrigger asChild>
               <Button className="bg-primary hover:bg-primary/90 text-white">
                 <Plus className="h-4 w-4 mr-2" />
                 Add Program
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-lg bg-card text-foreground">
+            <DialogContent className="sm:max-w-lg bg-card text-foreground ">
               <DialogHeader>
-                <DialogTitle className="text-xl font-semibold text-primary">
+                <DialogTitle className="text-xl font-semibold text-primary ">
                   Add Program
                 </DialogTitle>
               </DialogHeader>
 
-              <div className="space-y-3 mt-4">
+              <div className="space-y-3 mt-4 ">
                 <div>
                   <Label className="mb-1 block">Program Name</Label>
                   <Input
@@ -473,9 +501,6 @@ export default function ProgramsPage() {
                 </div>
 
                 {/* <div className="grid grid-cols-2 gap-3">
-                                 
-                </div> */}
-                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label className="mb-1 block">Min Rewards</Label>
                     <Input
@@ -502,7 +527,68 @@ export default function ProgramsPage() {
                       placeholder="e.g. 5000"
                     />
                   </div>
+                </div> */}
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="mb-1 block">Critical Severity Reward Range</Label>
+                    <Input
+                      value={addForm.criticalReward}
+                      onChange={(e) =>
+                        setAddForm((prev) => ({
+                          ...prev,
+                          criticalReward: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. 5000 - 10000"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="mb-1 block">High Severity Reward Range</Label>
+                    <Input
+                      value={addForm.highReward}
+                      onChange={(e) =>
+                        setAddForm((prev) => ({
+                          ...prev,
+                          highReward: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. 2500 - 5000"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="mb-1 block">Medium Severity Reward Range</Label>
+                    <Input
+                      value={addForm.mediumReward}
+                      onChange={(e) =>
+                        setAddForm((prev) => ({
+                          ...prev,
+                          mediumReward: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. 1000 - 2500"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="mb-1 block">Low Severity Reward Range</Label>
+                    <Input
+                      value={addForm.lowReward}
+                      onChange={(e) =>
+                        setAddForm((prev) => ({
+                          ...prev,
+                          lowReward: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. 250 - 500"
+                    />
+                  </div>
                 </div>
+
+
+
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label className="mb-1 block">Status</Label>
@@ -572,11 +658,11 @@ export default function ProgramsPage() {
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                      <Link href={`/company/programs/${program.programId}/report`}>
-                    <DropdownMenuItem>
-                          <FileText className="mr-2 h-4 w-4" /> Report
-                    </DropdownMenuItem>
-                      </Link>
+                    <Link href={`/company/programs/${program.programId}/report`}>
+                      <DropdownMenuItem>
+                        <FileText className="mr-2 h-4 w-4" /> Report
+                      </DropdownMenuItem>
+                    </Link>
                     <DropdownMenuItem
                       onClick={(e) => {
                         e.preventDefault();
@@ -644,7 +730,7 @@ export default function ProgramsPage() {
                   <div className="flex items-center gap-2">
                     <Award className="h-4 w-4" />
                     <span className="font-medium">
-                      {program.minRewardPoint} - {program.maxRewardPoint}
+                      {program.rewardSummary?.low?.min} - {program.rewardSummary?.critical?.max}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -705,31 +791,7 @@ export default function ProgramsPage() {
         </div>
       )}
 
-      {/* <div className="flex items-center justify-center gap-4 pt-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          disabled={page === 1}
-          onClick={() => setPage((p) => p - 1)}
-          className="h-8 w-8"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
 
-        <span className="text-sm">
-          Page {page} of {totalPages}
-        </span>
-
-        <Button
-          variant="ghost"
-          size="icon"
-          disabled={page === totalPages}
-          onClick={() => setPage((p) => p + 1)}
-          className="h-8 w-8"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div> */}
 
       {/* Edit Program Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -803,6 +865,63 @@ export default function ProgramsPage() {
                     placeholder="https://company-website.com"
                   />
                 </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="mb-1 block">Critical Severity Reward Range</Label>
+                    <Input
+                      value={editForm.criticalReward}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          criticalReward: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. 5000 - 10000"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="mb-1 block">High Severity Reward Range</Label>
+                    <Input
+                      value={editForm.highReward}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          highReward: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. 2500 - 5000"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="mb-1 block">Medium Severity Reward Range</Label>
+                    <Input
+                      value={editForm.mediumReward}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          mediumReward: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. 1000 - 2500"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="mb-1 block">Low Severity Reward Range</Label>
+                    <Input
+                      value={editForm.lowReward}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          lowReward: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. 250 - 500"
+                    />
+                  </div>
+                </div>
                 <div>
                   <Label className="mb-1 block">Focus Areas</Label>
                   <Input
@@ -817,34 +936,7 @@ export default function ProgramsPage() {
                     type="text"
                   />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <Label className="mb-1 block">Min Rewards</Label>
-                    <Input
-                      value={editForm.minRewardPoint}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          minRewardPoint: e.target.value,
-                        }))
-                      }
-                      placeholder="e.g. 100"
-                    />
-                  </div>
-                  <div>
-                    <Label className="mb-1 block">Max Rewards</Label>
-                    <Input
-                      value={editForm.maxRewardPoint}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          maxRewardPoint: e.target.value,
-                        }))
-                      }
-                      placeholder="e.g. 5000"
-                    />
-                  </div>
-                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="mb-1 block">Status</Label>

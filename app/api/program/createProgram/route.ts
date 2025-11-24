@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
     }
     const companyId = token.id;
     const body = await req.json();
-    const { title, description, scope, rules, minRewardPoint, maxRewardPoint, visibility, status, focusAreas, website } = body;
+    const { title, description, scope, rules, critical, high, medium, low, visibility, status, focusAreas, website } = body;
 
     // Basic validation for required fields
     if (
@@ -23,8 +23,10 @@ export async function POST(req: NextRequest) {
       !description ||
       !scope ||
       !rules ||
-      minRewardPoint == null ||
-      maxRewardPoint == null ||
+      !critical ||
+      !high ||
+      !medium ||
+      !low ||
       !visibility ||
       !status ||
       !focusAreas ||
@@ -33,8 +35,34 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'Missing required fields' }, { status: 400 });
     }
 
-    // Convert scope and focusAreas strings into arrays separated by numbered points (e.g. "1. Web 2. Mobile")
+    // Helper function to parse the string and determine min/max
+    function parseRewardRange(rangeString: string): { min: number, max: number } {
+      // Split the string at the hyphen, e.g., "5000-10000" -> ["5000", "10000"]
+      const parts = rangeString.split('-');
 
+      if (parts.length !== 2) {
+        // Handle invalid format, e.g., throw an error or return a default/zero range
+        console.error(`Invalid reward range format: ${rangeString}`);
+        return { min: 0, max: 0 };
+      }
+
+      // Convert string parts to numbers
+      const num1 = parseInt(parts[0].trim(), 10);
+      const num2 = parseInt(parts[1].trim(), 10);
+
+      // Determine min and max
+      const minReward = Math.min(num1, num2);
+      const maxReward = Math.max(num1, num2);
+
+      return { min: minReward, max: maxReward };
+    }
+    // Assuming your input strings are named criticalRange, highRange, etc.
+    const rewardSummary = {
+      critical: parseRewardRange(critical),
+      high: parseRewardRange(high),
+      medium: parseRewardRange(medium),
+      low: parseRewardRange(low),
+    };
 
 
     // 2. Authorize User Role and check account status
@@ -76,8 +104,7 @@ export async function POST(req: NextRequest) {
       description: description,
       scope: scope,
       rules: rules,
-      minRewardPoint: minRewardPoint,
-      maxRewardPoint: maxRewardPoint,
+      rewardSummary: rewardSummary,
       visibility: visibility,
       status: status,
       focusAreas: focusAreas,

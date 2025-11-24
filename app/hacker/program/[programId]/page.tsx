@@ -6,20 +6,7 @@ import { PlusCircle, Search, Award, ChevronLeft, Link } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 
-type Program = {
-  id: string
-  title: string
-  visibility: "Public" | "Private" | "VDP"
-  status: "Active" | "Paused" | "Closed"
-  reports: number
-  rewardsPaid: number
-  startDate: string
-  lastUpdated: string
-  description: string
-  scope: string
-  focusAreas: string
-  rules: string
-}
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 export default function ProgramPage() {
@@ -151,7 +138,7 @@ export default function ProgramPage() {
                   rel="noopener noreferrer" className="text-foreground hover:text-primary hover:underline font-semibold ">{program.website}</a>
               </div>
             </div>
-            <div className="flex items-center">
+            {/* <div className="flex items-center">
               <Award className="h-5 w-5 mr-3 text-chart-4" />
               <div>
                 <p className="text-sm text-muted-foreground">Reward Range </p>
@@ -159,7 +146,7 @@ export default function ProgramPage() {
                   {program.minRewardPoint.toLocaleString()} - {program.maxRewardPoint.toLocaleString()} Points
                 </p>
               </div>
-            </div>
+            </div> */}
             <div className="flex items-center">
               <Search className="h-5 w-5 mr-3 text-chart-2" />
               <div>
@@ -187,6 +174,32 @@ export default function ProgramPage() {
                   <li key={i}>{item.trim()}</li>
                 ))}
             </ul>
+          </CardContent>
+        </Card>
+
+         <Card className="bg-card text-card-foreground border-border md:col-span-3">
+          <CardHeader>
+            <CardTitle className="flex text-xl items-center">
+              Reward Summary
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+             <div className="pl-6">
+              <ul className="list-disc text-sm text-foreground space-y-1">
+                <li>
+                  <span className="font-medium ">Critical:</span> {program.rewardSummary.critical.min} - {program.rewardSummary.critical.max}
+                </li>
+                <li>
+                  <span className="font-medium ">High:</span> {program.rewardSummary.high.min} - {program.rewardSummary.high.max}
+                </li>
+                <li>
+                  <span className="font-medium ">Medium:</span> {program.rewardSummary.medium.min} - {program.rewardSummary.medium.max}
+                </li>
+                <li>
+                  <span className="font-medium ">Low:</span> {program.rewardSummary.low.min} - {program.rewardSummary.low.max}
+                </li>
+              </ul>
+            </div>
           </CardContent>
         </Card>
 

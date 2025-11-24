@@ -7,8 +7,12 @@ export type Program = {
   description: string;
   scope: string[];
   rules: string;
-  minRewardPoint: number;
-  maxRewardPoint: number;
+  rewardSummary: {
+    critical: { min: number; max: number };
+    high: { min: number; max: number };
+    medium: { min: number; max: number };
+    low: { min: number; max: number };
+  };
   visibility: string;
   status: 'active' | 'paused' | 'deleted';
   focusAreas: string[];

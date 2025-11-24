@@ -10,7 +10,7 @@ export async function PUT(req: NextRequest) {
     if (!token) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-console .log("Token:", token);
+    console.log("Token:", token);
     const companyId = token.id || token.sub;
     if (!companyId) {
       return NextResponse.json({ error: "Invalid token" }, { status: 400 });
@@ -26,8 +26,10 @@ console .log("Token:", token);
       rules,
       focusAreas,
       website,
-      minRewardPoint,
-      maxRewardPoint,
+      critical,
+      high,
+      medium,
+      low,
       visibility,
       status,
       avgResponseTime,
@@ -36,6 +38,34 @@ console .log("Token:", token);
     if (!programId) {
       return NextResponse.json({ error: "Program ID is required" }, { status: 400 });
     }
+
+    function parseRewardRange(rangeString: string): { min: number, max: number } {
+      // Split the string at the hyphen, e.g., "5000-10000" -> ["5000", "10000"]
+      const parts = rangeString.split('-');
+
+      if (parts.length !== 2) {
+        // Handle invalid format, e.g., throw an error or return a default/zero range
+        console.error(`Invalid reward range format: ${rangeString}`);
+        return { min: 0, max: 0 };
+      }
+
+      // Convert string parts to numbers
+      const num1 = parseInt(parts[0].trim(), 10);
+      const num2 = parseInt(parts[1].trim(), 10);
+
+      // Determine min and max
+      const minReward = Math.min(num1, num2);
+      const maxReward = Math.max(num1, num2);
+
+      return { min: minReward, max: maxReward };
+    }
+    // Assuming your input strings are named criticalRange, highRange, etc.
+    const rewardSummary = {
+      critical: parseRewardRange(critical),
+      high: parseRewardRange(high),
+      medium: parseRewardRange(medium),
+      low: parseRewardRange(low),
+    };
 
     // 3️⃣ Check company validity
     const companyRef = db.collection("Users").doc(companyId);
@@ -74,7 +104,7 @@ console .log("Token:", token);
     const updatedFields: Record<string, any> = {
       updatedAt: FieldValue.serverTimestamp(),
     };
-
+    updatedFields.rewardSummary = rewardSummary;
     if (title) updatedFields.title = title;
     if (description) updatedFields.description = description;
     if (scope) updatedFields.scope = scope; // now string
@@ -84,8 +114,7 @@ console .log("Token:", token);
     if (visibility) updatedFields.visibility = visibility;
     if (status) updatedFields.status = status;
     if (avgResponseTime) updatedFields.avgResponseTime = avgResponseTime;
-    if (typeof minRewardPoint === "number") updatedFields.minRewardPoint = minRewardPoint;
-    if (typeof maxRewardPoint === "number") updatedFields.maxRewardPoint = maxRewardPoint;
+
 
     // 6️⃣ Update Firestore
     await programRef.update(updatedFields);

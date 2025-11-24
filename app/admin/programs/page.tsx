@@ -34,6 +34,19 @@ import { Badge } from "@/components/ui/badge";
 type Status = "Active" | "Paused" | "Closed";
 type Type = "Public" | "Private";
 
+type RewardRange = {
+  min: number;
+  max: number;
+};
+
+// 2. Define the summary object (the key/value map for severity levels)
+// Keys must match what is stored in the Firestore document (critical, high, etc.)
+type RewardSummary = {
+  critical: RewardRange;
+  high: RewardRange;
+  medium: RewardRange;
+  low: RewardRange;
+};
 type Program = {
   programId: string;
   title: string;
@@ -45,6 +58,8 @@ type Program = {
   startDate: Date;
   updatedAt: Date;
   reportCount: number;
+  rewardSummary: RewardSummary;
+
 };
 
 export default function AdminProgramsPage() {
@@ -270,7 +285,7 @@ if (loading) return <Loader />
                 <div className="flex items-center gap-2">
                   <Gift className="h-4 w-4" />
                   <span className="font-medium">
-                    {program.minRewardPoint} - {program.maxRewardPoint}
+                    {program.rewardSummary?.low?.min} - {program.rewardSummary?.critical?.max}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
