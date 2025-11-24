@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,131 +27,78 @@ type Type = "Public" | "Private";
 
 type Program = {
     programId: string;
-    title: string;
     description: string;
+    title: string;
     scope: string;
     rules: string;
     focusAreas: string;
     website?: string;
-    visibility: Type;
-    status: Status;
-    reportCount: number;
+    visibility: string;
+    status: string;
+    reports: number;
     minRewardPoint: number;
     maxRewardPoint: number;
     createdAt: Date;
     lastUpdated: Date;
+    reportCount?: number;
 };
 
-// Static Mock Data
-const mockPrograms: Program[] = [
-    {
-        programId: "1",
-        title: "Web Application Security Program",
-        description: "Responsible disclosure program for our web properties and APIs.",
-        scope: "*.example.com\napi.example.com\nadmin.example.com",
-        rules: "No DDoS, no social engineering, no spam.",
-        focusAreas: "XSS, SQLi, IDOR, Authentication Bypass",
-        website: "https://www.example.com",
-        visibility: "Public",
-        status: "Active",
-        reportCount: 142,
-        minRewardPoint: 100,
-        maxRewardPoint: 10000,
-        createdAt: new Date("2024-03-15"),
-        lastUpdated: new Date("2025-11-10"),
-    },
-    {
-        programId: "2",
-        title: "Mobile App Bug Bounty",
-        description: "Security testing for iOS and Android applications.",
-        scope: "com.example.app (Android)\ncom.example.ios (iOS)",
-        rules: "Do not harm users or leak personal data.",
-        focusAreas: "Insecure storage, weak encryption, deep link hijacking",
-        visibility: "Private",
-        status: "Active",
-        reportCount: 89,
-        minRewardPoint: 200,
-        maxRewardPoint: 15000,
-        createdAt: new Date("2024-06-20"),
-        lastUpdated: new Date("2025-10-28"),
-    },
-    {
-        programId: "3",
-        title: "Infrastructure Penetration Testing",
-        description: "Cloud infrastructure and internal services.",
-        scope: "AWS assets in eu-west-1",
-        rules: "No production impact allowed.",
-        focusAreas: "Misconfigurations, IAM issues, SSRF",
-        visibility: "Private",
-        status: "Paused",
-        reportCount: 34,
-        minRewardPoint: 500,
-        maxRewardPoint: 25000,
-        createdAt: new Date("2023-11-01"),
-        lastUpdated: new Date("2025-09-05"),
-    },
-    {
-        programId: "4",
-        title: "Open Source Libraries",
-        description: "Security review of our open-source projects.",
-        scope: "github.com/example/*",
-        rules: "Follow responsible disclosure.",
-        focusAreas: "Supply chain, dependency vulnerabilities",
-        visibility: "Public",
-        status: "Active",
-        reportCount: 27,
-        minRewardPoint: 50,
-        maxRewardPoint: 5000,
-        createdAt: new Date("2024-08-10"),
-        lastUpdated: new Date("2025-11-20"),
-    },
-    {
-        programId: "5",
-        title: "Legacy Systems Audit",
-        description: "Old internal tools and legacy platforms.",
-        scope: "legacy.example.com",
-        rules: "Read-only access preferred.",
-        focusAreas: "Outdated software, insecure defaults",
-        visibility: "Private",
-        status: "Closed",
-        reportCount: 105,
-        minRewardPoint: 300,
-        maxRewardPoint: 8000,
-        createdAt: new Date("2022-01-12"),
-        lastUpdated: new Date("2024-12-31"),
-    },
-    {
-        programId: "6",
-        title: "API Security Initiative",
-        description: "Comprehensive testing of all public APIs.",
-        scope: "api.example.com/v*",
-        rules: "Rate limiting must be respected.",
-        focusAreas: "Broken auth, mass assignment, rate limit bypass",
-        visibility: "Public",
-        status: "Active",
-        reportCount: 201,
-        minRewardPoint: 150,
-        maxRewardPoint: 20000,
-        createdAt: new Date("2025-01-05"),
-        lastUpdated: new Date("2025-11-22"),
-    },
-];
-
 export default function ProgramsPage() {
-    const [programs] = useState<Program[]>(mockPrograms);
+
+    const [programs, setPrograms] = useState<Program[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
     const [sortBy, setSortBy] = useState("newest");
+
+    const fetchPrograms = async () => {
+        try {
+            setLoading(true);
+            setError(null);
+
+            const res = await fetch("/api/program/viewProgram/", {
+                method: "GET",
+                credentials: "same-origin", // include cookies (NextAuth)
+                headers: { Accept: "application/json" },
+            });
+
+            if (!res.ok) {
+                const data = await res.json();
+                throw new Error(data.message || "Failed to fetch programs");
+            }
+
+            const data = await res.json();
+            console.log("Fetched company programs:", data);
+            const parsedPrograms = data.map((program: any) => ({
+                ...program,
+                createdAt: toDate(program.createdAt),
+                lastUpdated: toDate(program.updatedAt || program.lastUpdated || program.createdAt),
+            }));
+            setPrograms(parsedPrograms);
+        } catch (err: any) {
+            console.error("Error fetching programs:", err);
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchPrograms();
+    }, []);
+
 
     const pageSize = 6;
 
     const filteredPrograms = programs.filter(
         (p) =>
-            p.title.toLowerCase().includes(search.toLowerCase()) ||
-            p.status.toLowerCase().includes(search.toLowerCase()) ||
-            p.visibility.toLowerCase().includes(search.toLowerCase())
+            p?.title?.toLowerCase().includes(search.toLowerCase()) ||
+            // p.type.toLowerCase().includes(search.toLowerCase()) ||
+            p?.status?.toLowerCase().includes(search.toLowerCase())
     );
 
+    // Sorting
     const sortedPrograms = [...filteredPrograms].sort((a, b) => {
         switch (sortBy) {
             case "newest":
@@ -159,19 +106,30 @@ export default function ProgramsPage() {
             case "oldest":
                 return a.lastUpdated.getTime() - b.lastUpdated.getTime();
             case "reports":
-                return b.reportCount - a.reportCount;
+                return (b?.reportCount ?? 0) - (a?.reportCount ?? 0);
             case "rewards":
-                return b.maxRewardPoint - a.maxRewardPoint;
+                return (b.maxRewardPoint ?? 0) - (a.maxRewardPoint ?? 0);
             default:
                 return 0;
         }
     });
+    const toDate = (val: any): Date => {
+        if (!val) return new Date();
+        if (val instanceof Date) return val;
+        if (val._seconds) return new Date(val._seconds * 1000);
+        if (typeof val === "string" || typeof val === "number") return new Date(val);
+        return new Date();
+    };
+
 
     const totalPages = Math.ceil(sortedPrograms.length / pageSize);
     const paginatedPrograms = sortedPrograms.slice(
         (page - 1) * pageSize,
         page * pageSize
     );
+
+    if (loading) return <p className="text-center">Loading programs...</p>;
+    if (error) return <p className="text-center text-red-500">{error}</p>;
 
     return (
         <div className="container p-6 max-w-5xl mx-auto space-y-6">
@@ -239,7 +197,7 @@ export default function ProgramsPage() {
                                     <div className="flex items-center gap-2">
                                         <Award className="h-4 w-4" />
                                         <span className="font-medium">
-                                            ${program.minRewardPoint} - ${program.maxRewardPoint}
+                                            {program.minRewardPoint} - {program.maxRewardPoint}
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-2">
@@ -280,7 +238,7 @@ export default function ProgramsPage() {
                 </div>
             )}
 
-            
+
         </div>
     );
 }

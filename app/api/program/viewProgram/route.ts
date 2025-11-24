@@ -62,6 +62,37 @@ export async function GET(req: NextRequest) {
         programsSnapshot.docs.map((doc) => doc.id)
       );
     }
+    else if (userData.role === 'evaluator') {
+      // Evaluator: programs from companies where evaluator is in teamMembers
+
+      // Step 1: Find all companies where current userId is in teamMembers array
+      const companiesSnapshot = await db
+        .collection('company')  // make sure collection name is 'companies'
+        .where('teamMembers', 'array-contains', userId)
+        .get();
+
+      if (companiesSnapshot.empty) {
+        // No companies have this evaluator → return empty programs
+        programsSnapshot = { docs: [], empty: true };
+      } else {
+        // Step 2: Extract all company userIds (which are the companyId in programs)
+        const allowedCompanyIds = companiesSnapshot.docs.map(doc => doc.data().userId);
+
+        // Step 3: Fetch programs belonging to any of these companies
+        programsSnapshot = await db
+          .collection('program')
+          .where('companyId', 'in', allowedCompanyIds)
+          .get();
+
+        console.log(
+          'Fetched programs for evaluator from companies:',
+          allowedCompanyIds,
+          '→ Program IDs:',
+          programsSnapshot.docs.map(doc => doc.id)
+        );
+      }
+
+    }
     else {
       return NextResponse.json({ message: 'Access denied for this role' }, { status: 403 });
     }
