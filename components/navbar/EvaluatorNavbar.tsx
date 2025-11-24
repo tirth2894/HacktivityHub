@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, User, Menu, X, LucideIcon, Activity } from "lucide-react";
+import { LayoutDashboard, User, Menu, X, LucideIcon, Activity, FolderKanban } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
@@ -21,6 +21,7 @@ export default function EvaluatorNavbar() {
     { name: "Profile", href: "/evaluator/profile", icon: User },
     { name: "Dashboard", href: "/evaluator/dashboard", icon: LayoutDashboard },
     { name: "Activity", href: "/evaluator/activity", icon: Activity },
+    { name: "Programs", href: "/evaluator/programs", icon: FolderKanban },
   ];
 
   return (
