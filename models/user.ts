@@ -2,7 +2,7 @@ import { Timestamp } from "firebase-admin/firestore";
 
 export type User = {
   userId: string; 
-  role: "hacker" | "company" | "admin" | "teamMember"; 
+  role: "hacker" | "company" | "admin" | "teamMember" | "evaluator"; 
   email: string;
   username: string;
   password: string; 
