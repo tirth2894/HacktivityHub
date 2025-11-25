@@ -1,6 +1,7 @@
 "use client";
-
-import { useEffect, useState } from "react";
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useEffect, useState, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,17 +28,17 @@ type Type = "Public" | "Private";
 
 
 type RewardRange = {
-  min: number;
-  max: number;
+    min: number;
+    max: number;
 };
 
 // 2. Define the summary object (the key/value map for severity levels)
 // Keys must match what is stored in the Firestore document (critical, high, etc.)
 type RewardSummary = {
-  critical: RewardRange;
-  high: RewardRange;
-  medium: RewardRange;
-  low: RewardRange;
+    critical: RewardRange;
+    high: RewardRange;
+    medium: RewardRange;
+    low: RewardRange;
 };
 type Program = {
     programId: string;
@@ -54,7 +55,7 @@ type Program = {
     createdAt: Date;
     lastUpdated: Date;
     reportCount?: number;
-  rewardSummary: RewardSummary;
+    rewardSummary: RewardSummary;
 
 };
 
@@ -67,14 +68,15 @@ export default function ProgramsPage() {
     const [page, setPage] = useState(1);
     const [sortBy, setSortBy] = useState("newest");
 
-    const fetchPrograms = async () => {
+
+    const fetchPrograms = useCallback(async () => {
         try {
             setLoading(true);
             setError(null);
 
             const res = await fetch("/api/program/viewProgram/", {
                 method: "GET",
-                credentials: "same-origin", // include cookies (NextAuth)
+                credentials: "same-origin",
                 headers: { Accept: "application/json" },
             });
 
@@ -85,11 +87,13 @@ export default function ProgramsPage() {
 
             const data = await res.json();
             console.log("Fetched company programs:", data);
+
             const parsedPrograms = data.map((program: any) => ({
                 ...program,
                 createdAt: toDate(program.createdAt),
                 lastUpdated: toDate(program.updatedAt || program.lastUpdated || program.createdAt),
             }));
+
             setPrograms(parsedPrograms);
         } catch (err: any) {
             console.error("Error fetching programs:", err);
@@ -97,11 +101,12 @@ export default function ProgramsPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []); // add dependencies if using variables from outer scope
 
     useEffect(() => {
         fetchPrograms();
-    }, []);
+    }, [fetchPrograms]); // ✅ include in deps
+
 
 
     const pageSize = 6;
@@ -212,7 +217,7 @@ export default function ProgramsPage() {
                                     <div className="flex items-center gap-2">
                                         <Award className="h-4 w-4" />
                                         <span className="font-medium">
-                                             {program.rewardSummary?.low?.min} - {program.rewardSummary?.critical?.max}
+                                            {program.rewardSummary?.low?.min} - {program.rewardSummary?.critical?.max}
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-2">

@@ -1,5 +1,6 @@
 "use client";
-
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
 import { useEffect, useRef } from "react";
 import {
@@ -25,6 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { fetchMessages, ChatMessage } from "@/lib/fetchMessages";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { set } from "date-fns";
 
 
 
@@ -38,7 +40,7 @@ interface ReportPayload {
   rewardPoints: number;
   reputationChange: number;
   severity: string;
-  status: string;
+  status: string ;
   isPublic: boolean;
   bugType: string;
   handledBy: string[];
@@ -60,6 +62,8 @@ interface ReportPayload {
     _seconds: number;
     _nanoseconds: number;
   };
+  impact?: string;
+  tags?: string[];
 }
 
 export default function ActivityPage() {
@@ -113,9 +117,11 @@ export default function ActivityPage() {
 
     return () => unsubscribe(); // cleanup listener when switching report
   }, [selectedReport?.id]);
+
   useEffect(() => {
     async function fetchUser() {
       try {
+        
         const res = await fetch("/api/user/viewUser", {
           method: "GET",
           headers: {
@@ -164,6 +170,7 @@ export default function ActivityPage() {
 
   const fetchReports = async () => {
     try {
+      setLoading(true);
       const res = await fetch("/api/report/viewReport/viewEvaluatorReports/", {
         method: "GET",
         headers: { "Content-Type": "application/json" },
@@ -296,11 +303,11 @@ export default function ActivityPage() {
 
   };
 
-  // const handleMarkAs = (value) => {
-  //   console.log("Marked as:", value);
+  const handleMarkAs = (value:string) => {
+    console.log("Marked as:", value);
 
-  //   updateReport({ status: value });
-  // };
+    // updateReport({ status: value });
+  };
 
   // Common update function
 
@@ -366,7 +373,7 @@ export default function ActivityPage() {
       throw error;
     }
   };
-
+  if (loading) return <p>Loading...</p>;
   return (
     <div className="p-6 max-w-7xl h-[78vh] bg-background text-foreground">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
@@ -571,7 +578,7 @@ export default function ActivityPage() {
                           <Button
                             className="w-full"
                             onClick={() => {
-                              handleMarkAs("Resolved", rewardPoints);
+                              // handleMarkAs("Resolved", rewardPoints);
                               setIsResolveDialogOpen(false);
                               setRewardPoints("");
                             }}
@@ -696,13 +703,13 @@ export default function ActivityPage() {
                   </div>
 
                   {/* Attachments */}
-                  {selectedReport?.attachments && (
+                  {selectedReport?.evidence && (
                     <div>
                       <h4 className="font-medium text-sm text-muted-foreground">
-                        Attachments
+                        Evidence
                       </h4>
                       <ul className="list-disc list-inside text-primary">
-                        {selectedReport.attachments.map((file, i) => (
+                        {selectedReport.evidence.map((file:any, i) => (
                           <li key={i}>
                             <a
                               href={file.url}

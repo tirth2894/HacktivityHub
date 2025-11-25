@@ -1,13 +1,16 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+
 import { NextRequest, NextResponse } from "next/server";
 import { firestore as db } from "@/lib/firebaseAdmin";
 import { Program } from '@/models/program';
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { programId: string } }
+  context: { params: Promise<{ programId: string }> }
 ) {
   try {
-    const programId = params.programId;
+    const {programId} =  await context.params;
     if (!programId) {
       return NextResponse.json(
         { message: "Program ID missing" },

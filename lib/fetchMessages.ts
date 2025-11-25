@@ -1,3 +1,6 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+
 import { ref, onValue, Unsubscribe } from "firebase/database";
 import { realtimeDB } from "@/lib/firebaseConfig";
 

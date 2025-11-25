@@ -121,8 +121,7 @@ export async function GET(
       programId,
       companyName,
       rewardsPaid,
-      minRewardPoint: programData.minRewardPoint ?? 0,
-      maxRewardPoint: programData.maxRewardPoint ?? 0,
+     
     });
   } catch (error) {
     console.error('Error fetching program:', error);

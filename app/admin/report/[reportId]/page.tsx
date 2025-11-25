@@ -1,5 +1,8 @@
 "use client"
 
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useParams, useRouter } from "next/navigation"
 import {
   Card,
@@ -56,6 +59,7 @@ type Report = {
 
 
 export default function ReportDetailPage() {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const params = useParams()
   const router = useRouter();
   const { reportId } = useParams();
@@ -88,6 +92,7 @@ useEffect(() => {
       setReport(formattedData);
     } catch (err: any) {
       setError(err.message);
+      console.log('Failed to fetch report:', err.message);
     } finally {
       setLoading(false); // ✅ stop loading
     }

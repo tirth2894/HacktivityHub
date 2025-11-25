@@ -1,5 +1,8 @@
 "use client"
 
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React, { useState, useEffect } from "react"
 import {
   Card,
@@ -25,8 +28,7 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
-import { Mail, Users, FileText } from "lucide-react"
-import { stat } from "fs"
+
 
 
 
@@ -56,6 +58,7 @@ export default function UsersPage() {
   useEffect(() => {
     async function fetchAdminData() {
       try {
+        setLoading(true);
         const res = await fetch("/api/admin/viewData");
         const data = await res.json();
         setProfileData(data);
@@ -254,7 +257,13 @@ export default function UsersPage() {
   )
 
 
-
+const Loader = () => (
+  <div className="flex flex-col items-center justify-center py-20">
+    <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full"></div>
+    <p className="mt-4 text-muted-foreground text-lg">Loading User Details...</p>
+  </div>
+)
+if (loading) return <Loader />
   return (
     <div className="space-y-6 p-6 max-w-7xl mx-auto">
       {/* Heading */}

@@ -1,5 +1,6 @@
 "use client";
-
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
 import { useEffect, useRef } from "react";
 import {
@@ -26,12 +27,17 @@ import {
 import { fetchMessages, ChatMessage } from "@/lib/fetchMessages";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
+type EvidenceFile = {
+  url: string;
+  type: string;
+};
+
 interface ReportPayload {
   id: string;
   title: string;
   description: string;
   stepsToReproduce: string;
-  evidence: string[];
+  evidence: EvidenceFile[];
   affectedEndpoints: string[];
   rewardPoints: number;
   reputationChange: number;
@@ -58,6 +64,8 @@ interface ReportPayload {
     _seconds: number;
     _nanoseconds: number;
   };
+  impact?: any;
+  tags?: any;
 }
 
 
@@ -302,11 +310,11 @@ export default function ActivityPage() {
 
   };
 
-  // const handleMarkAs = (value) => {
-  //   console.log("Marked as:", value);
+  const handleMarkAs = (value:string) => {
+    console.log("Marked as:", value);
 
-  //   updateReport({ status: value });
-  // };
+    // updateReport({ status: value });
+  };
 
   // Common update function
 
@@ -579,7 +587,7 @@ export default function ActivityPage() {
                           <Button
                             className="w-full"
                             onClick={() => {
-                              handleMarkAs("Resolved", rewardPoints);
+                              // handleMarkAs("Resolved", rewardPoints);
                               setIsResolveDialogOpen(false);
                               setRewardPoints("");
                             }}
@@ -787,7 +795,7 @@ export default function ActivityPage() {
                   {/* Tags */}
                   {selectedReport.tags && (
                     <div className="flex flex-wrap gap-2">
-                      {selectedReport.tags.map((tag, i) => (
+                      {selectedReport.tags.map((tag:any, i:any) => (
                         <Badge key={i} className="bg-muted text-muted-foreground">
                           {tag}
                         </Badge>

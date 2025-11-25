@@ -1,5 +1,8 @@
 "use client";
 
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useState, useEffect } from "react";
 import {
   Card,
@@ -44,15 +47,14 @@ export default function Page() {
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState("date"); // default sorting
   const [reports, setReports] = useState<Report[]>([]);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [loading, setLoading] = useState(true);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [error, setError] = useState('');
   const pageSize = 6;
 
   useEffect(() => {
     const fetchReports = async () => {
       try {
+        setLoading(true);
         const res = await fetch('/api/report/viewReport/');
 
         if (!res.ok) {
@@ -122,7 +124,13 @@ export default function Page() {
     (page - 1) * pageSize,
     page * pageSize
   );
-
+const Loader = () => (
+  <div className="flex flex-col items-center justify-center py-20">
+    <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full"></div>
+    <p className="mt-4 text-muted-foreground text-lg">Loading Reports...</p>
+  </div>
+)
+if (loading) return <Loader />
   return (
     <div className="container p-6 max-w-5xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">

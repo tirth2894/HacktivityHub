@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useState, useEffect } from "react";
 import {
   Card,
@@ -43,14 +45,14 @@ type UserData = {
   joined: string;
   createdAt: string;
 };
-
-export default function AdminDashboard() {
-
-  const MONTH_NAMES = [
+ const MONTH_NAMES = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun",
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
   ];
 
+export default function AdminDashboard() {
+
+ 
   const [profileData, setProfileData] = useState<any>({
     totalReports: 0,
     count: 0,
@@ -116,6 +118,7 @@ export default function AdminDashboard() {
     resolvedReports: 0,
     pendingReports: 0,
   });
+  console.log("Report stats:", reportStats);
   const statusData = useMemo(() => {
     if (!reports || reports.length === 0) return [];
 
@@ -179,6 +182,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     async function fetchAdminData() {
       try {
+        setLoading(true);
         const res = await fetch("/api/admin/viewData");
         const data = await res.json();
         setProfileData(data);
@@ -217,6 +221,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     async function fetchAdminReports() {
       try {
+        setLoading(true);
         const res = await fetch("/api/admin/viewReports");
         const data = await res.json();
 
@@ -315,6 +320,14 @@ export default function AdminDashboard() {
 
   const totalPages = Math.ceil(filteredUsers.length / pageSize);
   const paginatedUsers = filteredUsers.slice((page - 1) * pageSize, page * pageSize);
+
+ if (loading) {
+    return (
+      <div className="flex justify-center items-center h-64 text-muted-foreground">
+        Loading details...
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-8">

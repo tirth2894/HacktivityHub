@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { firestore as db } from "@/lib/firebaseAdmin";
 import { getToken } from "next-auth/jwt";
 import { User } from "@/models/user";
-import { FieldValue } from "firebase-admin/firestore";
+
 
 export async function DELETE(req: NextRequest) {
   try {

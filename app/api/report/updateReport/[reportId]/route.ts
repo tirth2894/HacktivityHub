@@ -1,9 +1,12 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+
 import { firestore as db } from "@/lib/firebaseAdmin";
 import { getToken } from "next-auth/jwt";
 import { NextRequest } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
 
-export async function PUT( req: NextRequest, context: { params: { reportId: string } }) 
+export async function PUT( req: NextRequest, context: { params: Promise<{ reportId: string }> }) 
 {
   try {
     const token = await getToken({ req });
@@ -68,7 +71,7 @@ export async function PUT( req: NextRequest, context: { params: { reportId: stri
 
     return new Response(JSON.stringify({ success: true, id: reportId }), { status: 200 });
 
-  } catch (error) {
+  } catch (error: any) {
     console.error("Update report error:", error);
     return new Response(JSON.stringify({ error: error.message }), { status: 500 });
   }

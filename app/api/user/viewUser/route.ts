@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // Remove password if exists
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, ...safeUserData } = userData;
 
     return NextResponse.json(safeUserData, { status: 200 });

@@ -1,6 +1,10 @@
 "use client";
 
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useState, useEffect } from "react";
+import { useCallback } from "react";
 import {
   Card,
   CardContent,
@@ -163,41 +167,39 @@ export default function CompanyDashboard() {
   //     console.error("Error fetching reports:", err);
   //   }
   // };
-  const fetchReports = async () => {
-    try {
-      const res = await fetch("/api/report/viewReport/viewEvaluatorReports/", {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-      });
+ const fetchReports = useCallback(async () => {
+  try {
+    const res = await fetch("/api/report/viewReport/viewEvaluatorReports/", {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+    });
 
-      if (!res.ok) {
-        console.error("Failed to fetch evaluator reports:", res.statusText);
-        return;
-      }
-
-      const data = await res.json();
-      console.log("Fetched evaluator reports:", data);
-
-      // ✅ data.reports is the actual array
-      const reportArray = Array.isArray(data.reports) ? data.reports : [];
-      console.log("Processed report array:", reportArray);
-      setReports(reportArray);
-
-      setTopVulnerabilities(processBugTypes(reportArray));
-      setStatusData(processStatusData(reportArray));
-      setSeverityData(processSeverityData(reportArray));
-
-
-    } catch (error) {
-      console.error("Error fetching evaluator reports:", error);
-    } finally {
-      setLoading(false);
+    if (!res.ok) {
+      console.error("Failed to fetch evaluator reports:", res.statusText);
+      return;
     }
-  };
-  useEffect(() => {
-    fetchReports();
-  }, []);
+
+    const data = await res.json();
+    console.log("Fetched evaluator reports:", data);
+
+    const reportArray = Array.isArray(data.reports) ? data.reports : [];
+    console.log("Processed report array:", reportArray);
+    setReports(reportArray);
+
+    setTopVulnerabilities(processBugTypes(reportArray));
+    setStatusData(processStatusData(reportArray));
+    setSeverityData(processSeverityData(reportArray));
+  } catch (error) {
+    console.error("Error fetching evaluator reports:", error);
+  } finally {
+    setLoading(false);
+  }
+}, []); // add dependencies if you use variables from outer scope
+
+useEffect(() => {
+  fetchReports();
+}, [fetchReports]); //
 
   const requestSort = (key: keyof Program) => {
     let direction: "asc" | "desc" = "asc";

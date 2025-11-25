@@ -4,7 +4,6 @@ import { getToken } from "next-auth/jwt";
 import { realtimeDB } from "@/lib/firebaseConfig";
 import { firestore as db } from '@/lib/firebaseAdmin';
 import { v2 as cloudinary } from 'cloudinary';
-import { send } from "process";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -64,7 +63,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const fileItem = evidence // get a single file
     let evidenceUrl = '';
 
     if (evidence) {

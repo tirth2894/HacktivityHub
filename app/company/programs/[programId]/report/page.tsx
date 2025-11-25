@@ -7,22 +7,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ArrowRight, ArrowUpDown, ChevronLeft, ChevronRight, Ghost } from "lucide-react";
-import { set } from "date-fns";
-type Program = {
-    id: string
-    title: string
-    visibility: "Public" | "Private" | "VDP"
-    status: "Active" | "Paused" | "Closed"
-    reports: Array<any>
-    rewardsPaid: number
-    startDate: string
-    lastUpdated: string
-    description: string
-    scope: string
-    focusAreas: string
-    rules: string
-}
+import { ArrowUpDown, ChevronLeft, ChevronRight, Ghost } from "lucide-react";
+
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 export default function ProgramReportPage() {
  
     const [search, setSearch] = useState("");

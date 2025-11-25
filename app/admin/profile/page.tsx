@@ -2,7 +2,7 @@
 
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Mail, Users, FileText } from "lucide-react"
+import { Mail, Users } from "lucide-react"
 // import { ShieldCheck } from "lucide-react"
 
 import { Input } from "@/components/ui/input"
@@ -21,10 +21,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 export default function AdminProfile() {
   const stats = [
-    { title: "Total Users", value: "163", icon: <Users className="w-6 h-6 text-primary" /> },
-    { title: "Reports Managed", value: "450", icon: <FileText className="w-6 h-6 text-primary" /> },
-    { title: "Hacker Users", value: "89", icon: <Users className="w-6 h-6 text-primary" /> },
-    { title: "Company Users", value: "74", icon: <Users className="w-6 h-6 text-primary" /> },
+    { title: "Total Users", value: "14", icon: <Users className="w-6 h-6 text-primary" /> },
+    { title: "Evaluator Users", value: "5", icon: <Users className="w-6 h-6 text-primary" /> },
+    { title: "Hacker Users", value: "5", icon: <Users className="w-6 h-6 text-primary" /> },
+    { title: "Company Users", value: "4", icon: <Users className="w-6 h-6 text-primary" /> },
   ]
 
   // More than 5, but only 5 will be visible (scroll for the rest)

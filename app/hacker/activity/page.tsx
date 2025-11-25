@@ -1,5 +1,6 @@
 "use client";
-
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
 import { useEffect, useRef } from "react";
 import {
@@ -15,7 +16,6 @@ import { ArrowDown, ExternalLink, Plus, Send } from "lucide-react";
 import { Timestamp } from "firebase-admin/firestore";
 import { fetchMessages, ChatMessage } from "@/lib/fetchMessages";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 
 // Report type
@@ -71,9 +71,7 @@ export default function ActivityPage() {
   const [allReports, setReports] = useState<Report[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [loading, setLoading] = useState(true);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 

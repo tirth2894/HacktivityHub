@@ -1,5 +1,8 @@
 "use client"
 
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useParams, useRouter } from "next/navigation"
 import {
   Card,
@@ -10,7 +13,6 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
-  ArrowLeft,
   Shield,
   CalendarDays,
   FileText,
@@ -20,7 +22,6 @@ import {
   Users,
   AlertTriangle,
 } from "lucide-react"
-import Link from "next/link"
 import { Separator } from "@/components/ui/separator"
 import { useState, useEffect } from "react"
 
@@ -119,24 +120,21 @@ export default function ProgramDetailPage() {
   }
 
   // 🔹 Fetch function
+ 
+
+ useEffect(() => {
   const fetchPrograms = async () => {
     try {
       setLoading(true)
       const res = await fetch(`/api/program/viewProgram/viewSingleProgram/${programId}`)
-
       if (!res.ok) throw new Error("Failed to fetch programs")
-
       const data = await res.json()
-      console.log(data)
-      const parsed ={
+      const parsed = {
         ...data,
         createdAt: toDate(data.createdAt),
         updatedAt: toDate(data.updatedAt),
-
       }
-
       setPrograms(parsed)
-      console.log("Fetched programs:", parsed)
     } catch (err: any) {
       setError(err.message)
     } finally {
@@ -144,9 +142,9 @@ export default function ProgramDetailPage() {
     }
   }
 
-  useEffect(() => {
-    fetchPrograms()
-  }, [])
+  fetchPrograms()
+}, [programId]) 
+
 
 
 

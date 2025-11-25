@@ -1,5 +1,8 @@
 "use client"
 
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Mail, ShieldCheck, Award, FileText, Clock } from "lucide-react"
@@ -29,43 +32,6 @@ export default function HackerProfile() {
     { title: "Rewards Points Paid", value: "12K", icon: <Award className="w-6 h-6 text-primary" /> },
   ]
 
-  const companyEvaluators = [
-    {
-      name: 'Alice Johnson',
-      avatar: '/images/avatars/alice.jpg', // Placeholder path
-      role: 'Evaluator',
-      reports: 125, // Total reports processed/evaluated
-      vulnerabilitiesFixed: 85 // Total vulnerabilities confirmed and fixed
-    },
-    {
-      name: 'Bob Smith',
-      avatar: '/images/avatars/bob.jpg', // Placeholder path
-      role: 'Evaluator',
-      reports: 98,
-      vulnerabilitiesFixed: 64
-    },
-    {
-      name: 'Charlie Davis',
-      avatar: '/images/avatars/charlie.jpg', // Placeholder path
-      role: 'Evaluator',
-      reports: 72,
-      vulnerabilitiesFixed: 51
-    },
-    {
-      name: 'Diana Lee',
-      avatar: '/images/avatars/diana.jpg', // Placeholder path
-      role: 'Evaluator',
-      reports: 55,
-      vulnerabilitiesFixed: 38
-    },
-    {
-      name: 'Ethan Hunt',
-      avatar: '/images/avatars/ethan.jpg', // Placeholder path
-      role: 'Evaluator',
-      reports: 40,
-      vulnerabilitiesFixed: 30
-    },
-  ];
 
   const [member, setMember] = useState<any>(null)
   const [loading, setLoading] = useState<boolean>(true)

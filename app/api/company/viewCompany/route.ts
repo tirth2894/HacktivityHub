@@ -1,4 +1,6 @@
-// 
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { firestore as db } from '@/lib/firebaseAdmin';
 import { getToken } from 'next-auth/jwt';
@@ -96,7 +98,7 @@ export async function GET(req: NextRequest) {
       recentPrograms: programs
         .sort((a: any, b: any) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
         .slice(0, 5)
-        .map((p:any, i) => ({
+        .map((p: any, i) => ({
           // srNo: i + 1,
           id: p.programId,
           programName: p.title || p.name || 'Unnamed Program',

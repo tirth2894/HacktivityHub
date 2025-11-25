@@ -1,10 +1,10 @@
 "use client";
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { toast } from "sonner";
 import {
   Select,
   SelectContent,
@@ -35,6 +35,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useCallback } from "react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -44,7 +45,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { add, set } from "date-fns";
 
 type Status = "Active" | "Paused" | "Closed";
 type Type = "Public" | "Private";
@@ -126,41 +126,42 @@ export default function ProgramsPage() {
     lowReward: "",
   });
 
-  const fetchPrograms = async () => {
-    try {
-      setLoading(true);
-      setError(null);
+const fetchPrograms = useCallback(async () => {
+  try {
+    setLoading(true);
+    setError(null);
 
-      const res = await fetch("/api/program/viewProgram/", {
-        method: "GET",
-        credentials: "same-origin", // include cookies (NextAuth)
-        headers: { Accept: "application/json" },
-      });
+    const res = await fetch("/api/program/viewProgram/", {
+      method: "GET",
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+    });
 
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to fetch programs");
-      }
-
+    if (!res.ok) {
       const data = await res.json();
-      console.log("Fetched company programs:", data);
-      const parsedPrograms = data.map((program: any) => ({
-        ...program,
-        createdAt: toDate(program.createdAt),
-        lastUpdated: toDate(program.updatedAt || program.lastUpdated || program.createdAt),
-      }));
-      setPrograms(parsedPrograms);
-    } catch (err: any) {
-      console.error("Error fetching programs:", err);
-      setError(err.message);
-    } finally {
-      setLoading(false);
+      throw new Error(data.message || "Failed to fetch programs");
     }
-  };
 
-  useEffect(() => {
-    fetchPrograms();
-  }, []);
+    const data = await res.json();
+    console.log("Fetched company programs:", data);
+    const parsedPrograms = data.map((program: any) => ({
+      ...program,
+      createdAt: toDate(program.createdAt),
+      lastUpdated: toDate(program.updatedAt || program.lastUpdated || program.createdAt),
+    }));
+    setPrograms(parsedPrograms);
+  } catch (err: any) {
+    console.error("Error fetching programs:", err);
+    setError(err.message);
+  } finally {
+    setLoading(false);
+  }
+}, []); // add dependencies if needed
+
+// ✅ Use it in useEffect
+useEffect(() => {
+  fetchPrograms();
+}, [fetchPrograms]);
 
   const handleAddProgram = async () => {
     try {

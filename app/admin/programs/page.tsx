@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -32,7 +34,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 type Status = "Active" | "Paused" | "Closed";
-type Type = "Public" | "Private";
 
 type RewardRange = {
   min: number;

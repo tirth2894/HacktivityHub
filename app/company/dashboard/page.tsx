@@ -1,5 +1,8 @@
 "use client";
 
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useState, useEffect } from "react";
 import {
   Card,
@@ -70,6 +73,7 @@ export default function CompanyDashboard() {
   const [rewardsOverTime, setRewardsOverTime] = useState<any[]>([]);
 
 
+ useEffect(() => {
   const fetchCompanyData = async () => {
     try {
       setLoading(true);
@@ -80,16 +84,15 @@ export default function CompanyDashboard() {
       console.log(data);
       setCompanyData(data);
     } catch (err: any) {
-      console.error("Error fetching company data:", err);
       setError(err.message);
+      console.log("Error fetching company data:", err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    fetchCompanyData();
-  }, []);
+  fetchCompanyData();
+}, []); 
 
   // ---- 1. Process Bug Types (Bar Chart) ----
   const processBugTypes = (data: any[]) => {
@@ -214,7 +217,7 @@ export default function CompanyDashboard() {
   }, [companyReports, companyData]);
 
 
-
+useEffect(() => {
   const fetchReports = async () => {
     try {
       const res = await fetch('/api/report/viewReport/viewCompanyReports');
@@ -225,18 +228,14 @@ export default function CompanyDashboard() {
       setTopVulnerabilities(processBugTypes(data));
       setStatusData(processStatusData(data));
       setSeverityData(processSeverityData(data));
-      
-
-
-
     } catch (err) {
       console.error("Error fetching reports:", err);
     }
   };
 
-  useEffect(() => {
-    fetchReports();
-  }, []);
+  fetchReports();
+}, []); 
+
 
 
   console.log(1)
@@ -299,7 +298,13 @@ export default function CompanyDashboard() {
 
   const totalPages = Math.ceil(filteredPrograms.length / pageSize);
   const paginatedPrograms = filteredPrograms.slice((page - 1) * pageSize, page * pageSize);
-
+const Loader = () => (
+  <div className="flex flex-col items-center justify-center py-20">
+    <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full"></div>
+    <p className="mt-4 text-muted-foreground text-lg">Loading Details...</p>
+  </div>
+)
+if (loading) return <Loader />
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-8">
       {/* Heading */}
