@@ -18,14 +18,11 @@ import {
 } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-
+import { useEffect, useState } from "react"
+import { set } from "date-fns"
+import { useMemo } from "react";
 export default function AdminProfile() {
-  const stats = [
-    { title: "Total Users", value: "14", icon: <Users className="w-6 h-6 text-primary" /> },
-    { title: "Evaluator Users", value: "5", icon: <Users className="w-6 h-6 text-primary" /> },
-    { title: "Hacker Users", value: "5", icon: <Users className="w-6 h-6 text-primary" /> },
-    { title: "Company Users", value: "4", icon: <Users className="w-6 h-6 text-primary" /> },
-  ]
+  
 
   // More than 5, but only 5 will be visible (scroll for the rest)
   const recentActions = [
@@ -38,6 +35,157 @@ export default function AdminProfile() {
     { name: "Escalated critical report", time: "1w ago" },
     { name: "Updated security policies", time: "2w ago" },
   ]
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isChangePasswordDialogOpen, setIsChangePasswordDialogOpen] = useState(false);
+  const [adminData, setAdminData] = useState<any>(null);
+  const [name, setName] = useState(adminData?.username || "");
+  const [email, setEmail] = useState(adminData?.email || "");
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [users, setUsers] = useState<Array<any>>([]);
+  const roleCounts = useMemo(() => {
+  return users.reduce(
+    (acc, user) => {
+      if (user.role === "hacker") acc.hacker++;
+      if (user.role === "evaluator") acc.evaluator++;
+      if (user.role === "company") acc.company++;
+      return acc;
+    },
+    { hacker: 0, evaluator: 0, company: 0 }
+  );
+}, [users]);
+  const stats = [
+    { title: "Total Users", value: users.length - 1 , icon: <Users className="w-6 h-6 text-primary" /> },
+    { title: "Evaluator Users", value: roleCounts.evaluator, icon: <Users className="w-6 h-6 text-primary" /> },
+    { title: "Hacker Users", value: roleCounts.hacker, icon: <Users className="w-6 h-6 text-primary" /> },
+    { title: "Company Users", value: roleCounts.company, icon: <Users className="w-6 h-6 text-primary" /> },
+  ]
+  const fetchAdmin = async () => {
+    try {
+      const res = await fetch("/api/user/viewUser", {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { "Accept": "application/json" },
+      });
+
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || `Error ${res.status}`);
+      }
+
+      const data = await res.json();
+      console.log("Admin data fetched:", data);
+      setAdminData(data);
+      setName(data.username);
+      setEmail(data.email);
+    } catch (err: any) {
+      console.error("Failed to fetch company profile:", err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAdmin();
+  }, []);
+
+ 
+
+  useEffect(() => {
+    async function fetchAdminData() {
+      try {
+        setLoading(true);
+        const res = await fetch("/api/admin/viewData");
+        const data = await res.json();
+        console.log(data)
+        if (!res.ok) {
+          console.error("Error fetching data:", data.error);
+          setLoading(false);
+          return;
+        }
+
+        const users = data.users || [];
+        setUsers(users);
+        console.log("Fetched users:", users);
+
+
+      } catch (error) {
+        console.error("Fetch error:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchAdminData();
+  }, []);
+
+  const handleChangePassword = async () => {
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return alert("Please fill in all fields.");
+    }
+
+    if (newPassword !== confirmPassword) {
+      return alert("New password and confirmation do not match.");
+    }
+
+    try {
+      const res = await fetch('/api/user/updateUser', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          curPassword: currentPassword,
+          password: newPassword,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to change password");
+      }
+
+      alert("Password changed successfully!");
+      // Clear fields (optional)
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setIsChangePasswordDialogOpen(false);
+    } catch (err: any) {
+      alert(err.message || "Something went wrong");
+    }
+  };
+
+  const handleProfileUpdate = async () => {
+    if (!name || !email) return alert("Please fill all fields");
+
+    try {
+      const res = await fetch("/api/user/updateUser", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: name, email }),
+      });
+
+      const data = await res.json();
+      console.log(data)
+      if (!res.ok) throw new Error(data.message);
+
+      alert("Profile updated successfully!");
+      // await fetchCompany();
+      await fetchAdmin();
+      // optionally refresh data
+    } catch (err: any) {
+      alert(err.message || "Failed to update profile");
+    }
+    finally {
+      setIsEditDialogOpen(false);
+    }
+  };
 
   return (
     <div className="container mx-auto p-6">
@@ -55,9 +203,9 @@ export default function AdminProfile() {
                 A
               </AvatarFallback>
             </Avatar>
-            <h2 className="mt-4 text-3xl font-bold tracking-tight">Admin User</h2>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight">{adminData?.username}</h2>
             <p className="text-muted-foreground flex items-center gap-2 text-sm">
-              <Mail className="w-4 h-4" /> admin@hacktivityhub.com
+              <Mail className="w-4 h-4" /> {adminData?.email}
             </p>
             <Separator className="my-4 w-full" />
             <div className="flex flex-wrap justify-center gap-2 mt-2">
@@ -69,9 +217,9 @@ export default function AdminProfile() {
 
           {/* Push buttons to bottom */}
           <div className="flex flex-col gap-4 mt-auto w-full">
-            <Dialog>
+            <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="w-full py-4 gap-2">
+                <Button variant="outline" size="sm" className="w-full py-4 gap-2" onClick={() => setIsEditDialogOpen(true)}>
                   Edit Profile
                 </Button>
               </DialogTrigger>
@@ -82,22 +230,22 @@ export default function AdminProfile() {
                 <div className="grid gap-4 py-4">
                   <div>
                     <Label htmlFor="name">Name</Label>
-                    <Input id="name" placeholder="Admin User" className="mt-1" />
+                    <Input id="name" placeholder="Admin User" className="mt-1" value={name} onChange={(e) => setName(e.target.value)} />
                   </div>
                   <div>
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="admin@hacktivityhub.com" className="mt-1" />
+                    <Input id="email" type="email" placeholder="admin@hacktivityhub.com" className="mt-1" value={email} onChange={(e) => setEmail(e.target.value)} />
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button className="w-full">Save Changes</Button>
+                  <Button className="w-full" onClick={handleProfileUpdate}>Save Changes</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
 
-            <Dialog>
+            <Dialog open={isChangePasswordDialogOpen} onOpenChange={setIsChangePasswordDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="w-full py-4 gap-2">
+                <Button variant="outline" size="sm" className="w-full py-4 gap-2" onClick={() => setIsChangePasswordDialogOpen(true)}>
                   Change Password
                 </Button>
               </DialogTrigger>
@@ -108,19 +256,19 @@ export default function AdminProfile() {
                 <div className="grid gap-4 py-4">
                   <div>
                     <Label htmlFor="current-password">Current Password</Label>
-                    <Input id="current-password" type="password" placeholder="••••••••" className="mt-1" />
+                    <Input id="current-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setCurrentPassword(e.target.value)} />
                   </div>
                   <div>
                     <Label htmlFor="new-password">New Password</Label>
-                    <Input id="new-password" type="password" placeholder="••••••••" className="mt-1" />
+                    <Input id="new-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setNewPassword(e.target.value)} />
                   </div>
                   <div>
                     <Label htmlFor="confirm-password">Confirm Password</Label>
-                    <Input id="confirm-password" type="password" placeholder="••••••••" className="mt-1" />
+                    <Input id="confirm-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setConfirmPassword(e.target.value)} />
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button className="w-full">Update Password</Button>
+                  <Button className="w-full" onClick={handleChangePassword}>Update Password</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -135,10 +283,11 @@ export default function AdminProfile() {
         <div className="col-span-1 md:col-span-2 flex flex-col gap-6 h-full">
           {/* Stats */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+
             {stats.map((stat, index) => (
               <Card key={index} className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
                 <div className="p-2 bg-primary/10 rounded-full">{stat.icon}</div>
-                <p className="text-xl font-bold text-primary">{stat.value}</p>
+                <p className="text-xl font-bold text-primary">{stat.value > 0 ? stat.value : 0}</p>
                 <p className="text-xs text-muted-foreground text-center">{stat.title}</p>
               </Card>
             ))}
@@ -167,6 +316,7 @@ export default function AdminProfile() {
             </div>
           </Card>
         </div>
+
       </div>
     </div>
   )

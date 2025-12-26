@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
 
     // 8️⃣ Return success response
     return NextResponse.json(
-      { success: true, evaluator: evaluatorData },
+      { evaluator: evaluatorData },
       { status: 201 }
     );
   } catch (error: any) {

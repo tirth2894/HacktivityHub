@@ -41,10 +41,10 @@ export default function TeamPage() {
   // const [team, setTeam] = useState(initialTeam)
   // const [reports] = useState(initialReports)
   const [search, setSearch] = useState("")
- const [sortConfig, setSortConfig] = useState<{
-  key: keyof any
-  direction: "asc" | "desc"
-} | null>(null);
+  const [sortConfig, setSortConfig] = useState<{
+    key: keyof any
+    direction: "asc" | "desc"
+  } | null>(null);
 
   const [newMember, setNewMember] = useState({
     name: "",
@@ -60,7 +60,7 @@ export default function TeamPage() {
   const [members, setMembers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [reports, setReports] = useState<any[]>([])
-const [addDialogOpen, setAddDialogOpen] = useState(false)
+  const [addDialogOpen, setAddDialogOpen] = useState(false)
 
   const handleAddMember = async () => {
     const { name, email, password, confirmPassword } = newMember;
@@ -93,20 +93,9 @@ const [addDialogOpen, setAddDialogOpen] = useState(false)
       }
 
       alert("Evaluator added successfully!");
-      setMembers([
-        ...members,
-        {
-          id: data.userId,
-          username: name,
-          email,
-          accountStatus: "active",
-          reportsAssigned: 0,
-          reportsReviewed: 0,
-          rewards: 0,
-        },
-      ]);
+     await fetchTeamMembers();
       setNewMember({ name: "", email: "", password: "", confirmPassword: "" });
-setAddDialogOpen(false);
+      setAddDialogOpen(false);
     } catch (error) {
       console.error(error);
       alert("An unexpected error occurred");
@@ -144,34 +133,34 @@ setAddDialogOpen(false);
     fetchTeamMembers()
   }, [])
 
-   const fetchCompanyReports = async () => {
-        try {
-          const res = await fetch('/api/report/viewReport/viewCompanyReports/', {
-            method: 'GET',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            credentials: 'include', // ensures JWT/session cookies are sent
-          });
-  
-          if (!res.ok) {
-            console.error('Failed to fetch company reports:', res.statusText);
-            return;
-          }
-  
-          const data = await res.json();
-          console.log(data)
-          setReports(data);
-        } catch (error) {
-          console.error('Error fetching company reports:', error);
-        } finally {
-          setLoading(false);
-        }
-      };
-     useEffect(() => {
-        fetchCompanyReports();
-    }, []);
-  
+  const fetchCompanyReports = async () => {
+    try {
+      const res = await fetch('/api/report/viewReport/viewCompanyReports/', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include', // ensures JWT/session cookies are sent
+      });
+
+      if (!res.ok) {
+        console.error('Failed to fetch company reports:', res.statusText);
+        return;
+      }
+
+      const data = await res.json();
+      console.log(data)
+      setReports(data);
+    } catch (error) {
+      console.error('Error fetching company reports:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => {
+    fetchCompanyReports();
+  }, []);
+
   // Filtering
   const filteredTeam = members.filter((member) => {
     return member?.username?.toLowerCase().includes(search.toLowerCase())
@@ -179,22 +168,22 @@ setAddDialogOpen(false);
 
   // Sorting
   const sortedTeam = [...filteredTeam].sort((a, b) => {
-  if (!sortConfig) return 0;
+    if (!sortConfig) return 0;
 
-  const { key, direction } = sortConfig;
-  const order = direction === "asc" ? 1 : -1;
+    const { key, direction } = sortConfig;
+    const order = direction === "asc" ? 1 : -1;
 
-  const valA = a[key] ?? 0;
-  const valB = b[key] ?? 0;
+    const valA = a[key] ?? 0;
+    const valB = b[key] ?? 0;
 
-  // Convert numeric strings to numbers for sorting
-  const aNum = isNaN(Number(valA)) ? valA : Number(valA);
-  const bNum = isNaN(Number(valB)) ? valB : Number(valB);
+    // Convert numeric strings to numbers for sorting
+    const aNum = isNaN(Number(valA)) ? valA : Number(valA);
+    const bNum = isNaN(Number(valB)) ? valB : Number(valB);
 
-  if (aNum < bNum) return -1 * order;
-  if (aNum > bNum) return 1 * order;
-  return 0;
-});
+    if (aNum < bNum) return -1 * order;
+    if (aNum > bNum) return 1 * order;
+    return 0;
+  });
 
   const requestSort = (key: keyof typeof members[0]) => {
     let direction: "asc" | "desc" = "asc"
@@ -233,85 +222,120 @@ setAddDialogOpen(false);
     )
   }
 
-  const handleAssign = () => {
-    if (selectedMember && selectedReports.length > 0) {
-      console.log("Assigning reports:", selectedReports, "to member:", selectedMember)
-      // You can integrate backend call here
+  const handleAssign = async () => {
+    if (!selectedMember || selectedReports.length === 0) return;
+
+    try {
+      console.log(
+        "Assigning reports:",
+        selectedReports,
+        "to member:",
+        selectedMember
+      );
+
+      const res = await fetch("/api/report/assignReport/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          reportIds: selectedReports,
+          memberId: selectedMember,
+        }),
+      });
+
+      const data = await res.json();
+      console.log(data)
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to assign reports");
+      }
+
+      console.log("Assignment successful:", data);
+
+      // Optional: refresh data / show toast
+      // router.refresh();
+      // toast.success("Reports assigned successfully");
+    } catch (error) {
+      console.error("Error assigning reports:", error);
+      // toast.error("Assignment failed");
+    } finally {
+      setSelectedReports([]);
+      setSelectedMember(null);
+      setAssignDialogOpen(false);
+      await fetchCompanyReports();
+      await fetchTeamMembers();
     }
-    setSelectedReports([])
-    setSelectedMember(null)
-    setAssignDialogOpen(false)
-  }
+  };
+
 
   const handleStatusChange = async (memberId: string, currentStatus: string) => {
-  try {
-    // Determine next status
-    const newStatus =
-      currentStatus.toLowerCase() === "active" ? "inactive" : "active";
+    try {
+      // Determine next status
+      const newStatus =
+        currentStatus.toLowerCase() === "active" ? "inactive" : "active";
 
-    const res = await fetch("/api/evaluators/updateTeam", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        evaluatorId: memberId,
-        newStatus,
-      }),
-      credentials: "include", // send cookies for JWT
-    });
+      const res = await fetch("/api/evaluators/updateTeam", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          evaluatorId: memberId,
+          newStatus,
+        }),
+        credentials: "include", // send cookies for JWT
+      });
 
-    const data = await res.json();
-    if (!res.ok) {
-      console.error("Error updating evaluator:", data.error);
-      alert(data.error || "Failed to update evaluator");
-      return;
+      const data = await res.json();
+      if (!res.ok) {
+        console.error("Error updating evaluator:", data.error);
+        alert(data.error || "Failed to update evaluator");
+        return;
+      }
+
+      // ✅ Update UI
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === memberId ? { ...m, accountStatus: newStatus } : m
+        )
+      );
+
+      alert(`Evaluator status updated to ${newStatus}`);
+    } catch (error) {
+      console.error("Error updating evaluator:", error);
+      alert("An unexpected error occurred");
     }
+  };
 
-    // ✅ Update UI
-    setMembers((prev) =>
-      prev.map((m) =>
-        m.id === memberId ? { ...m, accountStatus: newStatus } : m
-      )
-    );
+  const handleDeleteEvaluator = async (memberId: string) => {
+    if (!confirm("Are you sure you want to delete this evaluator?")) return;
 
-    alert(`Evaluator status updated to ${newStatus}`);
-  } catch (error) {
-    console.error("Error updating evaluator:", error);
-    alert("An unexpected error occurred");
-  }
-};
+    try {
+      const res = await fetch("/api/evaluators/updateTeam", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          evaluatorId: memberId,
+          newStatus: "deleted",
+        }),
+        credentials: "include",
+      });
 
-const handleDeleteEvaluator = async (memberId: string) => {
-  if (!confirm("Are you sure you want to delete this evaluator?")) return;
+      const data = await res.json();
+      if (!res.ok) {
+        console.error("Error deleting evaluator:", data.error);
+        alert(data.error || "Failed to delete evaluator");
+        return;
+      }
 
-  try {
-    const res = await fetch("/api/evaluators/updateTeam", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        evaluatorId: memberId,
-        newStatus: "deleted",
-      }),
-      credentials: "include",
-    });
-
-    const data = await res.json();
-    if (!res.ok) {
-      console.error("Error deleting evaluator:", data.error);
-      alert(data.error || "Failed to delete evaluator");
-      return;
+      setMembers((prev) => prev.filter((m) => m.id !== memberId));
+      alert("Evaluator deleted successfully");
+    } catch (error) {
+      console.error("Error deleting evaluator:", error);
+      alert("An unexpected error occurred");
     }
-
-    setMembers((prev) => prev.filter((m) => m.id !== memberId));
-    alert("Evaluator deleted successfully");
-  } catch (error) {
-    console.error("Error deleting evaluator:", error);
-    alert("An unexpected error occurred");
-  }
-};
+  };
 
   if (loading) return <p>Loading team members...</p>
 
-  if (members.length === 0) return <p>No team members found.</p>
   return (
     <div className="space-y-6 p-6 max-w-7xl mx-auto">
       {/* Heading */}
@@ -436,13 +460,13 @@ const handleDeleteEvaluator = async (memberId: string) => {
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
                         className="text-destructive"
-                         onClick={() => handleDeleteEvaluator(member.id)}
+                        onClick={() => handleDeleteEvaluator(member.userId)}
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
                         Delete
                       </DropdownMenuItem>
                       <DropdownMenuItem
-                       onClick={() => handleStatusChange(member.id, member.accountStatus)}
+                        onClick={() => handleStatusChange(member.userId, member.accountStatus)}
                       >
                         {member.accountStatus === "active" ? (
                           <>
@@ -534,12 +558,13 @@ const handleDeleteEvaluator = async (memberId: string) => {
             <DialogTitle>
               Assign Reports to   {" "}
               {selectedMember &&
-                  members.find((m) => m.id === selectedMember)?.username}
+                members.find((m) => m.id === selectedMember)?.username}
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
-            {reports.filter((r) => r.status.toLowerCase() === "open").map((report) => (
+            {reports.filter((r) => r.status.toLowerCase() === "open" &&
+      (!r.handledBy || r.handledBy.length === 0)).map((report) => (
               <div
                 key={report.id}
                 className="flex items-center space-x-2 rounded-md border p-2 cursor-pointer hover:bg-muted/50"

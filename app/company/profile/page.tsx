@@ -158,46 +158,8 @@ export default function HackerProfile() {
       fetchTeamMembers()
     }, [])
  
-  const companyEvaluators = [
-    {
-      name: 'Alice Johnson',
-      avatar: '/images/avatars/alice.jpg', // Placeholder path
-      role: 'Evaluator',
-      reports: 125, // Total reports processed/evaluated
-      vulnerabilitiesFixed: 85 // Total vulnerabilities confirmed and fixed
-    },
-    {
-      name: 'Bob Smith',
-      avatar: '/images/avatars/bob.jpg', // Placeholder path
-      role: 'Evaluator',
-      reports: 98,
-      vulnerabilitiesFixed: 64
-    },
-    {
-      name: 'Charlie Davis',
-      avatar: '/images/avatars/charlie.jpg', // Placeholder path
-      role: 'Evaluator',
-      reports: 72,
-      vulnerabilitiesFixed: 51
-    },
-    {
-      name: 'Diana Lee',
-      avatar: '/images/avatars/diana.jpg', // Placeholder path
-      role: 'Evaluator',
-      reports: 55,
-      vulnerabilitiesFixed: 38
-    },
-    {
-      name: 'Ethan Hunt',
-      avatar: '/images/avatars/ethan.jpg', // Placeholder path
-      role: 'Evaluator',
-      reports: 40,
-      vulnerabilitiesFixed: 30
-    },
-  ];
 
   return (
-
     <div className="container mx-auto p-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
         <h1 className="text-3xl text-primary font-bold">Profile</h1>
