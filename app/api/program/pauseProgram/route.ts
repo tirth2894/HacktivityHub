@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
     // 2️⃣ Parse request body
     const { programId } = await req.json();
     if (!programId) {
+      console.log('okk')
       return NextResponse.json({ error: "Program ID is required" }, { status: 400 });
     }
 
@@ -57,9 +58,9 @@ export async function POST(req: NextRequest) {
     const currentStatus = programData.status;
     let newStatus = currentStatus;
 
-    if (currentStatus === "active") {
+    if (currentStatus.toLowerCase() === "active") {
       newStatus = "paused";
-    } else if (currentStatus === "paused") {
+    } else if (currentStatus.toLowerCase() === "paused") {
       newStatus = "active";
     } else {
       return NextResponse.json(

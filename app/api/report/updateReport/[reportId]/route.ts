@@ -5,9 +5,11 @@ import { firestore as db } from "@/lib/firebaseAdmin";
 import { getToken } from "next-auth/jwt";
 import { NextRequest } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
+import { FieldValue } from "firebase-admin/firestore";
+import { update } from "firebase/database";
 
-export async function PUT( req: NextRequest, context: { params: Promise<{ reportId: string }> }) 
-{
+
+export async function PUT(req: NextRequest, context: { params: Promise<{ reportId: string }> }) {
   try {
     const token = await getToken({ req });
     if (!token?.id) {
@@ -63,11 +65,59 @@ export async function PUT( req: NextRequest, context: { params: Promise<{ report
     // Remove ID if client sends it
     delete data.id;
 
+
+    //-----------------------------------------------
+    // Reputation change based on status
+    //-----------------------------------------------
+    let reputationDelta = 0;
+
+    if (data.status === "Resolved") {
+      reputationDelta = 100;
+    } else if (data.status === "Not Applicable") {
+      reputationDelta = -50;
+    }
+
+    // Apply to report
+    if (reputationDelta !== 0) {
+      data.reputationChange = reputationDelta;
+    }
+
     //-----------------------------------------------
     // Firestore update
     //-----------------------------------------------
     const ref = db.collection("reports").doc(reportId);
     await ref.set(data, { merge: true });
+
+    //-----------------------------------------------
+// Update hacker reward & reputation points
+//-----------------------------------------------
+if (
+  Array.isArray(data.hackerIds) &&
+  data.hackerIds.length > 0
+) {
+  const hackerId = data.hackerIds[0];
+  const hackerRef = db.collection("Hackers").doc(hackerId);
+
+  const hackerUpdate: any = {
+    updatedAt: Timestamp.now(),
+  };
+
+  // Reward points (only if present)
+  if (data.rewardPoints) {
+    hackerUpdate.rewardPoints = FieldValue.increment(Number(data.rewardPoints));
+  }
+
+  // Reputation change (Resolved / Not Applicable)
+  if (reputationDelta !== 0) {
+    hackerUpdate.reputationPoints = FieldValue.increment(reputationDelta);
+  }
+
+  // Only write if something actually changes
+  if (Object.keys(hackerUpdate).length > 1) {
+    await hackerRef.set(hackerUpdate, { merge: true });
+  }
+}
+
 
     return new Response(JSON.stringify({ success: true, id: reportId }), { status: 200 });
 

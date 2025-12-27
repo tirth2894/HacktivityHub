@@ -97,10 +97,12 @@ export default function HackerDashboard() {
         const now = Date.now();
         const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
 
-        const recentReports = data.filter((report: { createdAt: { _seconds: number; }; }) => {
-          const reportTime = report.createdAt._seconds * 1000;
-          return reportTime >= sevenDaysAgo;
-        });
+        const recentReports = data.filter(
+        (report: { updatedAt?: { _seconds: number } }) => {
+          if (!report.updatedAt?._seconds) return false;
+          return report.updatedAt._seconds * 1000 >= sevenDaysAgo;
+        }
+      );
         setRecentReports(recentReports);
 
       } catch (err) {

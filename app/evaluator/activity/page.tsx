@@ -40,7 +40,7 @@ interface ReportPayload {
   rewardPoints: number;
   reputationChange: number;
   severity: string;
-  status: string ;
+  status: string;
   isPublic: boolean;
   bugType: string;
   handledBy: string[];
@@ -76,6 +76,7 @@ export default function ActivityPage() {
   const [newMessage, setNewMessage] = useState("");
   const [isResolveDialogOpen, setIsResolveDialogOpen] = useState(false);
   const [rewardPoints, setRewardPoints] = useState("");
+  const [pendingStatus, setPendingStatus] = useState<string | null>(null);
 
 
   const sendMessage = async (p0: { image?: File; message?: string }) => {
@@ -121,7 +122,7 @@ export default function ActivityPage() {
   useEffect(() => {
     async function fetchUser() {
       try {
-        
+
         const res = await fetch("/api/user/viewUser", {
           method: "GET",
           headers: {
@@ -189,9 +190,10 @@ export default function ActivityPage() {
       const reportArray = Array.isArray(data.reports) ? data.reports : [];
       console.log("Processed report array:", reportArray);
       setReports(reportArray);
-      if (reportArray.length > 0) {
-        setSelectedReport(reportArray[0]);
-      }
+      // if (reportArray.length > 0) {
+      //   setSelectedReport(reportArray[0]);
+      // }
+      setSelectedReport((prev) => syncSelectedReport(reportArray, prev));
 
     } catch (error) {
       console.error("Error fetching evaluator reports:", error);
@@ -203,6 +205,17 @@ export default function ActivityPage() {
   useEffect(() => {
     fetchReports();
   }, []);
+
+  const syncSelectedReport = (
+    reports: any[],
+    current: ReportPayload | null
+  ) => {
+    if (!reports.length) return null;
+
+    if (!current) return reports[0];
+
+    return reports.find((r) => r.id === current.id) ?? reports[0];
+  };
 
   function formatFirestoreTimestamp(timestamp: any) {
     if (!timestamp?._seconds) return "—";
@@ -303,11 +316,43 @@ export default function ActivityPage() {
 
   };
 
-  const handleMarkAs = (value:string) => {
+  const handleMarkAs = async (value: string) => {
     console.log("Marked as:", value);
+    if (!selectedReport) return;
+    console.log("Selected Report:", selectedReport);
+    const updated = {
+      ...selectedReport,
+      status: value,
+    };
+    const res = await updateReport(updated);
+    if (res.ok) {
 
+      try {
+        // Create FormData
+        const formData = new FormData();
+        formData.append("reportId", selectedReport.id);
+        formData.append("type", "system");
+        formData.append("message", "Changed report status to " + value + " by " + user?.username + ".");
+
+        // Send request
+        const res = await fetch("/api/chat/createChat", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          console.error("Failed to send message:", err);
+        } else {
+          setNewMessage("");
+        }
+      } catch (error) {
+        console.error("Error sending message:", error);
+      }
+    }
     // updateReport({ status: value });
   };
+
 
   // Common update function
 
@@ -363,7 +408,22 @@ export default function ActivityPage() {
         throw new Error(error.message || "Failed to update report");
       }
       else {
-        await fetchReports();
+        const updatedData = payload;
+
+        setReports((prev) => {
+          const updatedReports = prev.map((r) =>
+            r.id === data.id ? { ...r, ...updatedData } : r
+          );
+
+          // keep selected report synced
+          setSelectedReport((prevSelected) =>
+            prevSelected?.id === data.id
+              ? { ...prevSelected, ...updatedData }
+              : prevSelected
+          );
+
+          return updatedReports;
+        });
       }
 
       return res;
@@ -542,6 +602,7 @@ export default function ActivityPage() {
                                   <DropdownMenuItem onClick={() => handleMarkAs("Informative")}>Informative</DropdownMenuItem>
                                   <DropdownMenuItem
                                     onClick={() => {
+                                      setPendingStatus("Resolved");
                                       setIsResolveDialogOpen(true);
                                     }}
                                   >
@@ -577,10 +638,44 @@ export default function ActivityPage() {
 
                           <Button
                             className="w-full"
-                            onClick={() => {
-                              // handleMarkAs("Resolved", rewardPoints);
+                            onClick={async () => {
+                              if (!pendingStatus || !selectedReport) return;
+                              const points = Number(rewardPoints);
+
+                              // ❌ block zero or negative
+                              if (!points || points <= 0) {
+                                alert("Reward points must be greater than 0");
+                                return;
+                              }
+
+                              const updated: ReportPayload = {
+                                ...selectedReport,
+                                status: pendingStatus,
+                                rewardPoints: Number(rewardPoints) || 0,
+                              };
+
+                              const res = await updateReport(updated);
+
+                              if (res.ok) {
+                                // 🔔 System message
+                                const formData = new FormData();
+                                formData.append("reportId", selectedReport.id);
+                                formData.append("type", "system");
+                                formData.append(
+                                  "message",
+                                  `Changed report status to ${pendingStatus} with ${rewardPoints} reward points by ${user?.username}.`
+                                );
+
+                                await fetch("/api/chat/createChat", {
+                                  method: "POST",
+                                  body: formData,
+                                });
+                              }
+
+                              // cleanup
                               setIsResolveDialogOpen(false);
                               setRewardPoints("");
+                              setPendingStatus(null);
                             }}
                           >
                             Submit
@@ -709,7 +804,7 @@ export default function ActivityPage() {
                         Evidence
                       </h4>
                       <ul className="list-disc list-inside text-primary">
-                        {selectedReport.evidence.map((file:any, i) => (
+                        {selectedReport.evidence.map((file: any, i) => (
                           <li key={i}>
                             <a
                               href={file.url}

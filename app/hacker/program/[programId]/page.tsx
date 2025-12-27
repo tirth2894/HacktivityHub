@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlusCircle, Search,  ChevronLeft, Link } from 'lucide-react';
+import { PlusCircle, Search, ChevronLeft, Link } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 
@@ -85,7 +85,10 @@ export default function ProgramPage() {
           {/* Redirect to dedicated bug report form page */}
           <Button
             size="lg"
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
+            className={`bg-primary text-primary-foreground hover:bg-primary/90
+    ${program.status.toLowerCase() === "paused" ? "opacity-50 cursor-not-allowed" : ""}
+  `}
+            disabled={program.status.toLowerCase() === "paused"}
             onClick={() =>
               router.push(
                 `/hacker/program/${programId}/reportform?companyId=${program.companyId}&companyName=${encodeURIComponent(program.companyName)}`
@@ -177,14 +180,14 @@ export default function ProgramPage() {
           </CardContent>
         </Card>
 
-         <Card className="bg-card text-card-foreground border-border md:col-span-3">
+        <Card className="bg-card text-card-foreground border-border md:col-span-3">
           <CardHeader>
             <CardTitle className="flex text-xl items-center">
               Reward Summary
             </CardTitle>
           </CardHeader>
           <CardContent>
-             <div className="pl-6">
+            <div className="pl-6">
               <ul className="list-disc text-sm text-foreground space-y-1">
                 <li>
                   <span className="font-medium ">Critical:</span> {program.rewardSummary.critical.min} - {program.rewardSummary.critical.max}
