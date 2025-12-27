@@ -2,7 +2,7 @@
 import { signOut } from "next-auth/react";
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Mail, ShieldCheck, Trophy,  Award } from "lucide-react"
+import { Mail, ShieldCheck, Trophy, Award } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -54,48 +54,48 @@ export default function HackerProfile() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-const [currentPassword, setCurrentPassword] = useState('');
-const [newPassword, setNewPassword] = useState('');
-const [confirmPassword, setConfirmPassword] = useState('');
-const [isChangePasswordDialogOpen, setIsChangePasswordDialogOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isChangePasswordDialogOpen, setIsChangePasswordDialogOpen] = useState(false);
 
-const handleChangePassword = async () => {
-  if (!currentPassword || !newPassword || !confirmPassword) {
-    return alert("Please fill in all fields.");
-  }
-
-  if (newPassword !== confirmPassword) {
-    return alert("New password and confirmation do not match.");
-  }
-
-  try {
-    const res = await fetch('/api/user/updateUser', {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        curPassword: currentPassword,
-        password: newPassword,
-      }),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      throw new Error(data.message || "Failed to change password");
+  const handleChangePassword = async () => {
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return alert("Please fill in all fields.");
     }
 
-    alert("Password changed successfully!");
-    // Clear fields (optional)
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setIsChangePasswordDialogOpen(false);
-  } catch (err: any) {
-    alert(err.message || "Something went wrong");
-  }
-};
+    if (newPassword !== confirmPassword) {
+      return alert("New password and confirmation do not match.");
+    }
+
+    try {
+      const res = await fetch('/api/user/updateUser', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          curPassword: currentPassword,
+          password: newPassword,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to change password");
+      }
+
+      alert("Password changed successfully!");
+      // Clear fields (optional)
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setIsChangePasswordDialogOpen(false);
+    } catch (err: any) {
+      alert(err.message || "Something went wrong");
+    }
+  };
 
 
   useEffect(() => {
@@ -154,7 +154,7 @@ const handleChangePassword = async () => {
 
   const handleUpdateProfile = async () => {
     try {
-      console.log(name,email)
+      console.log(name, email)
       const res = await fetch('/api/hacker/updateHacker', {
         method: 'PATCH',
         headers: {
@@ -184,7 +184,7 @@ const handleChangePassword = async () => {
   const stats = [
     {
       title: "Global Rank",
-      value: hacker?.rank ?? 0,
+      value: hacker?.rank && hacker.rank > 0 ? hacker.rank : " - ",
       icon: <Trophy className="w-6 h-6 text-primary" />,
     },
     {

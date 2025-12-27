@@ -71,10 +71,20 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ reportI
     //-----------------------------------------------
     let reputationDelta = 0;
 
-    if (data.status === "Resolved") {
-      reputationDelta = 100;
-    } else if (data.status === "Not Applicable") {
-      reputationDelta = -50;
+    if (data.status.toLowerCase() === "resolved" && data.severity.toLowerCase() === "critical") {
+      reputationDelta = 40;
+    }
+    else if (data.status.toLowerCase() === "resolved" && data.severity.toLowerCase() === "high") {
+      reputationDelta = 30;
+    }
+    else if (data.status.toLowerCase() === "resolved" && data.severity.toLowerCase() === "medium") {
+      reputationDelta = 20;
+    }
+    else if (data.status.toLowerCase() === "resolved" && data.severity.toLowerCase() === "low") {
+      reputationDelta = 10;
+    }
+    else if (data.status.toLowerCase() === "not applicable") {
+      reputationDelta = -5;
     }
 
     // Apply to report
@@ -89,34 +99,63 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ reportI
     await ref.set(data, { merge: true });
 
     //-----------------------------------------------
-// Update hacker reward & reputation points
-//-----------------------------------------------
-if (
-  Array.isArray(data.hackerIds) &&
-  data.hackerIds.length > 0
-) {
-  const hackerId = data.hackerIds[0];
-  const hackerRef = db.collection("Hackers").doc(hackerId);
+    // Update hacker reward & reputation points
+    //-----------------------------------------------
+    if (
+      Array.isArray(data.hackerIds) &&
+      data.hackerIds.length > 0
+    ) {
+      const hackerId = data.hackerIds[0];
+      const hackerRef = db.collection("Hackers").doc(hackerId);
 
-  const hackerUpdate: any = {
-    updatedAt: Timestamp.now(),
-  };
+      const hackerUpdate: any = {
+        updatedAt: Timestamp.now(),
+      };
 
-  // Reward points (only if present)
-  if (data.rewardPoints) {
-    hackerUpdate.rewardPoints = FieldValue.increment(Number(data.rewardPoints));
-  }
+      // Reward points (only if present)
+      if (data.rewardPoints) {
+        hackerUpdate.rewardPoints = FieldValue.increment(Number(data.rewardPoints));
+      }
 
-  // Reputation change (Resolved / Not Applicable)
-  if (reputationDelta !== 0) {
-    hackerUpdate.reputationPoints = FieldValue.increment(reputationDelta);
-  }
+      // Reputation change (Resolved / Not Applicable)
+      if (reputationDelta !== 0) {
+        hackerUpdate.reputationPoints = FieldValue.increment(reputationDelta);
+      }
 
-  // Only write if something actually changes
-  if (Object.keys(hackerUpdate).length > 1) {
-    await hackerRef.set(hackerUpdate, { merge: true });
-  }
-}
+      // Only write if something actually changes
+      if (Object.keys(hackerUpdate).length > 1) {
+        await hackerRef.set(hackerUpdate, { merge: true });
+      }
+    }
+    //-----------------------------------------------
+    // Update global rank based on rewardPoints
+    // ONLY when rewardPoints > 0
+    //-----------------------------------------------
+    if (data.status.toLowerCase() === "resolved") {
+
+      if (Number(data.rewardPoints) > 0) {
+        const hackersSnap = await db
+          .collection("Hackers")
+          .orderBy("rewardPoints", "desc")
+          .get();
+        console.log(hackersSnap)
+        let rank = 1;
+        const batch = db.batch();
+
+        hackersSnap.docs.forEach((doc) => {
+          batch.set(
+            doc.ref,
+            { rank: rank },
+            { merge: true }
+          );
+          rank++;
+        });
+
+        await batch.commit();
+      }
+
+    }
+
 
 
     return new Response(JSON.stringify({ success: true, id: reportId }), { status: 200 });

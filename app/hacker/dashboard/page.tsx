@@ -257,7 +257,8 @@ export default function HackerDashboard() {
         <Card className="border shadow-lg rounded-2xl p-6 flex flex-col justify-center items-center space-y-6 md:col-span-1">
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Global Rank</p>
-            <p className="text-4xl font-extrabold text-primary">{profile?.rank}</p>
+            <p className="text-4xl font-extrabold text-primary">{profile?.rank === 0 || profile?.rank == null ? " - " : profile.rank}
+</p>
           </div>
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Reputation</p>
