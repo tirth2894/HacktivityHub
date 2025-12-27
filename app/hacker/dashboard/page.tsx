@@ -67,6 +67,9 @@ export default function HackerDashboard() {
   const [searchTerm, setSearchTerm] = useState("");
   const [profile, setProfile] = useState<HackerProfile | null>(null);
   const [hackerReports, setHackerReports] = useState<Report[]>([]);
+  const [recentReports, setRecentReports] = useState<Report[]>([]);
+
+
   useEffect(() => {
     const fetchProfile = async () => {
       try {
@@ -90,6 +93,16 @@ export default function HackerDashboard() {
         const data = await res.json();
         setHackerReports(data);
         console.log(data);
+
+        const now = Date.now();
+        const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
+
+        const recentReports = data.filter((report: { createdAt: { _seconds: number; }; }) => {
+          const reportTime = report.createdAt._seconds * 1000;
+          return reportTime >= sevenDaysAgo;
+        });
+        setRecentReports(recentReports);
+
       } catch (err) {
         console.error("Error fetching reports:", err);
       }
@@ -156,11 +169,6 @@ export default function HackerDashboard() {
     count,
   }));
 
-
-  // const reportStatus = {
-  //   Accepted: 25,
-  //   Rejected: 10,
-  // };
   const resolvedStatuses = ["Accepted", "Resolved"];
 
   // 1. Define resolved statuses for success rate calculation
@@ -192,7 +200,7 @@ export default function HackerDashboard() {
 
 
   // Filter reports based on search term
-  const filteredReports = hackerReports.filter(report =>
+  const filteredReports = recentReports.filter(report =>
     report.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     report.companyName.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -314,45 +322,45 @@ export default function HackerDashboard() {
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
-        data={reportStatusData}
-        dataKey="count"
-        nameKey="status"
-        outerRadius={110}
-        innerRadius={80}
-      >
-        {reportStatusData.map((_, index) => (
-          <Cell key={`cell-${index}`} fill={`var(--chart-${(index % 2) + 1})`} />
-        ))}
+                      data={reportStatusData}
+                      dataKey="count"
+                      nameKey="status"
+                      outerRadius={110}
+                      innerRadius={80}
+                    >
+                      {reportStatusData.map((_, index) => (
+                        <Cell key={`cell-${index}`} fill={`var(--chart-${(index % 2) + 1})`} />
+                      ))}
 
-        <Label
-          content={({ viewBox }) => {
-            if (viewBox && "cx" in viewBox && "cy" in viewBox) {
-              return (
-                <text
-                  x={viewBox.cx}
-                  y={viewBox.cy}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  fill="var(--primary)"
-                  fontSize="38"
-                  fontWeight="600"
-                >
-                  {successRate}%
-                  <tspan
-                    x={viewBox.cx}
-                    dy="1.8em"
-                    fontSize="20"
-                    fill="var(--foreground)"
-                  >
-                    Success Rate
-                  </tspan>
-                </text>
-              );
-            }
-            return null;
-          }}
-        />
-      </Pie>
+                      <Label
+                        content={({ viewBox }) => {
+                          if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                            return (
+                              <text
+                                x={viewBox.cx}
+                                y={viewBox.cy}
+                                textAnchor="middle"
+                                dominantBaseline="middle"
+                                fill="var(--primary)"
+                                fontSize="38"
+                                fontWeight="600"
+                              >
+                                {successRate}%
+                                <tspan
+                                  x={viewBox.cx}
+                                  dy="1.8em"
+                                  fontSize="20"
+                                  fill="var(--foreground)"
+                                >
+                                  Success Rate
+                                </tspan>
+                              </text>
+                            );
+                          }
+                          return null;
+                        }}
+                      />
+                    </Pie>
 
 
                     <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
@@ -450,9 +458,9 @@ export default function HackerDashboard() {
                             {report.reputationChange > 0 ? `+${report.reputationChange}` : report.reputationChange < 0 ? `${report.reputationChange}` : "0"}
                           </span>
                         </TableCell>
-                        <TableCell>  {report.updatedAt? 
-    new Date(report.updatedAt._seconds * 1000)?.toLocaleDateString() 
-    : 'N/A'}</TableCell>
+                        <TableCell>  {report.updatedAt ?
+                          new Date(report.updatedAt._seconds * 1000)?.toLocaleDateString()
+                          : 'N/A'}</TableCell>
                       </TableRow>
 
 

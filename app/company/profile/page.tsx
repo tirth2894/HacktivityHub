@@ -89,6 +89,7 @@ export default function HackerProfile() {
       alert(err.message || "Failed to update profile");
     }
   };
+  
   const handleChangePassword = async () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
       return alert("Please fill in all fields.");
@@ -171,7 +172,7 @@ export default function HackerProfile() {
             <Avatar className="w-28 h-28 border-4 border-primary/50">
               <AvatarImage src="/placeholder-avatar.jpg" alt="Hacker avatar" />
               <AvatarFallback className="bg-primary/20 text-primary text-4xl font-bold">
-                C
+                {company?.userProfile?.username?.charAt(0).toUpperCase()}
               </AvatarFallback>
             </Avatar>
             <h2 className="mt-4 text-3xl font-bold tracking-tight">{company?.userProfile?.username}</h2>

@@ -68,44 +68,44 @@ export default function Page() {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [error, setError] = useState('');
   const [hackerReports, setHackerReports] = useState<Report[]>([]);
-  
+
   useEffect(() => {
-      const fetchReports = async () => {
-        try {
-          const res = await fetch('/api/report/viewReport/viewHackerReports');
-  
-          if (!res.ok) {
-            throw new Error(`Error ${res.status}: ${await res.text()}`);
-          }
-  
-         const data = await res.json();
+    const fetchReports = async () => {
+      try {
+        const res = await fetch('/api/report/viewReport/viewHackerReports');
+
+        if (!res.ok) {
+          throw new Error(`Error ${res.status}: ${await res.text()}`);
+        }
+
+        const data = await res.json();
 
         const formattedReports = data.map((report: any) => ({
-        ...report,
-        createdAt:
-          report.createdAt?._seconds != null
-            ? new Date(report.createdAt._seconds * 1000)
-            : new Date(0), // fallback to Epoch start
-        updatedAt:
-          report.updatedAt?._seconds != null
-            ? new Date(report.updatedAt._seconds * 1000)
-            : new Date(0),
-      }));
+          ...report,
+          createdAt:
+            report.createdAt?._seconds != null
+              ? new Date(report.createdAt._seconds * 1000)
+              : new Date(0), // fallback to Epoch start
+          updatedAt:
+            report.updatedAt?._seconds != null
+              ? new Date(report.updatedAt._seconds * 1000)
+              : new Date(0),
+        }));
 
-          setHackerReports(formattedReports);
+        setHackerReports(formattedReports);
 
-          console.log('Fetched reports:', formattedReports);
-        } catch (err: any) {
-          console.error('Failed to fetch reports:', err);
-          setError(err.message || 'Unknown error');
-        } finally {
-          setLoading(false);
-        }
-      };
-  
-      fetchReports();
-    }, []);
-  
+        console.log('Fetched reports:', formattedReports);
+      } catch (err: any) {
+        console.error('Failed to fetch reports:', err);
+        setError(err.message || 'Unknown error');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchReports();
+  }, []);
+
   useEffect(() => {
     const fetchReports = async () => {
       try {
@@ -119,18 +119,18 @@ export default function Page() {
         const data = await res.json();
 
         const formattedReports = data.map((report: any) => ({
-        ...report,
-        createdAt:
-          report.createdAt?._seconds != null
-            ? new Date(report.createdAt._seconds * 1000)
-            : new Date(0), // fallback to Epoch start
-        updatedAt:
-          report.updatedAt?._seconds != null
-            ? new Date(report.updatedAt._seconds * 1000)
-            : new Date(0),
-      }));
+          ...report,
+          createdAt:
+            report.createdAt?._seconds != null
+              ? new Date(report.createdAt._seconds * 1000)
+              : new Date(0), // fallback to Epoch start
+          updatedAt:
+            report.updatedAt?._seconds != null
+              ? new Date(report.updatedAt._seconds * 1000)
+              : new Date(0),
+        }));
 
-      setReports(formattedReports);
+        setReports(formattedReports);
 
         console.log(data);
       } catch (err: any) {
@@ -143,14 +143,14 @@ export default function Page() {
     fetchReports();
   }, []);
   function getReporterName(report: Partial<Report>): string {
-  if (Array.isArray(report.usernames)) {
-    return report.usernames.join(', ');
+    if (Array.isArray(report.usernames)) {
+      return report.usernames.join(', ');
+    }
+    if (typeof report.hackerName === 'string') {
+      return report.hackerName;
+    }
+    return 'Unknown';
   }
-  if (typeof report.hackerName === 'string') {
-    return report.hackerName;
-  }
-  return 'Unknown';
-}
 
   const activeReports = activeTab === "my reports" ? (hackerReports || []) : reports;
 
@@ -245,17 +245,11 @@ export default function Page() {
                   {/* Severity Badge Top Right */}
                   <Badge
                     variant="outline"
-                    className={`absolute top-3 right-3 px-3 py-1 rounded-full text-sm ${report.severity === "Critical"
-                      ? "text-red-500 border-red-500"
-                      : report.severity === "High"
-                        ? "text-orange-500 border-orange-500"
-                        : report.severity === "Medium"
-                          ? "text-yellow-400 border-yellow-400"
-                          : "text-green-400 border-green-400"
-                      }`}
+                    className="absolute top-3 right-3 px-3 py-1 rounded-full text-sm text-primary border-primary"
                   >
                     {report.severity}
                   </Badge>
+                  
 
                   {/* Title & Type */}
                   <div className="flex flex-col mb-3">
@@ -335,14 +329,7 @@ export default function Page() {
                   {/* Severity Badge Top Right */}
                   <Badge
                     variant="outline"
-                    className={`absolute top-3 right-3 px-3 py-1 rounded-full text-sm ${report.severity === "Critical"
-                      ? "text-red-500 border-red-500"
-                      : report.severity === "High"
-                        ? "text-orange-500 border-orange-500"
-                        : report.severity === "Medium"
-                          ? "text-yellow-400 border-yellow-400"
-                          : "text-green-400 border-green-400"
-                      }`}
+                    className="absolute top-3 right-3 px-3 py-1 rounded-full text-sm text-primary border-primary"
                   >
                     {report.severity}
                   </Badge>

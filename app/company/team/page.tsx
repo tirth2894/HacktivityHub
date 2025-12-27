@@ -66,11 +66,9 @@ export default function TeamPage() {
     const { name, email, password, confirmPassword } = newMember;
 
     if (!name || !email || !password || !confirmPassword) {
-      alert("All fields are required!");
       return;
     }
     if (password !== confirmPassword) {
-      alert("Passwords do not match!");
       return;
     }
 
@@ -88,17 +86,14 @@ export default function TeamPage() {
       const data = await res.json();
       console.log(data);
       if (!res.ok) {
-        alert(data.error || "Failed to add evaluator");
         return;
       }
 
-      alert("Evaluator added successfully!");
      await fetchTeamMembers();
       setNewMember({ name: "", email: "", password: "", confirmPassword: "" });
       setAddDialogOpen(false);
     } catch (error) {
       console.error(error);
-      alert("An unexpected error occurred");
     }
   };
 
@@ -165,7 +160,6 @@ export default function TeamPage() {
   const filteredTeam = members.filter((member) => {
     return member?.username?.toLowerCase().includes(search.toLowerCase())
   })
-
   // Sorting
   const sortedTeam = [...filteredTeam].sort((a, b) => {
     if (!sortConfig) return 0;
@@ -287,7 +281,6 @@ export default function TeamPage() {
       const data = await res.json();
       if (!res.ok) {
         console.error("Error updating evaluator:", data.error);
-        alert(data.error || "Failed to update evaluator");
         return;
       }
 
@@ -298,10 +291,8 @@ export default function TeamPage() {
         )
       );
 
-      alert(`Evaluator status updated to ${newStatus}`);
     } catch (error) {
       console.error("Error updating evaluator:", error);
-      alert("An unexpected error occurred");
     }
   };
 
@@ -322,15 +313,12 @@ export default function TeamPage() {
       const data = await res.json();
       if (!res.ok) {
         console.error("Error deleting evaluator:", data.error);
-        alert(data.error || "Failed to delete evaluator");
         return;
       }
 
       setMembers((prev) => prev.filter((m) => m.id !== memberId));
-      alert("Evaluator deleted successfully");
     } catch (error) {
       console.error("Error deleting evaluator:", error);
-      alert("An unexpected error occurred");
     }
   };
 
@@ -460,13 +448,13 @@ export default function TeamPage() {
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
                         className="text-destructive"
-                        onClick={() => handleDeleteEvaluator(member.userId)}
+                        onClick={() => handleDeleteEvaluator(member.id)}
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
                         Delete
                       </DropdownMenuItem>
                       <DropdownMenuItem
-                        onClick={() => handleStatusChange(member.userId, member.accountStatus)}
+                        onClick={() => handleStatusChange(member.id, member.accountStatus)}
                       >
                         {member.accountStatus === "active" ? (
                           <>

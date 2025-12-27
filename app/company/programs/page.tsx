@@ -191,8 +191,8 @@ useEffect(() => {
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to add program");
+        alert("Failed to add program");
+        return;
       }
 
       const newProgram: Program = await res.json();
@@ -361,6 +361,7 @@ useEffect(() => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ programId }),
       });
+      console.log("Toggling pause for program ID:", programId);
 
       const data = await res.json();
 

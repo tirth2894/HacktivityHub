@@ -31,6 +31,7 @@ import {
   Pie,
   BarChart,
   PieChart,
+  Label,
 } from "recharts";
 import { ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -73,26 +74,26 @@ export default function CompanyDashboard() {
   const [rewardsOverTime, setRewardsOverTime] = useState<any[]>([]);
 
 
- useEffect(() => {
-  const fetchCompanyData = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch("/api/company/viewCompany");
-      if (!res.ok) throw new Error("Failed to fetch company data");
+  useEffect(() => {
+    const fetchCompanyData = async () => {
+      try {
+        setLoading(true);
+        const res = await fetch("/api/company/viewCompany");
+        if (!res.ok) throw new Error("Failed to fetch company data");
 
-      const data = await res.json();
-      console.log(data);
-      setCompanyData(data);
-    } catch (err: any) {
-      setError(err.message);
-      console.log("Error fetching company data:", err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+        const data = await res.json();
+        console.log(data);
+        setCompanyData(data);
+      } catch (err: any) {
+        setError(err.message);
+        console.log("Error fetching company data:", err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  fetchCompanyData();
-}, []); 
+    fetchCompanyData();
+  }, []);
 
   // ---- 1. Process Bug Types (Bar Chart) ----
   const processBugTypes = (data: any[]) => {
@@ -140,7 +141,7 @@ export default function CompanyDashboard() {
     });
     return Object.entries(statusCount).map(([name, value]) => ({ name, value }));
   };
-
+console.log("asd",processStatusData(companyReports));
   // ---- 4. Process Severity ----
   const processSeverityData = (data: any[]) => {
     const severityCount: Record<string, number> = {};
@@ -217,39 +218,43 @@ export default function CompanyDashboard() {
   }, [companyReports, companyData]);
 
 
-useEffect(() => {
-  const fetchReports = async () => {
-    try {
-      const res = await fetch('/api/report/viewReport/viewCompanyReports');
-      const data = await res.json();
-      setCompanyReports(data);
-      console.log(data);
+  useEffect(() => {
+    const fetchReports = async () => {
+      try {
+        const res = await fetch('/api/report/viewReport/viewCompanyReports');
+        const data = await res.json();
+        setCompanyReports(data);
+        console.log(data);
 
-      setTopVulnerabilities(processBugTypes(data));
-      setStatusData(processStatusData(data));
-      setSeverityData(processSeverityData(data));
-    } catch (err) {
-      console.error("Error fetching reports:", err);
-    }
-  };
+        setTopVulnerabilities(processBugTypes(data));
+        setStatusData(processStatusData(data));
+        setSeverityData(processSeverityData(data));
+      } catch (err) {
+        console.error("Error fetching reports:", err);
+      }
+    };
 
-  fetchReports();
-}, []); 
+    fetchReports();
+  }, []);
+
+  const resolvedStatuses = ["Accepted", "Resolved"];
+
+  const resolvedReports = companyReports.filter(report => resolvedStatuses.includes(report.status));
+  const resolvedReportCounts = resolvedReports.reduce((acc, report) => {
+    const status = report.status || "Unknown";
+    acc[status] = (acc[status] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const acceptedCount = resolvedReportCounts["Accepted"] || 0;
+  const resolvedCount = resolvedReportCounts["Resolved"] || 0;
+  const totalResolved = acceptedCount + resolvedCount;
+  const successRate = totalResolved ? Math.round((resolvedReportCounts["Resolved"] / companyReports.length) * 100) : 0;
 
 
 
   console.log(1)
   const router = useRouter();
-  // const rewardsOverTime = [
-  //   { month: "Jan", rewards: 2000 },
-  //   { month: "Feb", rewards: 3000 },
-  //   { month: "Mar", rewards: 1500 },
-  //   { month: "Apr", rewards: 4000 },
-  //   { month: "May", rewards: 2800 },
-  //   { month: "Jun", rewards: 5000 },
-  // ];
-
-
 
   const [sortConfig, setSortConfig] = useState<{ key: keyof Program; direction: "asc" | "desc" } | null>(null);
   const [page, setPage] = useState(1);
@@ -298,13 +303,16 @@ useEffect(() => {
 
   const totalPages = Math.ceil(filteredPrograms.length / pageSize);
   const paginatedPrograms = filteredPrograms.slice((page - 1) * pageSize, page * pageSize);
-const Loader = () => (
-  <div className="flex flex-col items-center justify-center py-20">
-    <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full"></div>
-    <p className="mt-4 text-muted-foreground text-lg">Loading Details...</p>
-  </div>
-)
-if (loading) return <Loader />
+  const Loader = () => (
+    <div className="flex flex-col items-center justify-center py-20">
+      <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full"></div>
+      <p className="mt-4 text-muted-foreground text-lg">Loading Details...</p>
+    </div>
+  )
+
+  if (loading) return <Loader />
+
+
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-8">
       {/* Heading */}
@@ -393,7 +401,7 @@ if (loading) return <Loader />
               </TabsContent>
 
               {/* Reports Status - Pie Chart */}
-              <TabsContent value="status" className="flex-1">
+              {/* <TabsContent value="status" className="flex-1">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -421,6 +429,55 @@ if (loading) return <Loader />
                       }}
                       itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
                     />
+                  </PieChart>
+                </ResponsiveContainer>
+              </TabsContent> */}
+              <TabsContent value="status" className="flex-1">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={statusData}
+                      dataKey="value"
+                      nameKey="status"
+                      outerRadius={110}
+                      innerRadius={80}
+                    >
+                      {statusData.map((_, index) => (
+                        <Cell key={`cell-${index}`} fill={`var(--chart-${(index % 2) + 1})`} />
+                      ))}
+
+                      <Label
+                        content={({ viewBox }) => {
+                          if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                            return (
+                              <text
+                                x={viewBox.cx}
+                                y={viewBox.cy}
+                                textAnchor="middle"
+                                dominantBaseline="middle"
+                                fill="var(--primary)"
+                                fontSize="38"
+                                fontWeight="600"
+                              >
+                                {successRate}%
+                                <tspan
+                                  x={viewBox.cx}
+                                  dy="1.8em"
+                                  fontSize="20"
+                                  fill="var(--foreground)"
+                                >
+                                  Success Rate
+                                </tspan>
+                              </text>
+                            );
+                          }
+                          return null;
+                        }}
+                      />
+                    </Pie>
+
+
+                    <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
                   </PieChart>
                 </ResponsiveContainer>
               </TabsContent>
