@@ -84,8 +84,6 @@ type Program = {
 export default function ProgramsPage() {
 
   const [programs, setPrograms] = useState<Program[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState("newest");
@@ -128,8 +126,6 @@ export default function ProgramsPage() {
 
 const fetchPrograms = useCallback(async () => {
   try {
-    setLoading(true);
-    setError(null);
 
     const res = await fetch("/api/program/viewProgram/", {
       method: "GET",
@@ -152,10 +148,7 @@ const fetchPrograms = useCallback(async () => {
     setPrograms(parsedPrograms);
   } catch (err: any) {
     console.error("Error fetching programs:", err);
-    setError(err.message);
-  } finally {
-    setLoading(false);
-  }
+  } 
 }, []); // add dependencies if needed
 
 // ✅ Use it in useEffect
@@ -191,7 +184,6 @@ useEffect(() => {
       });
 
       if (!res.ok) {
-        alert("Failed to add program");
         return;
       }
 
@@ -220,7 +212,6 @@ useEffect(() => {
       console.log("Program added successfully:", newProgram);
     } catch (err: any) {
       console.error("Error adding program:", err);
-      alert(err.message);
     }
   };
 
@@ -318,12 +309,10 @@ useEffect(() => {
 
       if (!res.ok) throw new Error(data.message || "Failed to update program");
 
-      alert("Program updated successfully!");
       setIsDialogOpen(false);
       await fetchPrograms(); // Refresh the list
     } catch (err: any) {
       console.error("Error updating program:", err);
-      alert(err.message);
     }
   };
 
@@ -337,20 +326,16 @@ useEffect(() => {
         body: JSON.stringify({ programId }),
       });
 
-      const data = await res.json();
       if (res.ok) {
-        alert("Program deleted successfully!");
         fetchPrograms();
         // toast.success("Program marked as deleted!");
         // Optionally refresh list
       } else {
-        alert(data.message);
         // toast.error(data.error || "Failed to delete program");
       }
     } catch (err) {
       console.error(err);
       // toast.error("Something went wrong");
-      alert("Something went wrong");
     }
   };
 
@@ -363,18 +348,13 @@ useEffect(() => {
       });
       console.log("Toggling pause for program ID:", programId);
 
-      const data = await res.json();
-
       if (res.ok) {
-        alert("Program updated successfully!");
         fetchPrograms();
         // Optionally refresh program list here
       } else {
-        alert(data.error || "Failed to update program");
       }
     } catch (err) {
       console.error("Error:", err);
-      alert("Something went wrong");
     }
   };
 
@@ -424,7 +404,7 @@ useEffect(() => {
                 Add Program
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-lg bg-card text-foreground ">
+            <DialogContent className="sm:max-w-lg max-h-screen overflow-y-auto bg-card text-foreground ">
               <DialogHeader>
                 <DialogTitle className="text-xl font-semibold text-primary ">
                   Add Program
@@ -712,12 +692,12 @@ useEffect(() => {
                     <h3 className="font-semibold text-lg hover:text-primary cursor-pointer truncate">
                       {program.title}
                     </h3>
-                    <Badge variant={"outline"} className="bg-primary/10 text-primary border-primary">
+                    <Badge variant={"outline"} className="text-sm px-2 py-1 bg-primary/10 text-primary font-medium">
                       {program.visibility}
                     </Badge>
                   </div>
                   <div className="mr-10 ">
-                    <Badge variant={"outline"} className="bg-primary/10 text-primary border-primary">
+                    <Badge variant={"outline"} className="text-sm px-2 py-1 bg-primary/10 text-primary font-medium">
                       {program.status}
                     </Badge>
                   </div>

@@ -303,10 +303,10 @@ export default function ActivityPage() {
               {/* Title & Meta */}
               <div className="border-b p-6 border-border pb-4">
                 <div className="flex flex-col md:flex-row md:items-center justify-between">
-                  <h2 className="text-2xl font-bold flex items-center gap-2">
+                  <h2 className="text-2xl font-bold flex items-center gap-2 ">
                     {selectedReport.title}
                     <Badge
-                      className="text-xs px-2 py-1 bg-primary/10 text-primary font-medium"
+                      className="mr-3 px-2 py-1 bg-primary/10 text-primary font-medium"
                     >
                       {selectedReport.severity}
                     </Badge>

@@ -215,6 +215,7 @@ export default function ActivityPage() {
     }
 
     loadReports();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
 

@@ -229,7 +229,7 @@ const hasSpecialThanks = Object.keys(specialThanks).length > 0;
           <div className="flex flex-col items-center">
             <Avatar className="w-28 h-28 border-4 border-primary/50">
               <AvatarFallback className="bg-primary/20 text-primary text-4xl font-bold">
-                N
+                {hacker?.username?.charAt(0).toUpperCase()}
               </AvatarFallback>
             </Avatar>
             <h2 className="mt-4 text-3xl font-bold tracking-tight">{hacker?.username || "Anonymous"}</h2>

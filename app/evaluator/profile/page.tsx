@@ -71,6 +71,7 @@ export default function HackerProfile() {
       console.log("Fetched evaluator:", data)
       setMember(data || [])
 
+      
     } catch (err) {
       console.error("Error fetching team members:", err)
     } finally {
@@ -84,7 +85,7 @@ export default function HackerProfile() {
   }, [])
 
   const handleProfileUpdate = async () => {
-    if (!name || !email) return alert("Please fill all fields");
+    if (!name || !email) return;
 
     try {
       const res = await fetch("/api/user/updateUser", {
@@ -97,21 +98,20 @@ export default function HackerProfile() {
 
       if (!res.ok) throw new Error(data.message);
 
-      alert("Profile updated successfully!");
       await fetchProfile();
       setIsEditDialogOpen(false);
       // optionally refresh data
     } catch (err: any) {
-      alert(err.message || "Failed to update profile");
+      console.error("Profile update error:", err);
     }
   };
 
   const handlePasswordChange = async () => {
     if (!curPassword || !newPassword || !confirmPassword)
-      return alert("Please fill all fields.");
+      return;
 
     if (newPassword !== confirmPassword)
-      return alert("New passwords do not match.");
+      return;
 
     try {
       const res = await fetch("/api/user/updateUser", {
@@ -128,7 +128,6 @@ export default function HackerProfile() {
 
       if (!res.ok) throw new Error(data.message || "Failed to change password");
 
-      alert("Password changed successfully!");
       setIsPasswordDialogOpen(false); // ✅ close dialog after success
 
       // Optionally clear form fields
@@ -136,7 +135,7 @@ export default function HackerProfile() {
       setNewPassword("");
       setConfirmPassword("");
     } catch (err: any) {
-      alert(err.message || "Error changing password");
+      console.error("Password change error:", err);
     }
   };
 
@@ -153,7 +152,7 @@ export default function HackerProfile() {
             <Avatar className="w-28 h-28 border-4 border-primary/50">
               <AvatarImage src="/placeholder-avatar.jpg" alt="Hacker avatar" />
               <AvatarFallback className="bg-primary/20 text-primary text-4xl font-bold">
-                C
+                {member?.evaluator.username[0].toUpperCase()}
               </AvatarFallback>
             </Avatar>
             <h2 className="mt-4 text-3xl font-bold tracking-tight">{member?.evaluator?.username}</h2>
@@ -266,59 +265,67 @@ export default function HackerProfile() {
           {/* Stats */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {/* {stats.map((stat, index) => ( */}
-              <Card  className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
-                <div className="p-2 bg-primary/10 rounded-full"><ShieldCheck className="w-6 h-6 text-primary" /></div>
-                <p className="text-xl font-bold text-primary">{member?.stats?.totalPrograms}</p>
-                <p className="text-xs text-muted-foreground text-center">Programs</p>
-              </Card>
-              <Card  className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
-                <div className="p-2 bg-primary/10 rounded-full"><FileText className="w-6 h-6 text-primary" /></div>
-                <p className="text-xl font-bold text-primary">{member?.stats?.totalReports}</p>
-                <p className="text-xs text-muted-foreground text-center">Reports</p>
-              </Card>
-              <Card  className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
-                <div className="p-2 bg-primary/10 rounded-full"><Clock className="w-6 h-6 text-primary" /></div>
-                <p className="text-xl font-bold text-primary">{member?.stats?.reportsReceived}</p>
-                <p className="text-xs text-muted-foreground text-center">Reports Received</p>
-              </Card>
-              <Card  className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
-                <div className="p-2 bg-primary/10 rounded-full"><Award className="w-6 h-6 text-primary" /></div>
-                <p className="text-xl font-bold text-primary">{member?.stats?.rewardsPaid}</p>
-                <p className="text-xs text-muted-foreground text-center">Rewards Paid</p>
-              </Card>
+            <Card className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
+              <div className="p-2 bg-primary/10 rounded-full"><ShieldCheck className="w-6 h-6 text-primary" /></div>
+              <p className="text-xl font-bold text-primary">{member?.stats?.totalPrograms}</p>
+              <p className="text-xs text-muted-foreground text-center">Programs</p>
+            </Card>
+            <Card className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
+              <div className="p-2 bg-primary/10 rounded-full"><FileText className="w-6 h-6 text-primary" /></div>
+              <p className="text-xl font-bold text-primary">{member?.stats?.totalReports}</p>
+              <p className="text-xs text-muted-foreground text-center">Reports</p>
+            </Card>
+            <Card className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
+              <div className="p-2 bg-primary/10 rounded-full"><Clock className="w-6 h-6 text-primary" /></div>
+              <p className="text-xl font-bold text-primary">{member?.stats?.reportsReceived}</p>
+              <p className="text-xs text-muted-foreground text-center">Reports Received</p>
+            </Card>
+            <Card className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
+              <div className="p-2 bg-primary/10 rounded-full"><Award className="w-6 h-6 text-primary" /></div>
+              <p className="text-xl font-bold text-primary">{member?.stats?.rewardsPaid}</p>
+              <p className="text-xs text-muted-foreground text-center">Rewards Paid</p>
+            </Card>
             {/* // ))} */}
           </div>
+
+
           {/* Top Evaluators / Team Members */}
           <Card className="flex-1 p-4 border border-border/50 shadow-md rounded-2xl bg-card flex flex-col">
             <h3 className="text-base font-semibold mb-3 flex items-center gap-2">
               Top Programs
             </h3>
             <div className="flex-1 space-y-3 max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent">
-              {member?.programs?.map((program: any, i: any) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between p-3 rounded-xl border border-border/40 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
-                >
-                  <div className="flex items-center gap-3">
-                    <Avatar className="w-9 h-9">
-                      {/* The Avatar will now show the team member's image */}
-                      <AvatarImage src={program?.avatar} alt={program?.name} />
-                      <AvatarFallback className="bg-primary/20 text-primary text-sm font-bold">
-                        {program?.name[0]}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      {/* Displaying their name and role/title */}
-                      <p className="text-sm font-medium">{program?.name}</p>
-                      {/* <p className="text-xs text-muted-foreground">{pro.role}</p> */}
+              {
+                member?.programs?.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No programs found.</p>
+                ) : null
+              }
+              {
+                member?.programs?.map((program: any, i: any) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between p-3 rounded-xl border border-border/40 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Avatar className="w-9 h-9">
+                        {/* The Avatar will now show the team member's image */}
+                        <AvatarImage src={program?.avatar} alt={program?.name} />
+                        <AvatarFallback className="bg-primary/20 text-primary text-sm font-bold">
+                          {program?.name[0]}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        {/* Displaying their name and role/title */}
+                        <p className="text-sm font-medium">{program?.name}</p>
+                        {/* <p className="text-xs text-muted-foreground">{pro.role}</p> */}
+                      </div>
                     </div>
+                    {/* The badge now shows performance metrics */}
+                    <Badge variant="outline" className="text-xs px-2 py-0.5">
+                      {program?.reportCount} Reports Evaluated
+                    </Badge>
                   </div>
-                  {/* The badge now shows performance metrics */}
-                  <Badge variant="outline" className="text-xs px-2 py-0.5">
-                    {program?.reportCount} Reports Evaluated
-                  </Badge>
-                </div>
-              ))}
+                ))}
             </div>
           </Card>
         </div>

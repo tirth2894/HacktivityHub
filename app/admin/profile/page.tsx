@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client"
 
 import { Card } from "@/components/ui/card"
@@ -19,7 +20,6 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useEffect, useState } from "react"
-import { set } from "date-fns"
 import { useMemo } from "react";
 export default function AdminProfile() {
   
@@ -43,8 +43,6 @@ export default function AdminProfile() {
   const [name, setName] = useState(adminData?.username || "");
   const [email, setEmail] = useState(adminData?.email || "");
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [users, setUsers] = useState<Array<any>>([]);
   const roleCounts = useMemo(() => {
   return users.reduce(
@@ -83,10 +81,7 @@ export default function AdminProfile() {
       setEmail(data.email);
     } catch (err: any) {
       console.error("Failed to fetch company profile:", err);
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+    } 
   };
 
   useEffect(() => {
@@ -98,13 +93,11 @@ export default function AdminProfile() {
   useEffect(() => {
     async function fetchAdminData() {
       try {
-        setLoading(true);
         const res = await fetch("/api/admin/viewData");
         const data = await res.json();
         console.log(data)
         if (!res.ok) {
           console.error("Error fetching data:", data.error);
-          setLoading(false);
           return;
         }
 
@@ -115,9 +108,7 @@ export default function AdminProfile() {
 
       } catch (error) {
         console.error("Fetch error:", error);
-      } finally {
-        setLoading(false);
-      }
+      } 
     }
 
     fetchAdminData();

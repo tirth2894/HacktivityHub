@@ -133,7 +133,6 @@ export default function ReportBugPage() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
         setSubmitError('Failed to submit report.');
         return;
       }

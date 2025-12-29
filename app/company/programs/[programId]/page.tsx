@@ -131,7 +131,6 @@ export default function ProgramDetailPage() {
         url: window.location.href,
       })
     } else {
-      alert("Sharing is not supported in this browser.")
     }
   }
 
@@ -151,8 +150,7 @@ export default function ProgramDetailPage() {
           <div className="flex items-center gap-4 mt-4">
             <CardTitle className="text-3xl font-bold">{program.title}</CardTitle>
             <Badge
-              variant={"outline"}
-              className="px-3 py-1 bg-primary text-white text-sm font-semibold rounded-full"
+              className="text-sm px-2 py-1 bg-primary/10 text-primary font-medium"
             >
               {program.status}
             </Badge>

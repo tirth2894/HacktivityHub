@@ -200,10 +200,10 @@ export default function ProgramsPage() {
                                         <h3 className="font-semibold text-lg hover:text-primary truncate max-w-md">
                                             {program.title}
                                         </h3>
-                                        <Badge variant="outline" className="bg-primary/10 text-primary border-primary">
+                                        <Badge className="px-2 py-1 bg-primary/10 text-primary font-medium">
                                             {program.visibility}
                                         </Badge>
-                                        <Badge variant="outline" className="bg-primary/10 text-primary border-primary">
+                                        <Badge className="px-2 py-1 bg-primary/10 text-primary font-medium">
                                             {program.status}
                                         </Badge>
                                     </div>

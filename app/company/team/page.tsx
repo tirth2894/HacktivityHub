@@ -213,9 +213,9 @@ setSaving(true);
   )
 
 
-  const handleDelete = (id: number) => {
-    setMembers(members.filter((member) => member.id !== id))
-  }
+  // const handleDelete = (id: number) => {
+  //   setMembers(members.filter((member) => member.id !== id))
+  // }
 
   const toggleReport = (reportId: string) => {
     setSelectedReports((prev) =>
@@ -305,31 +305,31 @@ setSaving(true);
     }
   };
 
-  const handleDeleteEvaluator = async (memberId: string) => {
-    if (!confirm("Are you sure you want to delete this evaluator?")) return;
+  // const handleDeleteEvaluator = async (memberId: string) => {
+  //   if (!confirm("Are you sure you want to delete this evaluator?")) return;
 
-    try {
-      const res = await fetch("/api/evaluators/updateTeam", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          evaluatorId: memberId,
-          newStatus: "deleted",
-        }),
-        credentials: "include",
-      });
+  //   try {
+  //     const res = await fetch("/api/evaluators/updateTeam", {
+  //       method: "POST",
+  //       headers: { "Content-Type": "application/json" },
+  //       body: JSON.stringify({
+  //         evaluatorId: memberId,
+  //         newStatus: "deleted",
+  //       }),
+  //       credentials: "include",
+  //     });
 
-      const data = await res.json();
-      if (!res.ok) {
-        console.error("Error deleting evaluator:", data.error);
-        return;
-      }
+  //     const data = await res.json();
+  //     if (!res.ok) {
+  //       console.error("Error deleting evaluator:", data.error);
+  //       return;
+  //     }
 
-      setMembers((prev) => prev.filter((m) => m.id !== memberId));
-    } catch (error) {
-      console.error("Error deleting evaluator:", error);
-    }
-  };
+  //     setMembers((prev) => prev.filter((m) => m.id !== memberId));
+  //   } catch (error) {
+  //     console.error("Error deleting evaluator:", error);
+  //   }
+  // };
 
   // if (loading) return <p>Loading team members...</p>
 
@@ -454,20 +454,21 @@ setSaving(true);
                   {/* Dropdown Menu (3 dots) */}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button className="absolute top-4 right-3 p-1 rounded-md hover:bg-muted">
+                      <button className="absolute cursor-pointer top-4 right-3 p-1 rounded-md hover:bg-muted">
                         <MoreVertical className="h-5 w-5 text-muted-foreground" />
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem
+                      {/* <DropdownMenuItem
                         className="text-destructive"
                         onClick={() => handleDeleteEvaluator(member.id)}
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
                         Delete
-                      </DropdownMenuItem>
+                      </DropdownMenuItem> */}
                       <DropdownMenuItem
                         onClick={() => handleStatusChange(member.id, member.accountStatus)}
+                        className="cursor-pointer"
                       >
                         {member.accountStatus === "active" ? (
                           <>
