@@ -182,13 +182,13 @@ export default function AdminProgramsPage() {
       )
     );
   };
-const Loader = () => (
-  <div className="flex flex-col items-center justify-center py-20">
-    <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full"></div>
-    <p className="mt-4 text-muted-foreground text-lg">Loading program...</p>
-  </div>
-)
-if (loading) return <Loader />
+  const Loader = () => (
+    <div className="flex flex-col items-center justify-center py-20">
+      <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full"></div>
+      <p className="mt-4 text-muted-foreground text-lg">Loading program...</p>
+    </div>
+  )
+  if (loading) return <Loader />
   return (
     <div className="container p-6 max-w-5xl mx-auto space-y-6">
       {/* Header */}
@@ -266,12 +266,12 @@ if (loading) return <Loader />
                   <h3 className="font-semibold text-lg hover:text-primary cursor-pointer truncate">
                     {program.title}
                   </h3>
-                  <Badge variant={"outline"} className="bg-primary/10 text-primary border-primary">
+                  <Badge className="px-2 py-1 bg-primary/10 text-primary font-medium">
                     {program.visibility}
                   </Badge>
                 </div>
                 <div className="mr-10">
-                  <Badge variant={"outline"} className="bg-primary/10 text-primary border-primary">
+                  <Badge className="px-2 py-1 bg-primary/10 text-primary font-medium">
                     {program.status}
                   </Badge>
                 </div>

@@ -21,6 +21,7 @@ import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useEffect, useState } from "react"
 import { useMemo } from "react";
+import { signOut } from "next-auth/react"
 export default function AdminProfile() {
   
 
@@ -264,7 +265,7 @@ export default function AdminProfile() {
               </DialogContent>
             </Dialog>
 
-            <Button variant="destructive" size="sm" className="w-full py-4 gap-2">
+            <Button variant="destructive" size="sm" className="w-full py-4 gap-2" onClick={() => signOut({ callbackUrl: "/" })}>
               Log out
             </Button>
           </div>

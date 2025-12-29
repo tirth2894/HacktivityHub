@@ -140,7 +140,7 @@ export default function UsersPage() {
           <div className="bg-muted/30 border-b p-4">
             <div className="grid grid-cols-4 gap-4 font-semibold text-sm">
               <div>User Details</div>
-              <div>Type</div>
+              <div>Role</div>
               <div>Status</div>
               <div className="text-center">Actions</div>
             </div>
@@ -162,15 +162,11 @@ export default function UsersPage() {
                       {/* <p className="text-xs text-muted-foreground">{user.email}</p> */}
                     </div>
                     <div>
-                      <Badge variant="outline" className="text-xs">{user.role}</Badge>
+                      {user.role}
                     </div>
                     <div>
                       <Badge
-                        className={
-                          user.accountStatus.toLowerCase() === "active"
-                            ? "bg-green-100 text-green-700 text-xs"
-                            : "bg-red-100 text-red-700 text-xs"
-                        }
+                        className="px-2 py-1 bg-primary/10 text-primary font-medium"
                       >
                         {user.accountStatus.toLowerCase() === "active" ? "Active" : "Inactive"}
                       </Badge>
