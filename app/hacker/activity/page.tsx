@@ -306,19 +306,12 @@ export default function ActivityPage() {
                   <h2 className="text-2xl font-bold flex items-center gap-2">
                     {selectedReport.title}
                     <Badge
-                      variant="secondary"
-                      className={`${selectedReport.severity === "Critical"
-                        ? "bg-destructive text-destructive-foreground"
-                        : selectedReport.severity === "High"
-                          ? "bg-chart-5 text-white"
-                          : selectedReport.severity === "Medium"
-                            ? "bg-chart-4 text-black"
-                            : "bg-chart-1 text-white"
-                        }`}
+                      className="text-xs px-2 py-1 bg-primary/10 text-primary font-medium"
                     >
                       {selectedReport.severity}
                     </Badge>
                   </h2>
+                  
                   <div className="mt-2 md:mt-0 flex flex-col md:flex-col md:items-left gap-4 ">
 
                     <span className="text-sm text-muted-foreground">

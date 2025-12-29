@@ -5,6 +5,7 @@ import { User } from '../../../../models/user';
 import { Report } from '../../../../models/report';
 import { Timestamp } from 'firebase-admin/firestore';
 import { v2 as cloudinary } from 'cloudinary';
+import { sendEmail } from "@/lib/email";
 
 // Configure Cloudinary
 cloudinary.config({
@@ -107,7 +108,7 @@ export async function POST(req: NextRequest) {
     // Handle evidence files (could be multiple)
     const evidenceUrls: string[] = [];
     const evidenceFormData = formData.getAll('evidence');
-console.log(evidenceFormData);
+    console.log(evidenceFormData);
     for (const fileItem of evidenceFormData) {
       if (fileItem instanceof File) {
         const buffer = Buffer.from(await fileItem.arrayBuffer());
@@ -137,6 +138,12 @@ console.log(evidenceFormData);
     };
 
     const docRef = await db.collection('reports').add(newReport);
+
+    await sendEmail({
+      to: userData.email,
+      subject: `New Report Submitted – ${title}`,
+      html: `<h2>Report Submitted Successfully</h2><p>Thank you! Your report <strong>${title}</strong> was received.</p>`,
+    });
 
     return NextResponse.json(
       {
