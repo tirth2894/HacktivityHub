@@ -25,6 +25,7 @@ type Hacker = {
   rewardPoints: number
   reportsCount: number
   isCurrentUser: boolean
+  rank: number
 }
 
 // const leaderboardData: Hacker[] = [
@@ -138,7 +139,7 @@ const paginatedData = sortedData.slice((page - 1) * pageSize, page * pageSize);
                     hacker.isCurrentUser && "bg-primary/10 border-primary "
                   )}
                 >
-                  <TableCell className="font-semibold">{(page - 1) * pageSize + index + 1}</TableCell>
+                  <TableCell className="font-semibold">{hacker?.rank && hacker.rank > 0 ? hacker.rank : " - "}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Avatar className="w-8 h-8 border">

@@ -303,6 +303,15 @@ console.log("asd",processStatusData(companyReports));
 
   const totalPages = Math.ceil(filteredPrograms.length / pageSize);
   const paginatedPrograms = filteredPrograms.slice((page - 1) * pageSize, page * pageSize);
+
+   function EmptyChartState({ message }: { message: string }) {
+    return (
+      <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
+        {message}
+      </div>
+    );
+  }
+
   const Loader = () => (
     <div className="flex flex-col items-center justify-center py-20">
       <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full"></div>
@@ -310,7 +319,7 @@ console.log("asd",processStatusData(companyReports));
     </div>
   )
 
-  if (loading) return <Loader />
+  // if (loading) return <Loader />
 
 
   return (
@@ -358,6 +367,9 @@ console.log("asd",processStatusData(companyReports));
 
               {/* Top Vulns */}
               <TabsContent value="vulns" className="flex-1">
+                {topVulnerabilities.length === 0 ? (
+                  <EmptyChartState message="Not enough data to display top vulnerabilities. " />
+                ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart layout="horizontal" data={topVulnerabilities}>
                     <XAxis dataKey="type" />
@@ -366,10 +378,14 @@ console.log("asd",processStatusData(companyReports));
                     <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
+                )}
               </TabsContent>
 
               {/* Rewards - Area Chart */}
               <TabsContent value="rewards" className="flex-1">
+                {rewardsOverTime.length === 0 ? (
+                  <EmptyChartState message="Not enough data to display reward statistics. " />
+                ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={rewardsOverTime}>
                     <defs>
@@ -398,41 +414,14 @@ console.log("asd",processStatusData(companyReports));
                     />
                   </AreaChart>
                 </ResponsiveContainer>
+                )}
               </TabsContent>
 
-              {/* Reports Status - Pie Chart */}
-              {/* <TabsContent value="status" className="flex-1">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={statusData}
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={100}
-                      dataKey="value"
-                      label
-                      stroke="var(--card)"
-                    >
-                      {statusData.map((entry, index) => (
-                        <Cell
-                          key={`cell-${index}`}
-                          fill={`var(--chart-${index + 1})`}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "var(--card)",
-                        border: "1px solid var(--foreground)",
-                        padding: "0px 5px",
-                        fontSize: "13px",
-                      }}
-                      itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </TabsContent> */}
+              
               <TabsContent value="status" className="flex-1">
+                  {statusData.length === 0 ? (
+                  <EmptyChartState message="Not enough data to display report status. " />
+                ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -480,10 +469,14 @@ console.log("asd",processStatusData(companyReports));
                     <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
                   </PieChart>
                 </ResponsiveContainer>
+                )}
               </TabsContent>
 
               {/* Severity - Vertical Bar Chart */}
               <TabsContent value="severity" className="flex-1">
+                    {severityData.length === 0 ? (
+                  <EmptyChartState message="Not enough data to display severity analysis. " />
+                ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart layout="vertical" data={severityData}>
                     <XAxis type="number" />
@@ -510,6 +503,7 @@ console.log("asd",processStatusData(companyReports));
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
+                )}
               </TabsContent>
             </Tabs>
           </CardContent>

@@ -22,44 +22,58 @@ export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
 
- const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-  e.preventDefault();
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
 
-  // Call NextAuth signIn function with credentials provider
-  const result = await signIn("credentials", {
-    redirect: false, // Important: prevent automatic redirect
-    email,
-    password,
-  });
-
-  if (result?.error) {
-    console.log("Login failed:", result.error);
-    // show error to user here
-    return;
-  }
-
-  if (result?.ok) {
-    // Get session to check role
-    const sessionRes = await fetch("/api/auth/session");
-    const sessionData = await sessionRes.json();
-    console.log("Session Data:", sessionData);
-    if (sessionData?.user?.role === "hacker") {
-      router.push("/hacker/dashboard");
-    } else if (sessionData?.user?.role === "company") {
-      router.push("/company/dashboard");
-    } else if (sessionData?.user?.role === "evaluator") {
-      router.push("/evaluator/dashboard");
-    } else if (sessionData?.user?.role === "admin") {
-      router.push("/admin/dashboard");
-    } 
-    else {
-      // Unknown role, redirect or show error
-      console.log("Unauthorized role");
-      // maybe redirect to a default page or show error message
+    // Call NextAuth signIn function with credentials provider
+    const result = await signIn("credentials", {
+      redirect: false, // Important: prevent automatic redirect
+      email,
+      password,
+    });
+    setLoading(false)
+    if (!result) {
+      setError("Something went wrong. Please try again.")
+      return
     }
-  }
-};
+
+    if (result.error) {
+      // You can customize messages based on error string
+      switch (result.error) {
+        case "CredentialsSignin":
+          setError("Invalid email or password")
+          break
+        default:
+          setError(result.error)
+      }
+      return
+    }
+    if (result?.ok) {
+      // Get session to check role
+      const sessionRes = await fetch("/api/auth/session");
+      const sessionData = await sessionRes.json();
+      console.log("Session Data:", sessionData);
+      if (sessionData?.user?.role === "hacker") {
+        router.push("/hacker/dashboard");
+      } else if (sessionData?.user?.role === "company") {
+        router.push("/company/dashboard");
+      } else if (sessionData?.user?.role === "evaluator") {
+        router.push("/evaluator/dashboard");
+      } else if (sessionData?.user?.role === "admin") {
+        router.push("/admin/dashboard");
+      }
+      else {
+        // Unknown role, redirect or show error
+        console.log("Unauthorized role");
+        // maybe redirect to a default page or show error message
+      }
+    }
+  };
 
 
   return (
@@ -87,6 +101,12 @@ export default function LoginPage() {
 
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
+            {error && (
+              <div className="rounded-md bg-destructive/10 border border-destructive/30 px-4 py-3 text-sm text-destructive">
+                {error}
+              </div>
+            )}
+
             {/* Email Input */}
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
@@ -133,8 +153,8 @@ export default function LoginPage() {
             </div>
 
             {/* Submit */}
-            <Button type="submit" className="w-full text-base font-medium">
-              Login
+            <Button type="submit" className="w-full text-base font-medium" disabled={loading}>
+              {loading ? "Logging in..." : "Login"}
             </Button>
           </form>
 

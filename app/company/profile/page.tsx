@@ -284,6 +284,8 @@ export default function HackerProfile() {
               Top Evaluators
             </h3>
             <div className="flex-1 space-y-3 max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent">
+            {members.length === 0 && <p className="text-sm text-muted-foreground">No evaluators found yet.</p>}
+
               {members?.map((member, i) => (
                 <div
                   key={i}

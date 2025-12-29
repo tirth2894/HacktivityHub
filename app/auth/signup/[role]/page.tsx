@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation"
 import { useState, ReactNode } from "react"
 import { Shield, Building2, ClipboardCheck, Mail, Lock, User, Eye, EyeOff } from "lucide-react"
 import { ThemeToggle } from "@/components/theme-toggle"
-
+import { useEffect } from "react"
 import {
   Card,
   CardHeader,
@@ -30,6 +30,7 @@ export default function SignupForm() {
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isLoading, setIsLoading] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -39,6 +40,11 @@ export default function SignupForm() {
     e.preventDefault();
     setIsLoading(true);
     setMessage("");
+    if (password.length < 6) {
+      setMessage("Password must be at least 6 characters long.");
+      setIsLoading(false);
+      return;
+    }
     if (password !== confirmPassword) {
       setMessage("Passwords do not match!");
       setIsLoading(false);
@@ -60,7 +66,7 @@ export default function SignupForm() {
       });
 
       const data = await res.json();
-      setMessage(data.message);
+      // setMessage(data.message);
       if (res.ok) {
         const signInResponse = await signIn("credentials", {
           redirect: false,
@@ -108,6 +114,9 @@ export default function SignupForm() {
   }
 
   const { icon, title } = roleData[role] || roleData.hacker
+useEffect(() => {
+  setShowConfirmPassword(false)
+}, [password])
 
   return (
     <div className="flex min-h-screen items-center justify-center relative bg-background overflow-hidden px-4">
@@ -129,6 +138,13 @@ export default function SignupForm() {
 
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
+            {message && (
+              <div className="rounded-md border px-4 py-2 text-sm
+    border-destructive/30 bg-destructive/10 text-destructive">
+                {message}
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="name">Full Name</Label>
               <div className="relative">
@@ -174,6 +190,13 @@ export default function SignupForm() {
                   className="pl-10 pr-10 focus-visible:ring-1 focus-visible:border-primary"
                   required
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
               </div>
             </div>
 
@@ -183,7 +206,7 @@ export default function SignupForm() {
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
                 <Input
                   id="confirmPassword"
-                  type={showPassword ? "text" : "password"}
+                  type={showConfirmPassword ? "text" : "password"}
                   placeholder="••••••••"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
@@ -191,12 +214,12 @@ export default function SignupForm() {
                   required
                 />
                 <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary"
-                >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
+  type="button"
+  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary"
+>
+  {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+</button>
               </div>
             </div>
 

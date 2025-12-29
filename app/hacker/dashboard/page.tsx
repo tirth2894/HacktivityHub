@@ -98,11 +98,11 @@ export default function HackerDashboard() {
         const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
 
         const recentReports = data.filter(
-        (report: { updatedAt?: { _seconds: number } }) => {
-          if (!report.updatedAt?._seconds) return false;
-          return report.updatedAt._seconds * 1000 >= sevenDaysAgo;
-        }
-      );
+          (report: { updatedAt?: { _seconds: number } }) => {
+            if (!report.updatedAt?._seconds) return false;
+            return report.updatedAt._seconds * 1000 >= sevenDaysAgo;
+          }
+        );
         setRecentReports(recentReports);
 
       } catch (err) {
@@ -245,6 +245,14 @@ export default function HackerDashboard() {
 
   const totalPages = Math.ceil(filteredReports.length / pageSize);
   const paginatedReports = sortedReports.slice((page - 1) * pageSize, page * pageSize);
+  function EmptyChartState({ message }: { message: string }) {
+    return (
+      <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
+        {message}
+      </div>
+    );
+  }
+
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-8">
@@ -258,7 +266,7 @@ export default function HackerDashboard() {
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Global Rank</p>
             <p className="text-4xl font-extrabold text-primary">{profile?.rank === 0 || profile?.rank == null ? " - " : profile.rank}
-</p>
+            </p>
           </div>
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Reputation</p>
@@ -285,114 +293,130 @@ export default function HackerDashboard() {
 
               {/* Reports Over Time */}
               <TabsContent value="reports" className="flex-1">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={reportsOverTime}
-                    margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
-                  >
-                    <defs>
-                      <linearGradient id="colorReports" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10B981" stopOpacity={1} />
-                        <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "var(--card)",
-                        border: "1px solid var(--foreground)",
-                        padding: "0px 5px",
-                        fontSize: "13px",
-                      }}
-                      itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="reports"
-                      stroke="#10B981"
-                      fill="url(#colorReports)"
-                      strokeWidth={2}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                {reportsOverTime.length === 0 ? (
+                  <EmptyChartState message="Not enough data to display reports over time" />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                      data={reportsOverTime}
+                      margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+                    >
+                      <defs>
+                        <linearGradient id="colorReports" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#10B981" stopOpacity={1} />
+                          <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <XAxis dataKey="month" />
+                      <YAxis />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--card)",
+                          border: "1px solid var(--foreground)",
+                          padding: "0px 5px",
+                          fontSize: "13px",
+                        }}
+                        itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="reports"
+                        stroke="#10B981"
+                        fill="url(#colorReports)"
+                        strokeWidth={2}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                )}
               </TabsContent>
 
 
 
               {/* Report Status */}
               <TabsContent value="status" className="flex-1">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={reportStatusData}
-                      dataKey="count"
-                      nameKey="status"
-                      outerRadius={110}
-                      innerRadius={80}
-                    >
-                      {reportStatusData.map((_, index) => (
-                        <Cell key={`cell-${index}`} fill={`var(--chart-${(index % 2) + 1})`} />
-                      ))}
+                {reportStatusData.length === 0 ? (
+                  <EmptyChartState message="Not enough data to display report status" />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={reportStatusData}
+                        dataKey="count"
+                        nameKey="status"
+                        outerRadius={110}
+                        innerRadius={80}
+                      >
+                        {reportStatusData.map((_, index) => (
+                          <Cell key={`cell-${index}`} fill={`var(--chart-${(index % 2) + 1})`} />
+                        ))}
 
-                      <Label
-                        content={({ viewBox }) => {
-                          if (viewBox && "cx" in viewBox && "cy" in viewBox) {
-                            return (
-                              <text
-                                x={viewBox.cx}
-                                y={viewBox.cy}
-                                textAnchor="middle"
-                                dominantBaseline="middle"
-                                fill="var(--primary)"
-                                fontSize="38"
-                                fontWeight="600"
-                              >
-                                {successRate}%
-                                <tspan
+                        <Label
+                          content={({ viewBox }) => {
+                            if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                              return (
+                                <text
                                   x={viewBox.cx}
-                                  dy="1.8em"
-                                  fontSize="20"
-                                  fill="var(--foreground)"
+                                  y={viewBox.cy}
+                                  textAnchor="middle"
+                                  dominantBaseline="middle"
+                                  fill="var(--primary)"
+                                  fontSize="38"
+                                  fontWeight="600"
                                 >
-                                  Success Rate
-                                </tspan>
-                              </text>
-                            );
-                          }
-                          return null;
-                        }}
-                      />
-                    </Pie>
+                                  {successRate}%
+                                  <tspan
+                                    x={viewBox.cx}
+                                    dy="1.8em"
+                                    fontSize="20"
+                                    fill="var(--foreground)"
+                                  >
+                                    Success Rate
+                                  </tspan>
+                                </text>
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                      </Pie>
 
 
-                    <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
-                  </PieChart>
-                </ResponsiveContainer>
+                      <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
               </TabsContent>
 
               {/* Top Vulns */}
               <TabsContent value="vulns" className="flex-1">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart layout="horizontal" data={topVulnerabilities}>
-                    <XAxis dataKey="title" />
-                    <YAxis />
-                    <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
-                    <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                {topVulnerabilities.length === 0 ? (
+                  <EmptyChartState message="Not enough data to display vulnerabilities" />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart layout="horizontal" data={topVulnerabilities}>
+                      <XAxis dataKey="title" />
+                      <YAxis />
+                      <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
+                      <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
               </TabsContent>
 
               {/* Severity */}
               <TabsContent value="severity" className="flex-1">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart layout="vertical" data={vulnerabilitySeverityArray}>
-                    <XAxis type="number" />
-                    <YAxis dataKey="severity" type="category" />
-                    <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
-                    <Bar dataKey="count" fill="var(--primary)" radius={[0, 6, 6, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                {vulnerabilitySeverityArray.length === 0 ? (
+                  <EmptyChartState message="Not enough data to display severity distribution" />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart layout="vertical" data={vulnerabilitySeverityArray}>
+                      <XAxis type="number" />
+                      <YAxis dataKey="severity" type="category" />
+                      <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
+                      <Bar dataKey="count" fill="var(--primary)" radius={[0, 6, 6, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
               </TabsContent>
             </Tabs>
           </CardContent>

@@ -322,7 +322,7 @@ export default function TeamPage() {
     }
   };
 
-  if (loading) return <p>Loading team members...</p>
+  // if (loading) return <p>Loading team members...</p>
 
   return (
     <div className="space-y-6 p-6 max-w-7xl mx-auto">

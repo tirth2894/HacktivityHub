@@ -378,8 +378,8 @@ useEffect(() => {
     }
   };
 
-  if (loading) return <p className="text-center">Loading programs...</p>;
-  if (error) return <p className="text-center text-red-500">{error}</p>;
+  // if (loading) return <p className="text-center">Loading programs...</p>;
+  // if (error) return <p className="text-center text-red-500">{error}</p>;
   return (
     <div className="container p-6 max-w-5xl mx-auto space-y-6">
       {/* Header */}

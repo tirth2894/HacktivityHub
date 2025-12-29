@@ -216,6 +216,7 @@ export default function HackerProfile() {
 
     return acc;
   }, {});
+const hasSpecialThanks = Object.keys(specialThanks).length > 0;
 
   return (
     <div className="container mx-auto p-6">
@@ -335,6 +336,8 @@ export default function HackerProfile() {
               Special Thanks
             </h3>
             <div className="flex-1 space-y-3 max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent">
+             {hasSpecialThanks ? (
+    <div className="space-y-3">
               {Object.entries(specialThanks).map(([name, data], i) => (
                 <div
                   key={i}
@@ -356,7 +359,10 @@ export default function HackerProfile() {
                   </Badge>
                 </div>
               ))}
-
+    </div>
+  ) : (
+    <p className="text-sm text-muted-foreground">No special thanks to display yet. Participate in more programs to earn rewards!</p>
+  )}
             </div>
           </Card>
         </div>

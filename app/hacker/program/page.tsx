@@ -78,14 +78,7 @@ useEffect(() => {
   const startIndex = (page - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
   const currentPrograms = filteredPrograms.slice(startIndex, endIndex);
-if (loading) {
-  return (
-    <div className="container mx-auto p-6 text-center">
-      <p className="text-muted-foreground text-lg">Loading programs...</p>
-      {/* Optional: Add spinner here */}
-    </div>
-  );
-}
+
 
   return (
     <div className="container mx-auto max-w-7xl p-6">
@@ -148,7 +141,7 @@ if (loading) {
     ))
   ) : (
     <div className="col-span-full text-center py-10 text-muted-foreground">
-      No programs found matching your search.
+      No programs found.
     </div>
   )}
 </div>
