@@ -61,17 +61,22 @@ export default function TeamPage() {
   const [loading, setLoading] = useState(true)
   const [reports, setReports] = useState<any[]>([])
   const [addDialogOpen, setAddDialogOpen] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const handleAddMember = async () => {
     const { name, email, password, confirmPassword } = newMember;
+    setFormError(null);
 
     if (!name || !email || !password || !confirmPassword) {
+      setFormError("All fields are required.");
       return;
     }
     if (password !== confirmPassword) {
+      setFormError("Passwords do not match.");
       return;
     }
-
+setSaving(true);
     try {
       const res = await fetch("/api/evaluators/addTeam", {
         method: "POST",
@@ -86,15 +91,19 @@ export default function TeamPage() {
       const data = await res.json();
       console.log(data);
       if (!res.ok) {
+        setFormError("Failed to add evaluator.");
         return;
       }
 
-     await fetchTeamMembers();
+      await fetchTeamMembers();
       setNewMember({ name: "", email: "", password: "", confirmPassword: "" });
       setAddDialogOpen(false);
     } catch (error) {
       console.error(error);
-    }
+      setFormError("Something went wrong. Please try again.");
+    }finally {
+    setSaving(false); // stop saving
+  }
   };
 
   const fetchTeamMembers = async () => {
@@ -411,11 +420,15 @@ export default function TeamPage() {
                   })
                 }
               />
+              {formError && (
+                <p className="text-red-500 text-sm mb-2">{formError}</p>
+              )}
               <Button
                 onClick={handleAddMember}
                 className="w-full bg-primary text-primary-foreground"
+                disabled={saving}
               >
-                Save
+                 {saving ? "Saving..." : "Save"}
               </Button>
             </div>
           </DialogContent>
@@ -552,20 +565,20 @@ export default function TeamPage() {
 
           <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
             {reports.filter((r) => r.status.toLowerCase() === "open" &&
-      (!r.handledBy || r.handledBy.length === 0)).map((report) => (
-              <div
-                key={report.id}
-                className="flex items-center space-x-2 rounded-md border p-2 cursor-pointer hover:bg-muted/50"
-                onClick={() => toggleReport(report.id)}
-              >
-                <Checkbox
-                  checked={selectedReports.includes(report.id)}
-                  onCheckedChange={() => toggleReport(report.id)}
-                  onClick={(e) => e.stopPropagation()} // prevent double toggle when clicking checkbox
-                />
-                <span>{report.title}</span>
-              </div>
-            ))}
+              (!r.handledBy || r.handledBy.length === 0)).map((report) => (
+                <div
+                  key={report.id}
+                  className="flex items-center space-x-2 rounded-md border p-2 cursor-pointer hover:bg-muted/50"
+                  onClick={() => toggleReport(report.id)}
+                >
+                  <Checkbox
+                    checked={selectedReports.includes(report.id)}
+                    onCheckedChange={() => toggleReport(report.id)}
+                    onClick={(e) => e.stopPropagation()} // prevent double toggle when clicking checkbox
+                  />
+                  <span>{report.title}</span>
+                </div>
+              ))}
           </div>
 
 

@@ -82,7 +82,6 @@ export default function CompanyDashboard() {
         if (!res.ok) throw new Error("Failed to fetch company data");
 
         const data = await res.json();
-        console.log(data);
         setCompanyData(data);
       } catch (err: any) {
         setError(err.message);
@@ -141,7 +140,7 @@ export default function CompanyDashboard() {
     });
     return Object.entries(statusCount).map(([name, value]) => ({ name, value }));
   };
-console.log("asd",processStatusData(companyReports));
+  console.log("asd", processStatusData(companyReports));
   // ---- 4. Process Severity ----
   const processSeverityData = (data: any[]) => {
     const severityCount: Record<string, number> = {};
@@ -205,15 +204,18 @@ console.log("asd",processStatusData(companyReports));
   };
 
   useEffect(() => {
-    if (
-      companyReports?.length > 0 &&
-      companyData?.dashboarddata?.recentPrograms?.length > 0
-    ) {
+    const reports = companyReports || [];
+  const programs = companyData?.dashboarddata?.recentPrograms || [];
+
+    if (reports.length > 0 || programs.length > 0) {
       const result = processProgramStats(
         companyReports,
-        companyData?.dashboarddata.recentPrograms
+        companyData?.dashboarddata.recentPrograms || []
       );
+      
       setDashboardPrograms(result);
+      console.log("Dashboard Programs:", result);
+      console.log("Company Data Recent Programs:", companyData?.dashboarddata.recentPrograms);
     }
   }, [companyReports, companyData]);
 
@@ -225,7 +227,7 @@ console.log("asd",processStatusData(companyReports));
         const data = await res.json();
         setCompanyReports(data);
         console.log(data);
-
+console.log("Company Reports:", data);
         setTopVulnerabilities(processBugTypes(data));
         setStatusData(processStatusData(data));
         setSeverityData(processSeverityData(data));
@@ -294,17 +296,16 @@ console.log("asd",processStatusData(companyReports));
     if (valA > valB) return 1 * order;
     return 0;
   });
-
   // Filter programs based on search term
   const filteredPrograms = sortedPrograms.filter((prog) =>
     prog.programName?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-
   const totalPages = Math.ceil(filteredPrograms.length / pageSize);
   const paginatedPrograms = filteredPrograms.slice((page - 1) * pageSize, page * pageSize);
+  console.log(paginatedPrograms)
 
-   function EmptyChartState({ message }: { message: string }) {
+  function EmptyChartState({ message }: { message: string }) {
     return (
       <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
         {message}
@@ -370,14 +371,14 @@ console.log("asd",processStatusData(companyReports));
                 {topVulnerabilities.length === 0 ? (
                   <EmptyChartState message="Not enough data to display top vulnerabilities. " />
                 ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart layout="horizontal" data={topVulnerabilities}>
-                    <XAxis dataKey="type" />
-                    <YAxis />
-                    <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
-                    <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart layout="horizontal" data={topVulnerabilities}>
+                      <XAxis dataKey="type" />
+                      <YAxis />
+                      <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
+                      <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
                 )}
               </TabsContent>
 
@@ -386,123 +387,123 @@ console.log("asd",processStatusData(companyReports));
                 {rewardsOverTime.length === 0 ? (
                   <EmptyChartState message="Not enough data to display reward statistics. " />
                 ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={rewardsOverTime}>
-                    <defs>
-                      <linearGradient id="colorRewards" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10B981" stopOpacity={1} />
-                        <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "var(--card)",
-                        border: "1px solid var(--foreground)",
-                        padding: "0px 5px",
-                        fontSize: "13px",
-                      }}
-                      itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="rewards"
-                      stroke="var(--primary)"
-                      fill="url(#colorRewards)"
-                      strokeWidth={2}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={rewardsOverTime}>
+                      <defs>
+                        <linearGradient id="colorRewards" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#10B981" stopOpacity={1} />
+                          <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <XAxis dataKey="month" />
+                      <YAxis />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--card)",
+                          border: "1px solid var(--foreground)",
+                          padding: "0px 5px",
+                          fontSize: "13px",
+                        }}
+                        itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="rewards"
+                        stroke="var(--primary)"
+                        fill="url(#colorRewards)"
+                        strokeWidth={2}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
                 )}
               </TabsContent>
 
-              
+
               <TabsContent value="status" className="flex-1">
-                  {statusData.length === 0 ? (
+                {statusData.length === 0 ? (
                   <EmptyChartState message="Not enough data to display report status. " />
                 ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={statusData}
-                      dataKey="value"
-                      nameKey="status"
-                      outerRadius={110}
-                      innerRadius={80}
-                    >
-                      {statusData.map((_, index) => (
-                        <Cell key={`cell-${index}`} fill={`var(--chart-${(index % 2) + 1})`} />
-                      ))}
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={statusData}
+                        dataKey="value"
+                        nameKey="status"
+                        outerRadius={110}
+                        innerRadius={80}
+                      >
+                        {statusData.map((_, index) => (
+                          <Cell key={`cell-${index}`} fill={`var(--chart-${(index % 2) + 1})`} />
+                        ))}
 
-                      <Label
-                        content={({ viewBox }) => {
-                          if (viewBox && "cx" in viewBox && "cy" in viewBox) {
-                            return (
-                              <text
-                                x={viewBox.cx}
-                                y={viewBox.cy}
-                                textAnchor="middle"
-                                dominantBaseline="middle"
-                                fill="var(--primary)"
-                                fontSize="38"
-                                fontWeight="600"
-                              >
-                                {successRate}%
-                                <tspan
+                        <Label
+                          content={({ viewBox }) => {
+                            if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                              return (
+                                <text
                                   x={viewBox.cx}
-                                  dy="1.8em"
-                                  fontSize="20"
-                                  fill="var(--foreground)"
+                                  y={viewBox.cy}
+                                  textAnchor="middle"
+                                  dominantBaseline="middle"
+                                  fill="var(--primary)"
+                                  fontSize="38"
+                                  fontWeight="600"
                                 >
-                                  Success Rate
-                                </tspan>
-                              </text>
-                            );
-                          }
-                          return null;
-                        }}
-                      />
-                    </Pie>
+                                  {successRate}%
+                                  <tspan
+                                    x={viewBox.cx}
+                                    dy="1.8em"
+                                    fontSize="20"
+                                    fill="var(--foreground)"
+                                  >
+                                    Success Rate
+                                  </tspan>
+                                </text>
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                      </Pie>
 
 
-                    <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
-                  </PieChart>
-                </ResponsiveContainer>
+                      <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
+                    </PieChart>
+                  </ResponsiveContainer>
                 )}
               </TabsContent>
 
               {/* Severity - Vertical Bar Chart */}
               <TabsContent value="severity" className="flex-1">
-                    {severityData.length === 0 ? (
+                {severityData.length === 0 ? (
                   <EmptyChartState message="Not enough data to display severity analysis. " />
                 ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart layout="vertical" data={severityData}>
-                    <XAxis type="number" />
-                    <YAxis type="category" dataKey="severity" />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "var(--card)",
-                        border: "1px solid var(--foreground)",
-                        padding: "0px 5px",
-                        fontSize: "13px",
-                      }}
-                      itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
-                    />
-                    <Bar
-                      dataKey="count"
-                      radius={[0, 6, 6, 0]}
-                      fill="var(--primary)"
-                    >
-                      {severityData.map((entry, index) => (
-                        <Cell
-                          key={`cell-${index}`}
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart layout="vertical" data={severityData}>
+                      <XAxis type="number" />
+                      <YAxis type="category" dataKey="severity" />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--card)",
+                          border: "1px solid var(--foreground)",
+                          padding: "0px 5px",
+                          fontSize: "13px",
+                        }}
+                        itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
+                      />
+                      <Bar
+                        dataKey="count"
+                        radius={[0, 6, 6, 0]}
+                        fill="var(--primary)"
+                      >
+                        {severityData.map((entry, index) => (
+                          <Cell
+                            key={`cell-${index}`}
+                          />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
                 )}
               </TabsContent>
             </Tabs>

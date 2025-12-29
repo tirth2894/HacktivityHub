@@ -104,16 +104,13 @@ export default function ProgramReportPage() {
         if (newPage >= 1 && newPage <= totalPages) setPage(newPage);
     };
 
-   if (loading) {
-  return (
-    <div className="flex items-center justify-center h-[60vh]">
-      <div className="flex flex-col items-center gap-3">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-muted-foreground border-t-transparent"></div>
-        <p className="text-muted-foreground text-sm">Loading reports...</p>
+    if (loading) {
+    return (
+      <div className="flex justify-center items-center h-64 text-muted-foreground">
+        Loading details...
       </div>
-    </div>
-  );
-}
+    );
+  }
 
 
  if (reports.length === 0 && !loading) {

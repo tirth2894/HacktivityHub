@@ -372,10 +372,10 @@ export default function ActivityPage() {
 
                       <p
                         className={`font-semibold ${selectedReport.rewardPoints > 0
-                            ? "text-green-700"
-                            : selectedReport.rewardPoints < 0
-                              ? "text-red-700"
-                              : "text-foreground"
+                          ? "text-green-700"
+                          : selectedReport.rewardPoints < 0
+                            ? "text-red-700"
+                            : "text-foreground"
                           }`}
                       >
                         {selectedReport.rewardPoints > 0
@@ -463,7 +463,17 @@ export default function ActivityPage() {
                       </h4>
                       <ul className="list-disc list-inside text-foreground space-y-1">
                         {selectedReport.affectedEndpoints.map((asset, i) => (
-                          <li key={i}>{asset}</li>
+                          <li key={i}>
+                            <a
+                              href={asset}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-600 underline break-all"
+                            >
+                              {asset}
+                            </a>
+                          </li>
+
                         ))}
                       </ul>
                     </div>

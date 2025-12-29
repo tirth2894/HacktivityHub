@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter, useParams, useSearchParams  } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ChevronLeft } from 'lucide-react';
@@ -30,23 +30,15 @@ interface FormData {
   evidence: File[]; // Multiple files
 }
 
-// Error type
-interface FormErrors {
-  title: string;
-  severity: string;
-  bugType: string;
-  description: string;
-  reproSteps: string;
-  affectedUrls: string;
-}
+
 
 export default function ReportBugPage() {
   const router = useRouter();
   const params = useParams();
-  const searchParams = useSearchParams(); 
+  const searchParams = useSearchParams();
   const programId = params?.programId as string;
-   const companyId = searchParams.get("companyId");
-   const companyName = searchParams.get("companyName");
+  const companyId = searchParams.get("companyId");
+  const companyName = searchParams.get("companyName");
   const [formData, setFormData] = useState<FormData>({
     title: '',
     severity: '',
@@ -57,14 +49,9 @@ export default function ReportBugPage() {
     evidence: [],
   });
 
-  const [errors, setErrors] = useState<FormErrors>({
-    title: '',
-    severity: '',
-    bugType: '',
-    description: '',
-    reproSteps: '',
-    affectedUrls: '',
-  });
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
 
   if (!companyId) {
     return (
@@ -91,45 +78,6 @@ export default function ReportBugPage() {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const validate = () => {
-    const newErrors: FormErrors = {
-      title: '',
-      severity: '',
-      bugType: '',
-      description: '',
-      reproSteps: '',
-      affectedUrls: '',
-    };
-    let isValid = true;
-
-    if (!formData.title) {
-      newErrors.title = 'Bug title is required.';
-      isValid = false;
-    }
-    if (!formData.severity) {
-      newErrors.severity = 'Please select a severity level.';
-      isValid = false;
-    }
-    if (!formData.bugType) {
-      newErrors.bugType = 'Please select a bug type.';
-      isValid = false;
-    }
-    if (formData.description.length < 10) {
-      newErrors.description = 'Description must be at least 10 characters.';
-      isValid = false;
-    }
-    if (formData.reproSteps.length < 10) {
-      newErrors.reproSteps = 'Steps to reproduce are required.';
-      isValid = false;
-    }
-    if (!formData.affectedUrls || !isValidUrl(formData.affectedUrls)) {
-      newErrors.affectedUrls = 'A valid URL is required.';
-      isValid = false;
-    }
-
-    setErrors(newErrors);
-    return isValid;
-  };
 
   const isValidUrl = (url: string) => {
     try {
@@ -140,57 +88,76 @@ export default function ReportBugPage() {
     }
   };
 
- const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-  event.preventDefault();
-
-  if (!validate()) {
-    console.log('Form has validation errors.');
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitError(null);
+     setSubmitting(true);
+    // if (!validate()) {
+    //    setSubmitting(false);
+    //   console.log('Form has validation errors.');
+    //   return;
+    // }
+ if (!isValidUrl(formData.affectedUrls)) {
+    setSubmitError('Please enter a valid URL.');
+    setSubmitting(false);
     return;
   }
+    try {
+      const formPayload = new FormData();
 
-  try {
-    const formPayload = new FormData();
+      // 👇 Add all your text fields as a single JSON string
+      const reportJson = JSON.stringify({
+        programId,
+        companyId,
+        companyName,
+        title: formData.title,
+        severity: formData.severity,
+        bugType: formData.bugType,
+        description: formData.description,
+        stepsToReproduce: formData.reproSteps,
+        affectedEndpoints: formData.affectedUrls,
 
-    // 👇 Add all your text fields as a single JSON string
-    const reportJson = JSON.stringify({
-      programId,
-      companyId,
-      companyName,
-      title: formData.title,
-      severity: formData.severity,
-      bugType: formData.bugType,
-      description: formData.description,
-      stepsToReproduce: formData.reproSteps,
-      affectedEndpoints: formData.affectedUrls,
-      
-      isPublic: false,
-    });
+        isPublic: false,
+      });
 
-    formPayload.append('report', reportJson); // 👈 JSON inside form
+      formPayload.append('report', reportJson); // 👈 JSON inside form
 
-    // 👇 Add evidence files
-    formData.evidence.forEach((file) => {
-      formPayload.append('evidence', file);
-    });
+      // 👇 Add evidence files
+      formData.evidence.forEach((file) => {
+        formPayload.append('evidence', file);
+      });
 
-    const response = await fetch('/api/report/createReport/', {
-      method: 'POST',
-      body: formPayload, // ✅ use FormData, don't stringify
-    });
+      const response = await fetch('/api/report/createReport/', {
+        method: 'POST',
+        body: formPayload, // ✅ use FormData, don't stringify
+      });
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      alert('Error submitting bug report: ' + (errorData.message || 'Unknown error'));
-      return;
+      if (!response.ok) {
+        const errorData = await response.json();
+        setSubmitError('Failed to submit report.');
+        return;
+      }
+
+      setFormData({
+        title: '',
+        severity: '',
+        bugType: '',
+        description: '',
+        reproSteps: '1. \n2. \n3. ',
+        affectedUrls: '',
+        evidence: [],
+      });
+   
+
+      router.push(`/hacker/activity`);
+
+    } catch (error) {
+      console.error('Submission error:', error);
+      setSubmitError('An unexpected error occurred. Please try again.');
+    } finally {
+      setSubmitting(false); // 🔓 re-enable button
     }
-
-    router.push(`/hacker/program/${programId}`);
-
-  } catch (error) {
-    console.error('Submission error:', error);
-    alert('An error occurred while submitting the bug report.');
-  }
-};
+  };
 
 
   return (
@@ -209,7 +176,6 @@ export default function ReportBugPage() {
             <div className="space-y-2">
               <Label htmlFor="title">Bug Title</Label>
               <Input id="title" placeholder="Bug title" value={formData.title} onChange={handleChange} required />
-              {errors.title && <p className="text-red-500 text-sm">{errors.title}</p>}
             </div>
 
             {/* Severity & Bug Type */}
@@ -225,7 +191,6 @@ export default function ReportBugPage() {
                     <SelectItem value="low">Low</SelectItem>
                   </SelectContent>
                 </Select>
-                {errors.severity && <p className="text-red-500 text-sm">{errors.severity}</p>}
               </div>
 
               <div className="space-y-2">
@@ -243,7 +208,6 @@ export default function ReportBugPage() {
                     <SelectItem value="Other">Other</SelectItem>
                   </SelectContent>
                 </Select>
-                {errors.bugType && <p className="text-red-500 text-sm">{errors.bugType}</p>}
               </div>
             </div>
 
@@ -251,26 +215,23 @@ export default function ReportBugPage() {
             <div className="space-y-2">
               <Label htmlFor="description">Detailed Description</Label>
               <Textarea id="description" rows={5} placeholder="Description" value={formData.description} onChange={handleChange} required />
-              {errors.description && <p className="text-red-500 text-sm">{errors.description}</p>}
             </div>
 
             {/* Steps to Reproduce */}
             <div className="space-y-2">
               <Label htmlFor="reproSteps">Steps to Reproduce</Label>
               <Textarea id="reproSteps" rows={4} placeholder='Steps to Reproduce' value={formData.reproSteps} onChange={handleChange} required />
-              {errors.reproSteps && <p className="text-red-500 text-sm">{errors.reproSteps}</p>}
             </div>
 
             {/* Affected URLs */}
             <div className="space-y-2">
               <Label htmlFor="affectedUrls">Affected URLs or Endpoints</Label>
               <Textarea id="affectedUrls" rows={2} placeholder='https://google.com' value={formData.affectedUrls} onChange={handleChange} required />
-              {errors.affectedUrls && <p className="text-red-500 text-sm">{errors.affectedUrls}</p>}
             </div>
 
             {/* Evidence */}
             <div className="space-y-2">
-              <Label htmlFor="evidence">Evidence (Screenshots or Videos)</Label>
+              <Label htmlFor="evidence">Evidence (Screenshots or Videos less than 10MB)</Label>
               <Input
                 id="evidence"
                 type="file"
@@ -282,11 +243,16 @@ export default function ReportBugPage() {
                 <p className="text-sm text-muted-foreground">{formData.evidence.length} file(s) selected</p>
               )}
             </div>
+            {submitError && (
+              <p className="text-red-600 text-sm font-medium">
+                {submitError}
+              </p>
+            )}
 
             {/* Buttons */}
             <div className="flex justify-end space-x-2">
               <Button variant="outline" type="button" onClick={() => router.back()}>Cancel</Button>
-              <Button type="submit">Submit</Button>
+              <Button type="submit" disabled={submitting}>  {submitting ? 'Submitting...' : 'Submit'}</Button>
             </div>
           </form>
         </CardContent>
