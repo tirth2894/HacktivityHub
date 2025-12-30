@@ -332,7 +332,7 @@ useEffect(() => {
         // toast.success("Program marked as deleted!");
         // Optionally refresh list
       } else {
-        console.error("Failed to delete program:", data.error);
+        console.error("Failed to delete program:");
         // toast.error(data.error || "Failed to delete program");
       }
     } catch (err) {
@@ -353,7 +353,8 @@ useEffect(() => {
       if (res.ok) {
         fetchPrograms();
       } else {
-        console.error("Error:", data.error);}
+        console.error("Error:");
+      }
     } catch (err) {
       console.error("Error:", err);
     }
