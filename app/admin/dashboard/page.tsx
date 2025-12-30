@@ -346,7 +346,7 @@ export default function AdminDashboard() {
           </div>
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Reports Submitted</p>
-            <p className="text-4xl font-bold text-primary">{stats.totalReports}</p>
+            <p className="text-4xl font-bold text-primary">{profileData.totalReports}</p>
           </div>
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Active Programs</p>
@@ -465,7 +465,7 @@ export default function AdminDashboard() {
       <Card className="w-full">
         <CardHeader>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <CardTitle className="text-xl mb-2">Recent 7 Days Users</CardTitle>
+            <CardTitle className="text-xl mb-2">Users</CardTitle>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
               <Input

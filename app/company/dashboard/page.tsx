@@ -105,7 +105,7 @@ export default function CompanyDashboard() {
   };
   // ---- Process Rewards Over Time ----
   const processRewardsOverTime = (data: any[]) => {
-    const monthlyRewards: Record<string, number> = {};
+    const monthlyRewards: Record<number, number> = {}; // key = month index
 
     data.forEach((report) => {
       if (!report.rewardPoints || !report.createdAt) return;
@@ -114,14 +114,16 @@ export default function CompanyDashboard() {
         ? new Date(report.createdAt._seconds * 1000)
         : new Date(report.createdAt);
 
-      const month = date.toLocaleString("default", { month: "short" }); // e.g. "Jan"
-      monthlyRewards[month] = (monthlyRewards[month] || 0) + Number(report.rewardPoints);
+      const monthIndex = date.getMonth(); // 0 = Jan, 1 = Feb, ...
+      monthlyRewards[monthIndex] = (monthlyRewards[monthIndex] || 0) + Number(report.rewardPoints);
     });
 
-    return Object.entries(monthlyRewards).map(([month, rewards]) => ({
-      month,
-      rewards,
-    }));
+    return Object.entries(monthlyRewards)
+      .sort(([a], [b]) => Number(a) - Number(b)) // sort by month index
+      .map(([monthIndex, rewards]) => ({
+        month: new Date(0, Number(monthIndex)).toLocaleString("default", { month: "short" }),
+        rewards,
+      }));
   };
 
 
@@ -205,14 +207,14 @@ export default function CompanyDashboard() {
 
   useEffect(() => {
     const reports = companyReports || [];
-  const programs = companyData?.dashboarddata?.recentPrograms || [];
+    const programs = companyData?.dashboarddata?.recentPrograms || [];
 
     if (reports.length > 0 || programs.length > 0) {
       const result = processProgramStats(
         companyReports,
         companyData?.dashboarddata.recentPrograms || []
       );
-      
+
       setDashboardPrograms(result);
       console.log("Dashboard Programs:", result);
       console.log("Company Data Recent Programs:", companyData?.dashboarddata.recentPrograms);
@@ -227,7 +229,7 @@ export default function CompanyDashboard() {
         const data = await res.json();
         setCompanyReports(data);
         console.log(data);
-console.log("Company Reports:", data);
+        console.log("Company Reports:", data);
         setTopVulnerabilities(processBugTypes(data));
         setStatusData(processStatusData(data));
         setSeverityData(processSeverityData(data));
