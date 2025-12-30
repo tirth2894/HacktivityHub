@@ -249,7 +249,7 @@ export default function Page() {
                   >
                     {report.severity}
                   </Badge>
-                  
+
 
                   {/* Title & Type */}
                   <div className="flex flex-col mb-3">
@@ -328,9 +328,7 @@ export default function Page() {
                 >
                   {/* Severity Badge Top Right */}
                   <Badge
-                    variant="outline"
-                    className="absolute top-3 right-3 px-3 py-1 rounded-full text-sm text-primary border-primary"
-                  >
+                    className="absolute top-3 right-3 text-sm px-2 py-1 bg-primary/10 text-primary font-medium">
                     {report.severity}
                   </Badge>
 

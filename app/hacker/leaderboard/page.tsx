@@ -1,6 +1,6 @@
 "use client"
 
-import { useState,useEffect } from "react"
+import { useState, useEffect } from "react"
 import {
   Card,
   CardContent,
@@ -49,33 +49,33 @@ export default function LeaderboardPage() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc")
   const [page, setPage] = useState(1)
   const pageSize = 10
-const [leaderboard, setLeaderboard] = useState<Hacker[]>([])
+  const [leaderboard, setLeaderboard] = useState<Hacker[]>([])
   // Filtering by search
- const filteredData = leaderboard.filter((hacker) =>
-  hacker.username.toLowerCase().includes(search.toLowerCase())
-)
+  const filteredData = leaderboard.filter((hacker) =>
+    hacker.username.toLowerCase().includes(search.toLowerCase())
+  )
 
 
-  
-useEffect(() => {
-  const fetchLeaderboard = async () => {
-    const res = await fetch('/api/hacker/viewHacker/viewAllHackers');
-    const data = await res.json();
-     setLeaderboard(Array.isArray(data.leaderboard) ? data.leaderboard : []);
-    console.log(data);
-  };
 
-  fetchLeaderboard();
-}, []);
+  useEffect(() => {
+    const fetchLeaderboard = async () => {
+      const res = await fetch('/api/hacker/viewHacker/viewAllHackers');
+      const data = await res.json();
+      setLeaderboard(Array.isArray(data.leaderboard) ? data.leaderboard : []);
+      console.log(data);
+    };
+
+    fetchLeaderboard();
+  }, []);
 
   // Sorting
   const sortedData = [...filteredData].sort((a, b) => {
-  const valA = a[sortKey === "reward" ? "rewardPoints" : "reportsCount"] as number;
-const valB = b[sortKey === "reward" ? "rewardPoints" : "reportsCount"] as number;
-return sortOrder === "asc" ? valA - valB : valB - valA;
-});
+    const valA = a[sortKey === "reward" ? "rewardPoints" : "reportsCount"] as number;
+    const valB = b[sortKey === "reward" ? "rewardPoints" : "reportsCount"] as number;
+    return sortOrder === "asc" ? valA - valB : valB - valA;
+  });
 
-const paginatedData = sortedData.slice((page - 1) * pageSize, page * pageSize);
+  const paginatedData = sortedData.slice((page - 1) * pageSize, page * pageSize);
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -132,7 +132,7 @@ const paginatedData = sortedData.slice((page - 1) * pageSize, page * pageSize);
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paginatedData.map((hacker, index) => (
+              {paginatedData.map((hacker) => (
                 <TableRow
                   key={hacker.username}
                   className={cn(
@@ -144,7 +144,7 @@ const paginatedData = sortedData.slice((page - 1) * pageSize, page * pageSize);
                     <div className="flex items-center gap-2">
                       <Avatar className="w-8 h-8 border">
                         <AvatarFallback className="bg-primary/10 text-primary font-bold">
-                          {hacker.username.charAt(0)}
+                          {hacker.username.charAt(0).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <span

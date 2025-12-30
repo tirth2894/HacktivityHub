@@ -204,6 +204,7 @@ export default function ActivityPage() {
 
   useEffect(() => {
     fetchReports();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const syncSelectedReport = (
@@ -807,11 +808,11 @@ export default function ActivityPage() {
                         {selectedReport.evidence.map((file: any, i) => (
                           <li key={i}>
                             <a
-                              href={file.url}
+                              href={file}
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              {file.type}
+                              {"Attachment " + (i + 1)}
                             </a>
                           </li>
                         ))}

@@ -183,8 +183,7 @@ if (loading) return <Loader />
           <div className="flex items-center gap-4 mt-4">
             <CardTitle className="text-3xl font-bold">{program.title}</CardTitle>
             <Badge
-              variant={"outline"}
-              className="px-3 py-1 bg-primary text-white text-sm font-semibold rounded-full"
+              className="px-2 py-1 bg-primary/10 text-primary font-medium"
             >
               {program.status}
             </Badge>
@@ -206,7 +205,7 @@ if (loading) return <Loader />
         </CardHeader>
 
         <CardContent className="space-y-8 pt-6">
-          <div className="flex items-center gap-2 text-xl font-bold text-green-700">
+          <div className="flex items-center gap-2 text-xl font-bold text-primary">
             <Award className="w-6 h-6" /> Rewards Paid: {program?.rewardsPaid?.toLocaleString()}
           </div>
 

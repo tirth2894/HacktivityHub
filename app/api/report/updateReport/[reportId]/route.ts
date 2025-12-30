@@ -6,7 +6,6 @@ import { getToken } from "next-auth/jwt";
 import { NextRequest } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
 import { FieldValue } from "firebase-admin/firestore";
-import { update } from "firebase/database";
 
 
 export async function PUT(req: NextRequest, context: { params: Promise<{ reportId: string }> }) {

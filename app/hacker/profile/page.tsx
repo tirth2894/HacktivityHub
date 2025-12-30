@@ -223,13 +223,13 @@ const hasSpecialThanks = Object.keys(specialThanks).length > 0;
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
         <h1 className="text-3xl text-primary font-bold">Profile</h1>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
         {/* Left Section: Profile Card */}
-        <Card className="col-span-1 border border-border/50 shadow-lg rounded-2xl flex flex-col items-center p-6">
+        <Card className="col-span-1 border border-border/50 shadow-lg rounded-2xl flex flex-col items-center p-6 h-full">
           <div className="flex flex-col items-center">
             <Avatar className="w-28 h-28 border-4 border-primary/50">
               <AvatarFallback className="bg-primary/20 text-primary text-4xl font-bold">
-                N
+                {hacker?.username?.charAt(0).toUpperCase()}
               </AvatarFallback>
             </Avatar>
             <h2 className="mt-4 text-3xl font-bold tracking-tight">{hacker?.username || "Anonymous"}</h2>
@@ -319,7 +319,7 @@ const hasSpecialThanks = Object.keys(specialThanks).length > 0;
         </Card>
 
         {/* Right Section: Stats and Companies */}
-        <div className="col-span-1 md:col-span-2 flex flex-col gap-6">
+        <div className="col-span-1 md:col-span-2 flex flex-col gap-6 h-full">
           {/* Stats */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {stats.map((stat, index) => (
@@ -331,11 +331,11 @@ const hasSpecialThanks = Object.keys(specialThanks).length > 0;
             ))}
           </div>
           {/* Companies */}
-          <Card className="flex-1 p-4 border border-border/50 shadow-md rounded-2xl bg-card flex flex-col">
+          <Card className="flex-1 p-4 border border-border/50 shadow-md rounded-2xl bg-card flex flex-col max-h-[420px]">
             <h3 className="text-base font-semibold mb-3 flex items-center gap-2">
               Special Thanks
             </h3>
-            <div className="flex-1 space-y-3 max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent">
+            <div className="flex-1 space-y-3 overflow-y-auto ">
              {hasSpecialThanks ? (
     <div className="space-y-3">
               {Object.entries(specialThanks).map(([name, data], i) => (

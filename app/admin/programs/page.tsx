@@ -279,12 +279,12 @@ if (loading) {
                   <h3 className="font-semibold text-lg hover:text-primary cursor-pointer truncate">
                     {program.title}
                   </h3>
-                  <Badge variant={"outline"} className="bg-primary/10 text-primary border-primary">
+                  <Badge className="px-2 py-1 bg-primary/10 text-primary font-medium">
                     {program.visibility}
                   </Badge>
                 </div>
                 <div className="mr-10">
-                  <Badge variant={"outline"} className="bg-primary/10 text-primary border-primary">
+                  <Badge className="px-2 py-1 bg-primary/10 text-primary font-medium">
                     {program.status}
                   </Badge>
                 </div>

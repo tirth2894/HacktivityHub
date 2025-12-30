@@ -55,18 +55,18 @@ type Report = {
 
 
 export default function ReportDetailPage() {
-   function parseTimestamp(timestamp: any): string {
-  if (
-    typeof timestamp === 'object' &&
-    timestamp !== null &&
-    '_seconds' in timestamp
-  ) {
-    const date = new Date(timestamp._seconds * 1000); // Convert to JS Date
-    return date.toLocaleString(); // Or .toDateString(), etc.
-  }
+  function parseTimestamp(timestamp: any): string {
+    if (
+      typeof timestamp === 'object' &&
+      timestamp !== null &&
+      '_seconds' in timestamp
+    ) {
+      const date = new Date(timestamp._seconds * 1000); // Convert to JS Date
+      return date.toLocaleString(); // Or .toDateString(), etc.
+    }
 
-  return 'Not resolved yet';
-}
+    return 'Not resolved yet';
+  }
   const router = useRouter();
 
   // const reportId = params?.reportId as string
@@ -146,11 +146,10 @@ export default function ReportDetailPage() {
 
           <div className="flex items-center justify-between mt-4">
             {/* Left side: title + status */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center justify-center gap-4">
               <CardTitle className="text-3xl font-bold">{report.title}</CardTitle>
               <Badge
-                variant={"outline"}
-                className="px-3 text-primary border-primary py-1 text-sm font-semibold rounded-full"
+                className="text-sm px-2 py-1 bg-primary/10 text-primary font-medium"
               >
                 {report.isPublic ? "Public" : "Private"}
               </Badge>
@@ -158,16 +157,13 @@ export default function ReportDetailPage() {
 
             {/* Right side: severity */}
             <div className="flex items-center gap-2">
-
               <Badge
-                variant={"outline"}
-                className="px-3 text-primary border-primary py-1 text-sm font-semibold rounded-full border"
+                className="text-sm px-2 py-1 bg-primary/10 text-primary font-medium"
               >
                 {report.status}
               </Badge>
               <Badge
-                variant={"outline"}
-                className="px-3 text-primary border-primary py-1 text-sm font-semibold rounded-full"
+                className="text-sm px-2 py-1 bg-primary/10 text-primary font-medium"
               >
                 {report.severity}
               </Badge>
@@ -188,7 +184,7 @@ export default function ReportDetailPage() {
             </div>
             <div className="flex items-center gap-1">
               <CalendarDays className="w-4 h-4" />
-             {parseTimestamp(report.createdAt)}
+              {parseTimestamp(report.createdAt)}
             </div>
 
           </div>
@@ -258,25 +254,25 @@ export default function ReportDetailPage() {
 
             {/* Evidence Section */}
             {report.evidence && report.evidence.length > 0 && (
-             <section>
-  <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
-    <ExternalLink className="w-5 h-5 text-purple-500" /> Evidence
-  </h3>
-  <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
-    {report.evidence.map((evidenceUrl, i) => (
-      <li key={i}>
-        <a
-          href={evidenceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-blue-600 hover:underline"
-        >
-          Evidence {i + 1}
-        </a>
-      </li>
-    ))}
-  </ul>
-</section>
+              <section>
+                <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
+                  <ExternalLink className="w-5 h-5 text-purple-500" /> Evidence
+                </h3>
+                <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+                  {report.evidence.map((evidenceUrl, i) => (
+                    <li key={i}>
+                      <a
+                        href={evidenceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-600 hover:underline"
+                      >
+                        Evidence {i + 1}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
 
             )}
 
@@ -284,7 +280,7 @@ export default function ReportDetailPage() {
 
 
             {/* Disclosure Notes for Public Reports */}
-            {report.isPublic  && (
+            {report.isPublic && (
               <section>
                 <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
                   <FileText className="w-5 h-5 text-blue-500" /> Disclosure Notes

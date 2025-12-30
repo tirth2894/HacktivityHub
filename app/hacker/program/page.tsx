@@ -39,13 +39,12 @@ export default function ProgramsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
   const [programs, setPrograms] = useState<Program[]>([]);
- // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [error, setError] = useState('');
-const [loading, setLoading] = useState(true);
-useEffect(() => {
+  
+  useEffect(() => {
     const fetchPrograms = async () => {
       try {
-        setLoading(true);
         const res = await fetch('/api/program/viewProgram');
 
         if (!res.ok) {
@@ -58,9 +57,7 @@ useEffect(() => {
         console.log('Fetched programs:', data);
       } catch (err: any) {
         setError(err.message || 'Something went wrong');
-      }finally {
-      setLoading(false); 
-    }
+      }
     };
 
     fetchPrograms();
@@ -68,7 +65,7 @@ useEffect(() => {
 
 
   // Filter programs based on search term
-   const filteredPrograms = programs.filter(
+  const filteredPrograms = programs.filter(
     (program) =>
       program.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       program.companyName.toLowerCase().includes(searchTerm.toLowerCase())
@@ -99,52 +96,52 @@ useEffect(() => {
       </div>
 
       {/* Programs Grid */}
-     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
-  {currentPrograms.length > 0 ? (
-    currentPrograms.map((program) => (
-      <Link
-        href={`program/${program.programId}`}
-        key={program.programId}
-        className="h-full"
-      >
-        <Card className="h-full flex flex-col bg-card hover:text-primary text-card-foreground border-border transition-all cursor-pointer">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+        {currentPrograms.length > 0 ? (
+          currentPrograms.map((program) => (
+            <Link
+              href={`program/${program.programId}`}
+              key={program.programId}
+              className="h-full"
+            >
+              <Card className="h-full flex flex-col bg-card hover:text-primary text-card-foreground border-border transition-all cursor-pointer">
 
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xl font-semibold line-clamp-1">
-              {program.title}
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">
-              by {program.companyName}
-            </p>
-          </CardHeader>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-xl font-semibold line-clamp-1">
+                    {program.title}
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground">
+                    by {program.companyName}
+                  </p>
+                </CardHeader>
 
-          <CardContent className="flex flex-col justify-between flex-grow">
+                <CardContent className="flex flex-col justify-between flex-grow">
 
-            {/* Description */}
-            <p className="text-foreground mb-4 line-clamp-2">
-              {program.description}
-            </p>
+                  {/* Description */}
+                  <p className="text-foreground mb-4 line-clamp-2">
+                    {program.description}
+                  </p>
 
-            {/* Focus Areas */}
-            <ul className="list-disc pl-6 text-muted-foreground space-y-1 line-clamp-3 overflow-hidden">
-              {program.focusAreas
-                ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
-                .filter(Boolean)
-                .map((item, i) => (
-                  <li key={i}>{item.trim()}</li>
-                ))}
-            </ul>
+                  {/* Focus Areas */}
+                  <ul className="list-disc pl-6 text-muted-foreground space-y-1 line-clamp-3 overflow-hidden">
+                    {program.focusAreas
+                      ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
+                      .filter(Boolean)
+                      .map((item, i) => (
+                        <li key={i}>{item.trim()}</li>
+                      ))}
+                  </ul>
 
-          </CardContent>
-        </Card>
-      </Link>
-    ))
-  ) : (
-    <div className="col-span-full text-center py-10 text-muted-foreground">
-      No programs found.
-    </div>
-  )}
-</div>
+                </CardContent>
+              </Card>
+            </Link>
+          ))
+        ) : (
+          <div className="col-span-full text-center py-10 text-muted-foreground">
+            No programs found.
+          </div>
+        )}
+      </div>
 
 
       {/* Simple Pagination Controls */}

@@ -192,7 +192,11 @@ export default function ProgramReportPage() {
                             <TableRow key={index}>
                                 <TableCell className="font-semibold whitespace-nowrap">{row.title}</TableCell>
                                 <TableCell>{row.rewardPoints}</TableCell>
-                                <TableCell className="whitespace-nowrap"><Badge>{row.severity}</Badge></TableCell>
+                                <TableCell className="whitespace-nowrap">
+                                    <Badge className="px-2 py-1 bg-primary/10 text-primary">
+                                        {row.severity}
+                                    </Badge>
+                                </TableCell>
                                 <TableCell>{row.hackerName}</TableCell>
                                 <TableCell>{row.reputationChange}</TableCell>
                                 <TableCell>{row.bugType}</TableCell>
