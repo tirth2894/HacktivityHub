@@ -142,14 +142,13 @@ export default function AdminProfile() {
         throw new Error(data.message || "Failed to change password");
       }
 
-      alert("Password changed successfully!");
       // Clear fields (optional)
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setIsChangePasswordDialogOpen(false);
     } catch (err: any) {
-      alert(err.message || "Something went wrong");
+      console.error("Error changing password:", err);
     }
   };
 
@@ -167,12 +166,11 @@ export default function AdminProfile() {
       console.log(data)
       if (!res.ok) throw new Error(data.message);
 
-      alert("Profile updated successfully!");
       // await fetchCompany();
       await fetchAdmin();
       // optionally refresh data
     } catch (err: any) {
-      alert(err.message || "Failed to update profile");
+      console.error("Error updating profile:", err);
     }
     finally {
       setIsEditDialogOpen(false);

@@ -776,7 +776,16 @@ export default function ActivityPage() {
                       </h4>
                       <ul className="list-disc list-inside text-foreground space-y-1">
                         {selectedReport.affectedEndpoints.map((asset: any, i: any) => (
-                          <li key={i}>{asset}</li>
+                            <li key={i}>
+                            <a
+                              href={asset}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-600 underline break-all"
+                            >
+                              {asset}
+                            </a>
+                          </li>
                         ))}
                       </ul>
                     </div>
