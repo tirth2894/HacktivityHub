@@ -145,7 +145,7 @@ export default function CompanyDashboard() {
   const processSeverityData = (data: any[]) => {
     const severityCount: Record<string, number> = {};
     data.forEach((report) => {
-      const severity = report.severity || "Unknown";
+      const severity = report.severity.toLowerCase() || "Unknown";
       severityCount[severity] = (severityCount[severity] || 0) + 1;
     });
     return Object.entries(severityCount).map(([severity, count]) => ({ severity, count }));

@@ -83,6 +83,7 @@ export async function GET(req: NextRequest) {
         rewardPoints: hacker.rewardPoints || 0,
         reportsCount,
         isCurrentUser: hacker.userId === hackerId,
+        rank:hacker.rank || 0
       };
     });
 

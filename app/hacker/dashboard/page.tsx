@@ -161,7 +161,7 @@ export default function HackerDashboard() {
 
   // Calculate severity distribution
   const vulnerabilitySeverity = hackerReports.reduce((acc, report) => {
-    const severity = report.severity ?? "Unknown";
+    const severity = report.severity.toLowerCase() ?? "Unknown";
     acc[severity] = (acc[severity] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
