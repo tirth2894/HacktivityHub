@@ -191,7 +191,7 @@ useEffect(() => {
       });
 
       if (!res.ok) {
-        alert("Failed to add program");
+        console.error("Failed to add program:", res.statusText);
         return;
       }
 
@@ -220,7 +220,6 @@ useEffect(() => {
       console.log("Program added successfully:", newProgram);
     } catch (err: any) {
       console.error("Error adding program:", err);
-      alert(err.message);
     }
   };
 
@@ -318,12 +317,10 @@ useEffect(() => {
 
       if (!res.ok) throw new Error(data.message || "Failed to update program");
 
-      alert("Program updated successfully!");
       setIsDialogOpen(false);
       await fetchPrograms(); // Refresh the list
     } catch (err: any) {
       console.error("Error updating program:", err);
-      alert(err.message);
     }
   };
 
@@ -339,18 +336,16 @@ useEffect(() => {
 
       const data = await res.json();
       if (res.ok) {
-        alert("Program deleted successfully!");
         fetchPrograms();
         // toast.success("Program marked as deleted!");
         // Optionally refresh list
       } else {
-        alert(data.message);
+        console.error("Failed to delete program:", data.error);
         // toast.error(data.error || "Failed to delete program");
       }
     } catch (err) {
       console.error(err);
       // toast.error("Something went wrong");
-      alert("Something went wrong");
     }
   };
 
@@ -366,15 +361,11 @@ useEffect(() => {
       const data = await res.json();
 
       if (res.ok) {
-        alert("Program updated successfully!");
         fetchPrograms();
-        // Optionally refresh program list here
       } else {
-        alert(data.error || "Failed to update program");
-      }
+        console.error("Error:", data.error);}
     } catch (err) {
       console.error("Error:", err);
-      alert("Something went wrong");
     }
   };
 

@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 
-type Status = "Active" | "Paused" | "Closed";
+type Status = "active" | "paused" | "closed";
 
 type RewardRange = {
   min: number;
@@ -96,8 +96,9 @@ export default function AdminProgramsPage() {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    const fetchPrograms = async () => {
+
+
+   const fetchPrograms = async () => {
       try {
         setLoading(true);
         const res = await fetch("/api/program/viewProgram");
@@ -133,6 +134,9 @@ export default function AdminProgramsPage() {
 
 
 
+  useEffect(() => {
+
+   
     fetchPrograms();
   }, []);
 
@@ -169,26 +173,35 @@ export default function AdminProgramsPage() {
 
 
 
-  const handleTogglePause = (id: string) => {
-    setPrograms((prev) =>
-      prev.map((p) =>
-        p.programId === id
-          ? {
-            ...p,
-            status: p.status === "Paused" ? "Active" : "Paused",
-            lastUpdated: new Date(),
-          }
-          : p
-      )
-    );
+ const handleTogglePause = async (programId: string) => {
+    try {
+      const res = await fetch("/api/admin/updateProgram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ programId }),
+      });
+      console.log("Toggling pause for program ID:", programId);
+
+      const data = await res.json();
+
+      if (res.ok) {
+        fetchPrograms();
+        // Optionally refresh program list here
+      } else {
+        console.error("Error:", data.error);
+      }
+    } catch (err) {
+      console.error("Error:", err);
+    }
   };
-const Loader = () => (
-  <div className="flex flex-col items-center justify-center py-20">
-    <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full"></div>
-    <p className="mt-4 text-muted-foreground text-lg">Loading program...</p>
-  </div>
-)
-if (loading) return <Loader />
+
+if (loading) {
+    return (
+      <div className="flex justify-center items-center h-64 text-muted-foreground">
+        Loading program details...
+      </div>
+    );
+  }
   return (
     <div className="container p-6 max-w-5xl mx-auto space-y-6">
       {/* Header */}
@@ -247,7 +260,7 @@ if (loading) return <Loader />
                       handleTogglePause(program.programId);
                     }}
                   >
-                    {program.status === "Paused" ? (
+                    {program.status.toLowerCase() === "paused" ? (
                       <>
                         <PlayCircle className="mr-2 h-4 w-4" /> Resume
                       </>
