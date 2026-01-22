@@ -126,7 +126,7 @@ export default function AdminProfile() {
 
     try {
       const res = await fetch('/api/user/updateUser', {
-        method: 'PUT',
+        method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -157,7 +157,7 @@ export default function AdminProfile() {
 
     try {
       const res = await fetch("/api/user/updateUser", {
-        method: "PUT",
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: name, email }),
       });

@@ -71,7 +71,7 @@ export default function HackerProfile() {
 
     try {
       const res = await fetch("/api/user/updateUser", {
-        method: "PUT",
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: name, email }),
       });
@@ -101,7 +101,7 @@ export default function HackerProfile() {
 
     try {
       const res = await fetch('/api/user/updateUser', {
-        method: 'PUT',
+        method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
         },

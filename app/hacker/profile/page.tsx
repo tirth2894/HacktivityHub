@@ -70,7 +70,7 @@ export default function HackerProfile() {
 
     try {
       const res = await fetch('/api/user/updateUser', {
-        method: 'PUT',
+        method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -155,7 +155,7 @@ export default function HackerProfile() {
   const handleUpdateProfile = async () => {
     try {
       console.log(name, email)
-      const res = await fetch('/api/hacker/updateHacker', {
+      const res = await fetch('/api/user/updateUser', {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -169,11 +169,9 @@ export default function HackerProfile() {
       }
 
       const updatedData = await res.json();
-      setHacker((prev) => prev ? { ...prev, username: updatedData.username, email: updatedData.email } : prev);
-      if (hacker) {
-        hacker.username = updatedData.username;
-        hacker.email = updatedData.email;
-      }
+      console.log(updatedData);
+      console.log(hacker)
+      setHacker((prev) => prev ? { ...prev, username: name, email: email } : prev);
       alert('Profile updated successfully!');
       setIsDialogOpen(false);
     } catch (err: any) {

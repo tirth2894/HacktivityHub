@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
         );
       }
     } catch (err: any) {
-      // If user doesn't exist, Firebase throws error — that’s okay
+      // If user doesn't exist, Firebase throws error
       if (err.code !== "auth/user-not-found") {
         throw err;
       }

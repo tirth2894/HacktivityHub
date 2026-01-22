@@ -89,7 +89,7 @@ export default function HackerProfile() {
 
     try {
       const res = await fetch("/api/user/updateUser", {
-        method: "PUT",
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: name, email }),
       });
@@ -115,7 +115,7 @@ export default function HackerProfile() {
 
     try {
       const res = await fetch("/api/user/updateUser", {
-        method: "PUT",
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           curPassword,
@@ -126,7 +126,10 @@ export default function HackerProfile() {
       const data = await res.json();
       console.log("Password change response:", data);
 
-      if (!res.ok) throw new Error(data.message || "Failed to change password");
+      if (!res.ok)
+        {
+          alert(data.message || "Failed to change password");
+        } 
 
       setIsPasswordDialogOpen(false); // ✅ close dialog after success
 

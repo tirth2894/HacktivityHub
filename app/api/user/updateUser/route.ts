@@ -5,7 +5,7 @@ import { hash, compare } from 'bcryptjs';
 import { getToken } from 'next-auth/jwt';
 import { Timestamp } from 'firebase-admin/firestore';
 
-export async function PUT(req: NextRequest) {
+export async function PATCH(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
 
   if (!token || !token.id || !token.role) {
@@ -32,6 +32,7 @@ export async function PUT(req: NextRequest) {
     const updateData: Partial<User> = {};
 
     if (email) {
+      await auth.updateUser(currentUserId, { email });
       updateData.email = email;
     }
     if (username) {

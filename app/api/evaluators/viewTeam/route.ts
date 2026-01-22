@@ -4,7 +4,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { firestore as db } from "@/lib/firebaseAdmin";
-
+import admin from "firebase-admin";
 export async function GET(req: NextRequest) {
   try {
     // 1️⃣ Validate token
@@ -38,7 +38,38 @@ export async function GET(req: NextRequest) {
 
     const programIds = programSnap.docs.map((d) => d.id);
     if (programIds.length === 0) {
-      return NextResponse.json({ members: [] });
+      const companyDoc = await db.collection('company').doc(companyId).get();
+      const teamDoc = companyDoc.data()?.teamMembers || []
+      const batchSize = 10;
+      let safeData: any[] = [];
+
+      for (let i = 0; i < teamDoc.length; i += batchSize) {
+        const batch = teamDoc.slice(i, i + batchSize);
+
+        const snap = await db
+          .collection("Users")
+          .where(admin.firestore.FieldPath.documentId(), "in", batch) //Query using the document ID itself, not a field inside the document.
+          .get();
+
+        safeData.push(
+          ...snap.docs.map(doc => {
+            const data = doc.data();
+            return {
+              id: doc.id,
+              username: data.username ?? null,
+              email: data.email ?? null,
+              accountStatus: data.accountStatus ?? null,
+              updatedAt: data.updatedAt ?? null,
+              reportsHandled : 0,
+              reportsAssigned : 0,
+              reportsResolved: 0,
+              rewardedReports: 0,
+              totalRewardPoints: 0,
+            };
+          })
+        );
+      }
+      return NextResponse.json({ members: safeData });
     }
 
     // 4️⃣ Fetch reports linked to these programs
@@ -70,7 +101,7 @@ export async function GET(req: NextRequest) {
 
         const user = userSnap.data();
 
-       const memberReports = reports.filter((r: any) => r.handledBy?.includes(uid));
+        const memberReports = reports.filter((r: any) => r.handledBy?.includes(uid));
 
 
         const reportsHandled = memberReports.length;
