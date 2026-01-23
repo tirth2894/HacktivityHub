@@ -97,13 +97,12 @@ export default function HackerDashboard() {
         const now = Date.now();
         const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
 
-        const recentReports = data.filter(
-          (report: { updatedAt?: { _seconds: number } }) => {
-            if (!report.updatedAt?._seconds) return false;
-            return report.updatedAt._seconds * 1000 >= sevenDaysAgo;
-          }
+        const allReports = [...data].sort(
+          (a: { updatedAt?: { _seconds: number } }, b: { updatedAt?: { _seconds: number } }) =>
+            (b.updatedAt?._seconds ?? 0) - (a.updatedAt?._seconds ?? 0)
         );
-        setRecentReports(recentReports);
+        console.log(allReports);
+        setRecentReports(allReports);
 
       } catch (err) {
         console.error("Error fetching reports:", err);
@@ -427,7 +426,7 @@ export default function HackerDashboard() {
       <Card className="w-full">
         <CardHeader>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <CardTitle className="text-xl mb-2">Last 7 Days Reports</CardTitle>
+            <CardTitle className="text-xl mb-2">Report Overview</CardTitle>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
               <Input

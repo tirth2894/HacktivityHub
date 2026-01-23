@@ -9,24 +9,21 @@ export async function GET(req: NextRequest) {
   // Authorize the request with NextAuth.js
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
   console.log('Token:', token);
-  if (!token) {
+  if (!token || !token.id) {
     return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
   }
 
   const hackerId = token.id;
 
-  if (typeof hackerId !== 'string' || !hackerId) {
-    return NextResponse.json({ message: 'Missing hackerId' }, { status: 400 });
-  }
 
   try {
     // CORRECTED: Use firebase-admin syntax with collection().doc()
-      const hackerDoc = await db.collection('Hackers').where("userId", "==", hackerId).limit(1).get();
-    if (hackerDoc.empty) {
+     const hackerDoc = await db.collection('Hackers').doc(hackerId).get();
+    if (!hackerDoc.exists) {
       return NextResponse.json({ message: 'Hacker profile not found' }, { status: 404 });
     }
 
-    const hackerProfile = hackerDoc.docs[0].data();
+    const hackerProfile = hackerDoc.data();
     const userId = hackerProfile?.userId;
 
     if (!userId) {

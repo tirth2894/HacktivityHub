@@ -50,11 +50,12 @@ export default function LeaderboardPage() {
   const [page, setPage] = useState(1)
   const pageSize = 10
   const [leaderboard, setLeaderboard] = useState<Hacker[]>([])
+  const currentUser = leaderboard.find((h) => h.isCurrentUser);
+  const otherHackers = leaderboard.filter((h) => !h.isCurrentUser);
   // Filtering by search
   const filteredData = leaderboard.filter((hacker) =>
     hacker.username.toLowerCase().includes(search.toLowerCase())
   )
-
 
 
   useEffect(() => {
@@ -109,8 +110,8 @@ export default function LeaderboardPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16">Rank</TableHead>
                 <TableHead>Hacker</TableHead>
+                <TableHead>Rank</TableHead>
                 <TableHead>
                   <button
                     onClick={() => toggleSort("reward")}
@@ -139,7 +140,6 @@ export default function LeaderboardPage() {
                     hacker.isCurrentUser && "bg-primary/10 border-primary "
                   )}
                 >
-                  <TableCell className="font-semibold">{hacker?.rank && hacker.rank > 0 ? hacker.rank : " - "}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Avatar className="w-8 h-8 border">
@@ -157,6 +157,8 @@ export default function LeaderboardPage() {
                       </span>
                     </div>
                   </TableCell>
+                  <TableCell className="font-semibold">{hacker?.rank && hacker.rank > 0 ? hacker.rank : " - "}</TableCell>
+
                   <TableCell>
                     {hacker.rewardPoints.toLocaleString()} Points
                   </TableCell>
@@ -196,6 +198,55 @@ export default function LeaderboardPage() {
           </div>
         </CardContent>
       </Card>
+
+      {currentUser && (
+        <Card className="shadow-md border border-border/50">
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>You</TableHead>
+                  <TableHead>Rank</TableHead>
+                  <TableHead>Reward</TableHead>
+                  <TableHead>Reports</TableHead>
+                </TableRow>
+              </TableHeader>
+
+              <TableBody>
+                <TableRow className="bg-primary/10 border-primary">
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Avatar className="w-8 h-8 border">
+                        <AvatarFallback className="bg-primary/10 text-primary font-bold">
+                          {currentUser.username.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+
+                      <span className="font-semibold text-primary">
+                        {currentUser.username}
+                      </span>
+                    </div>
+                  </TableCell>
+
+                  <TableCell className="font-semibold">
+                    {currentUser.rank || "-"}
+                  </TableCell>
+
+                  <TableCell>
+                    {currentUser.rewardPoints.toLocaleString()} Points
+                  </TableCell>
+
+                  <TableCell>
+                    {currentUser.reportsCount} Reports
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+
+
     </div>
   )
 }
