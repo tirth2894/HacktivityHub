@@ -58,8 +58,13 @@ export default function HackerProfile() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isChangePasswordDialogOpen, setIsChangePasswordDialogOpen] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+
 
   const handleChangePassword = async () => {
+    if (changingPassword) return;
+
     if (!currentPassword || !newPassword || !confirmPassword) {
       return alert("Please fill in all fields.");
     }
@@ -69,6 +74,7 @@ export default function HackerProfile() {
     }
 
     try {
+       setChangingPassword(true);
       const res = await fetch('/api/user/updateUser', {
         method: 'PATCH',
         headers: {
@@ -94,7 +100,9 @@ export default function HackerProfile() {
       setIsChangePasswordDialogOpen(false);
     } catch (err: any) {
       alert(err.message || "Something went wrong");
-    }
+    } finally {
+    setChangingPassword(false);
+  }
   };
 
 
@@ -153,7 +161,9 @@ export default function HackerProfile() {
   }, []);
 
   const handleUpdateProfile = async () => {
+    if (!name || !email || savingProfile) return;
     try {
+      setSavingProfile(true);
       console.log(name, email)
       const res = await fetch('/api/user/updateUser', {
         method: 'PATCH',
@@ -170,12 +180,13 @@ export default function HackerProfile() {
 
       const updatedData = await res.json();
       console.log(updatedData);
-      console.log(hacker)
       setHacker((prev) => prev ? { ...prev, username: name, email: email } : prev);
       alert('Profile updated successfully!');
       setIsDialogOpen(false);
     } catch (err: any) {
       alert(err.message || 'Something went wrong');
+    } finally {
+      setSavingProfile(false);
     }
   };
 
@@ -214,7 +225,7 @@ export default function HackerProfile() {
 
     return acc;
   }, {});
-const hasSpecialThanks = Object.keys(specialThanks).length > 0;
+  const hasSpecialThanks = Object.keys(specialThanks).length > 0;
 
   return (
     <div className="container mx-auto p-6">
@@ -277,7 +288,7 @@ const hasSpecialThanks = Object.keys(specialThanks).length > 0;
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button className="w-full" onClick={handleUpdateProfile}>Save Changes</Button>
+                  <Button className="w-full" onClick={handleUpdateProfile} disabled={savingProfile}> {savingProfile ? "Saving..." : "Save Changes"}</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -306,7 +317,7 @@ const hasSpecialThanks = Object.keys(specialThanks).length > 0;
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button className="w-full" onClick={handleChangePassword}>Update Password</Button>
+                  <Button className="w-full" onClick={handleChangePassword} disabled={changingPassword}> {changingPassword ? "Updating..." : "Update Password"}</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -334,33 +345,33 @@ const hasSpecialThanks = Object.keys(specialThanks).length > 0;
               Special Thanks
             </h3>
             <div className="flex-1 space-y-3 overflow-y-auto ">
-             {hasSpecialThanks ? (
-    <div className="space-y-3">
-              {Object.entries(specialThanks).map(([name, data], i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between p-3 rounded-xl border border-border/40 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
-                >
-                  <div className="flex items-center gap-3">
-                    <Avatar className="w-9 h-9">
-                      <AvatarFallback className="bg-primary/20 text-primary text-sm font-bold">
-                        {name[0]}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p className="text-sm font-medium">{name}</p>
-                      <p className="text-xs text-muted-foreground">Rewarded: {data.rewards} Points</p>
+              {hasSpecialThanks ? (
+                <div className="space-y-3">
+                  {Object.entries(specialThanks).map(([name, data], i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between p-3 rounded-xl border border-border/40 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Avatar className="w-9 h-9">
+                          <AvatarFallback className="bg-primary/20 text-primary text-sm font-bold">
+                            {name[0]}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <p className="text-sm font-medium">{name}</p>
+                          <p className="text-xs text-muted-foreground">Rewarded: {data.rewards} Points</p>
+                        </div>
+                      </div>
+                      <Badge variant="outline" className="text-xs px-2 py-0.5">
+                        {data.reports} Reports
+                      </Badge>
                     </div>
-                  </div>
-                  <Badge variant="outline" className="text-xs px-2 py-0.5">
-                    {data.reports} Reports
-                  </Badge>
+                  ))}
                 </div>
-              ))}
-    </div>
-  ) : (
-    <p className="text-sm text-muted-foreground">No special thanks to display yet. Participate in more programs to earn rewards!</p>
-  )}
+              ) : (
+                <p className="text-sm text-muted-foreground">No special thanks to display yet. Participate in more programs to earn rewards!</p>
+              )}
             </div>
           </Card>
         </div>

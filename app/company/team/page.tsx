@@ -63,6 +63,8 @@ export default function TeamPage() {
   const [addDialogOpen, setAddDialogOpen] = useState(false)
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [assigning, setAssigning] = useState(false);
+
 
   const handleAddMember = async () => {
     const { name, email, password, confirmPassword } = newMember;
@@ -76,7 +78,7 @@ export default function TeamPage() {
       setFormError("Passwords do not match.");
       return;
     }
-setSaving(true);
+    setSaving(true);
     try {
       const res = await fetch("/api/evaluators/addTeam", {
         method: "POST",
@@ -101,9 +103,9 @@ setSaving(true);
     } catch (error) {
       console.error(error);
       setFormError("Something went wrong. Please try again.");
-    }finally {
-    setSaving(false); // stop saving
-  }
+    } finally {
+      setSaving(false); // stop saving
+    }
   };
 
   const fetchTeamMembers = async () => {
@@ -227,7 +229,7 @@ setSaving(true);
 
   const handleAssign = async () => {
     if (!selectedMember || selectedReports.length === 0) return;
-
+    setAssigning(true);
     try {
       console.log(
         "Assigning reports:",
@@ -262,6 +264,7 @@ setSaving(true);
       console.error("Error assigning reports:", error);
       // toast.error("Assignment failed");
     } finally {
+      setAssigning(false);
       setSelectedReports([]);
       setSelectedMember(null);
       setAssignDialogOpen(false);
@@ -428,7 +431,7 @@ setSaving(true);
                 className="w-full bg-primary text-primary-foreground"
                 disabled={saving}
               >
-                 {saving ? "Saving..." : "Save"}
+                {saving ? "Saving..." : "Save"}
               </Button>
             </div>
           </DialogContent>
@@ -500,7 +503,7 @@ setSaving(true);
 
                     <Button
                       className="w-full bg-primary text-primary-foreground hover:opacity-90"
-                      disabled={member.accountStatus !== "active"}
+                      disabled={member.accountStatus.toLowerCase() !== "active"}
                       onClick={() => {
                         setSelectedMember(member.id)
                         setAssignDialogOpen(true)
@@ -595,10 +598,10 @@ setSaving(true);
             </Button>
             <Button
               className="bg-primary text-primary-foreground"
-              disabled={selectedReports.length === 0}
+              disabled={selectedReports.length === 0 || assigning}
               onClick={handleAssign}
             >
-              Assign
+              {assigning ? "Assigning..." : "Assign"}
             </Button>
           </DialogFooter>
         </DialogContent>

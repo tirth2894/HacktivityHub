@@ -61,9 +61,9 @@ export async function POST(req: NextRequest) {
     let newStatus: string;
 
     if (currentStatus?.toLowerCase() === "active") {
-      newStatus = "paused";
+      newStatus = "Paused";
     } else if (currentStatus?.toLowerCase() === "paused") {
-      newStatus = "active";
+      newStatus = "Active";
     } else {
       return NextResponse.json(
         {

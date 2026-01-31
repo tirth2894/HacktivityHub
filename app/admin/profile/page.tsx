@@ -23,7 +23,7 @@ import { useEffect, useState } from "react"
 import { useMemo } from "react";
 import { signOut } from "next-auth/react"
 export default function AdminProfile() {
-  
+
 
   // More than 5, but only 5 will be visible (scroll for the rest)
   const recentActions = [
@@ -45,19 +45,22 @@ export default function AdminProfile() {
   const [email, setEmail] = useState(adminData?.email || "");
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [users, setUsers] = useState<Array<any>>([]);
+  const [updatingProfile, setUpdatingProfile] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+
   const roleCounts = useMemo(() => {
-  return users.reduce(
-    (acc, user) => {
-      if (user.role === "hacker") acc.hacker++;
-      if (user.role === "evaluator") acc.evaluator++;
-      if (user.role === "company") acc.company++;
-      return acc;
-    },
-    { hacker: 0, evaluator: 0, company: 0 }
-  );
-}, [users]);
+    return users.reduce(
+      (acc, user) => {
+        if (user.role === "hacker") acc.hacker++;
+        if (user.role === "evaluator") acc.evaluator++;
+        if (user.role === "company") acc.company++;
+        return acc;
+      },
+      { hacker: 0, evaluator: 0, company: 0 }
+    );
+  }, [users]);
   const stats = [
-    { title: "Total Users", value: users.length - 1 , icon: <Users className="w-6 h-6 text-primary" /> },
+    { title: "Total Users", value: users.length - 1, icon: <Users className="w-6 h-6 text-primary" /> },
     { title: "Evaluator Users", value: roleCounts.evaluator, icon: <Users className="w-6 h-6 text-primary" /> },
     { title: "Hacker Users", value: roleCounts.hacker, icon: <Users className="w-6 h-6 text-primary" /> },
     { title: "Company Users", value: roleCounts.company, icon: <Users className="w-6 h-6 text-primary" /> },
@@ -82,14 +85,14 @@ export default function AdminProfile() {
       setEmail(data.email);
     } catch (err: any) {
       console.error("Failed to fetch company profile:", err);
-    } 
+    }
   };
 
   useEffect(() => {
     fetchAdmin();
   }, []);
 
- 
+
 
   useEffect(() => {
     async function fetchAdminData() {
@@ -109,13 +112,14 @@ export default function AdminProfile() {
 
       } catch (error) {
         console.error("Fetch error:", error);
-      } 
+      }
     }
 
     fetchAdminData();
   }, []);
 
   const handleChangePassword = async () => {
+    if (changingPassword) return; // Prevent multiple submissions
     if (!currentPassword || !newPassword || !confirmPassword) {
       return alert("Please fill in all fields.");
     }
@@ -125,6 +129,7 @@ export default function AdminProfile() {
     }
 
     try {
+       setChangingPassword(true);
       const res = await fetch('/api/user/updateUser', {
         method: 'PATCH',
         headers: {
@@ -149,13 +154,17 @@ export default function AdminProfile() {
       setIsChangePasswordDialogOpen(false);
     } catch (err: any) {
       console.error("Error changing password:", err);
-    }
+    }finally {
+    setChangingPassword(false);
+  }
   };
 
   const handleProfileUpdate = async () => {
+    if (updatingProfile) return; // Prevent multiple submissions
     if (!name || !email) return alert("Please fill all fields");
 
     try {
+      setUpdatingProfile(true);
       const res = await fetch("/api/user/updateUser", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -168,12 +177,13 @@ export default function AdminProfile() {
 
       // await fetchCompany();
       await fetchAdmin();
-      // optionally refresh data
+      setIsEditDialogOpen(false);
+
     } catch (err: any) {
       console.error("Error updating profile:", err);
     }
     finally {
-      setIsEditDialogOpen(false);
+      setUpdatingProfile(false);
     }
   };
 
@@ -207,7 +217,13 @@ export default function AdminProfile() {
 
           {/* Push buttons to bottom */}
           <div className="flex flex-col gap-4 mt-auto w-full">
-            <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+            <Dialog
+              open={isEditDialogOpen}
+              onOpenChange={(open) => {
+                if (!updatingProfile) setIsEditDialogOpen(open);
+              }}
+            >
+
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="w-full py-4 gap-2" onClick={() => setIsEditDialogOpen(true)}>
                   Edit Profile
@@ -228,12 +244,18 @@ export default function AdminProfile() {
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button className="w-full" onClick={handleProfileUpdate}>Save Changes</Button>
+                  <Button className="w-full" onClick={handleProfileUpdate} disabled={updatingProfile}>{updatingProfile ? "Saving..." : "Save Changes"}</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
 
-            <Dialog open={isChangePasswordDialogOpen} onOpenChange={setIsChangePasswordDialogOpen}>
+           <Dialog
+  open={isChangePasswordDialogOpen}
+  onOpenChange={(open) => {
+    if (!changingPassword) setIsChangePasswordDialogOpen(open);
+  }}
+>
+
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="w-full py-4 gap-2" onClick={() => setIsChangePasswordDialogOpen(true)}>
                   Change Password
@@ -258,7 +280,7 @@ export default function AdminProfile() {
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button className="w-full" onClick={handleChangePassword}>Update Password</Button>
+                  <Button className="w-full" onClick={handleChangePassword}  disabled={changingPassword}>{changingPassword ? "Updating..." : "Update Password"}</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>

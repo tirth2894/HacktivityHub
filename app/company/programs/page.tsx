@@ -45,6 +45,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+import { set } from "date-fns";
 
 type Status = "Active" | "Paused" | "Closed";
 type Type = "Public" | "Private";
@@ -123,40 +124,49 @@ export default function ProgramsPage() {
     mediumReward: "",
     lowReward: "",
   });
+  const [addingProgram, setAddingProgram] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
-const fetchPrograms = useCallback(async () => {
-  try {
 
-    const res = await fetch("/api/program/viewProgram/", {
-      method: "GET",
-      credentials: "same-origin",
-      headers: { Accept: "application/json" },
-    });
 
-    if (!res.ok) {
+
+  const fetchPrograms = useCallback(async () => {
+    try {
+
+      const res = await fetch("/api/program/viewProgram/", {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || "Failed to fetch programs");
+      }
+
       const data = await res.json();
-      throw new Error(data.message || "Failed to fetch programs");
+      console.log("Fetched company programs:", data);
+      const parsedPrograms = data.map((program: any) => ({
+        ...program,
+        createdAt: toDate(program.createdAt),
+        lastUpdated: toDate(program.updatedAt || program.lastUpdated || program.createdAt),
+      }));
+      setPrograms(parsedPrograms);
+    } catch (err: any) {
+      console.error("Error fetching programs:", err);
     }
+  }, []); // add dependencies if needed
 
-    const data = await res.json();
-    console.log("Fetched company programs:", data);
-    const parsedPrograms = data.map((program: any) => ({
-      ...program,
-      createdAt: toDate(program.createdAt),
-      lastUpdated: toDate(program.updatedAt || program.lastUpdated || program.createdAt),
-    }));
-    setPrograms(parsedPrograms);
-  } catch (err: any) {
-    console.error("Error fetching programs:", err);
-  } 
-}, []); // add dependencies if needed
-
-// ✅ Use it in useEffect
-useEffect(() => {
-  fetchPrograms();
-}, [fetchPrograms]);
+  // ✅ Use it in useEffect
+  useEffect(() => {
+    fetchPrograms();
+  }, [fetchPrograms]);
 
   const handleAddProgram = async () => {
+    if (addingProgram) return;
+
+    setAddingProgram(true);
     try {
       // Prepare payload
       const payload = {
@@ -213,6 +223,8 @@ useEffect(() => {
       console.log("Program added successfully:", newProgram);
     } catch (err: any) {
       console.error("Error adding program:", err);
+    } finally {
+      setAddingProgram(false);
     }
   };
 
@@ -281,7 +293,9 @@ useEffect(() => {
   };
 
   const handleSaveChanges = async () => {
-    if (!selectedProgram) return;
+    if (!selectedProgram || savingEdit) return;
+
+    setSavingEdit(true);
 
     try {
       const payload = {
@@ -311,9 +325,12 @@ useEffect(() => {
       if (!res.ok) throw new Error(data.message || "Failed to update program");
 
       setIsDialogOpen(false);
+      setOpenMenuId(null);
       await fetchPrograms(); // Refresh the list
     } catch (err: any) {
       console.error("Error updating program:", err);
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -342,6 +359,7 @@ useEffect(() => {
   };
 
   const handleTogglePause = async (programId: string) => {
+    setOpenMenuId(programId);
     try {
       const res = await fetch("/api/program/pauseProgram", {
         method: "POST",
@@ -357,6 +375,8 @@ useEffect(() => {
       }
     } catch (err) {
       console.error("Error:", err);
+    }finally{
+      setOpenMenuId(null);
     }
   };
 
@@ -613,9 +633,10 @@ useEffect(() => {
 
                 <Button
                   onClick={handleAddProgram}
+                  disabled={addingProgram}
                   className="w-full bg-primary hover:bg-primary/90 text-white mt-4"
                 >
-                  Add Program
+                  {addingProgram ? "Adding..." : "Add Program"}
                 </Button>
               </div>
             </DialogContent>
@@ -635,7 +656,13 @@ useEffect(() => {
             <Link href={`/company/programs/${program.programId}`}>
               <Card className="relative mb-3 border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary">
                 {/* Dropdown Menu */}
-                <DropdownMenu>
+                <DropdownMenu
+                  open={openMenuId === program.programId}
+                  onOpenChange={(open) =>
+                    setOpenMenuId(open ? program.programId : null)
+                  }
+                >
+
                   <DropdownMenuTrigger asChild>
                     <button className="absolute top-4 right-3 p-1 rounded-md hover:bg-muted">
                       <MoreVertical className="h-5 w-5 text-muted-foreground" />
@@ -965,9 +992,10 @@ useEffect(() => {
           <div className="mt-6">
             <Button
               onClick={handleSaveChanges}
+              disabled={savingEdit}
               className="w-full bg-primary hover:bg-primary/90 text-white"
             >
-              Save Changes
+              {savingEdit ? "Saving..." : "Save Changes"}
             </Button>
           </div>
         </DialogContent>

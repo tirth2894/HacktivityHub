@@ -57,14 +57,24 @@ export async function GET(req: NextRequest) {
 
     // Fetch all reports belonging to this company's programs
     let reports: any[] = [];
-    if (programIds.length > 0) {
-      const reportsQuerySnap = await db
-        .collection('reports')
-        .where('programId', 'in', programIds)
-        .get();
 
-      reports = reportsQuerySnap.docs.map(doc => doc.data());
-    }
+if (programIds.length > 0) {
+  const chunks: string[][] = [];
+
+  for (let i = 0; i < programIds.length; i += 10) {
+    chunks.push(programIds.slice(i, i + 10));
+  }
+
+  for (const chunk of chunks) {
+    const reportsQuerySnap = await db
+      .collection('reports')
+      .where('programId', 'in', chunk)
+      .get();
+
+    reports.push(...reportsQuerySnap.docs.map(doc => doc.data()));
+  }
+}
+
 
     // Compute statistics
     const programsCount = programs.length;

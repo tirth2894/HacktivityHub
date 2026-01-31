@@ -25,12 +25,12 @@ import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 export default function HackerProfile() {
-  const stats = [
-    { title: "Programs", value: "5", icon: <ShieldCheck className="w-6 h-6 text-primary" /> },
-    { title: "Reports Received", value: "345", icon: <FileText className="w-6 h-6 text-primary" /> },
-    { title: "Avg. Response Time", value: "2 hours", icon: <Clock className="w-6 h-6 text-primary" /> },
-    { title: "Rewards Points Paid", value: "12K", icon: <Award className="w-6 h-6 text-primary" /> },
-  ]
+  // const stats = [
+  //   { title: "Programs", value: "5", icon: <ShieldCheck className="w-6 h-6 text-primary" /> },
+  //   { title: "Reports Received", value: "345", icon: <FileText className="w-6 h-6 text-primary" /> },
+  //   { title: "Avg. Response Time", value: "2 hours", icon: <Clock className="w-6 h-6 text-primary" /> },
+  //   { title: "Rewards Points Paid", value: "12K", icon: <Award className="w-6 h-6 text-primary" /> },
+  // ]
 
 
   const [member, setMember] = useState<any>(null)
@@ -40,6 +40,8 @@ export default function HackerProfile() {
   const [curPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+const [savingProfile, setSavingProfile] = useState(false);
+const [changingPassword, setChangingPassword] = useState(false);
 
 
   const [name, setName] = useState<string>("");
@@ -85,9 +87,10 @@ export default function HackerProfile() {
   }, [])
 
   const handleProfileUpdate = async () => {
-    if (!name || !email) return;
+   if (!name || !email || savingProfile) return;
 
     try {
+       setSavingProfile(true);
       const res = await fetch("/api/user/updateUser", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -103,10 +106,14 @@ export default function HackerProfile() {
       // optionally refresh data
     } catch (err: any) {
       console.error("Profile update error:", err);
-    }
+    }finally {
+    setSavingProfile(false);
+  }
   };
 
   const handlePasswordChange = async () => {
+     if (changingPassword) return;
+
     if (!curPassword || !newPassword || !confirmPassword)
       return;
 
@@ -114,6 +121,7 @@ export default function HackerProfile() {
       return;
 
     try {
+      setChangingPassword(true);
       const res = await fetch("/api/user/updateUser", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -139,7 +147,9 @@ export default function HackerProfile() {
       setConfirmPassword("");
     } catch (err: any) {
       console.error("Password change error:", err);
-    }
+    } finally {
+    setChangingPassword(false);
+  }
   };
 
 
@@ -197,7 +207,7 @@ export default function HackerProfile() {
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button className="w-full" onClick={handleProfileUpdate}>Save Changes</Button>
+                  <Button className="w-full" onClick={handleProfileUpdate}  disabled={savingProfile}>{savingProfile ? "Saving..." : "Save Changes"}</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -250,8 +260,8 @@ export default function HackerProfile() {
                 </div>
 
                 <DialogFooter>
-                  <Button className="w-full" onClick={handlePasswordChange}>
-                    Update Password
+                  <Button className="w-full" onClick={handlePasswordChange} disabled={changingPassword}>
+                     {changingPassword ? "Updating..." : "Update Password"}
                   </Button>
                 </DialogFooter>
               </DialogContent>

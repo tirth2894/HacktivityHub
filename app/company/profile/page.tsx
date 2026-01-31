@@ -35,6 +35,8 @@ export default function HackerProfile() {
   const [email, setEmail] = useState(company?.userProfile?.email || "");
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [members, setMembers] = useState<any[]>([])
+  const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
 
   const fetchCompany = async () => {
     try {
@@ -50,7 +52,7 @@ export default function HackerProfile() {
       }
 
       const data = await res.json();
-      console.log ("Company data fetched:", data);
+      console.log("Company data fetched:", data);
       setCompany(data);
       setName(data.userProfile.username);
       setEmail(data.userProfile.email);
@@ -67,9 +69,10 @@ export default function HackerProfile() {
   }, []);
 
   const handleProfileUpdate = async () => {
-    if (!name || !email) return alert("Please fill all fields");
+    if (!name || !email || isUpdatingProfile) return;
 
     try {
+      setIsUpdatingProfile(true);
       const res = await fetch("/api/user/updateUser", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -87,10 +90,13 @@ export default function HackerProfile() {
       // optionally refresh data
     } catch (err: any) {
       alert(err.message || "Failed to update profile");
+    } finally {
+      setIsUpdatingProfile(false);
     }
   };
-  
+
   const handleChangePassword = async () => {
+    if (isUpdatingPassword) return;
     if (!currentPassword || !newPassword || !confirmPassword) {
       return alert("Please fill in all fields.");
     }
@@ -100,6 +106,7 @@ export default function HackerProfile() {
     }
 
     try {
+      setIsUpdatingPassword(true);
       const res = await fetch('/api/user/updateUser', {
         method: 'PATCH',
         headers: {
@@ -125,40 +132,42 @@ export default function HackerProfile() {
       setIsChangePasswordDialogOpen(false);
     } catch (err: any) {
       alert(err.message || "Something went wrong");
+    } finally {
+      setIsUpdatingPassword(false);
     }
   };
 
   const fetchTeamMembers = async () => {
-      try {
-        const res = await fetch("/api/evaluators/viewTeam", {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          cache: "no-store",
-        })
-  
-        if (!res.ok) {
-          const errorData = await res.json()
-          throw new Error(errorData.error || "Failed to fetch team members")
-        }
-  
-        const data = await res.json()
-        console.log("Fetched team members:", data.members)
-        console.log(data.members.length)
-        setMembers(data.members || [])
-      } catch (err) {
-        console.error("Error fetching team members:", err)
-      } finally {
-        setLoading(false)
+    try {
+      const res = await fetch("/api/evaluators/viewTeam", {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
+      })
+
+      if (!res.ok) {
+        const errorData = await res.json()
+        throw new Error(errorData.error || "Failed to fetch team members")
       }
+
+      const data = await res.json()
+      console.log("Fetched team members:", data.members)
+      console.log(data.members.length)
+      setMembers(data.members || [])
+    } catch (err) {
+      console.error("Error fetching team members:", err)
+    } finally {
+      setLoading(false)
     }
-  
-    // Call once on mount
-    useEffect(() => {
-      fetchTeamMembers()
-    }, [])
- 
+  }
+
+  // Call once on mount
+  useEffect(() => {
+    fetchTeamMembers()
+  }, [])
+
 
   return (
     <div className="container mx-auto p-6">
@@ -206,15 +215,22 @@ export default function HackerProfile() {
                 <div className="grid gap-4 py-4">
                   <div>
                     <Label htmlFor="name">Name</Label>
-                    <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="mt-1" />
+                    <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="mt-1" required/>
                   </div>
                   <div>
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="neo@hackmail.com" className="mt-1" />
+                    <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="neo@hackmail.com" className="mt-1"  required/>
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button className="w-full" onClick={handleProfileUpdate}>Save Changes</Button>
+                  <Button
+                    className="w-full"
+                    onClick={handleProfileUpdate}
+                    disabled={isUpdatingProfile}
+                  >
+                    {isUpdatingProfile ? "Saving..." : "Save Changes"}
+                  </Button>
+
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -231,19 +247,26 @@ export default function HackerProfile() {
                 <div className="grid gap-4 py-4">
                   <div>
                     <Label htmlFor="current-password">Current Password</Label>
-                    <Input id="current-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setCurrentPassword(e.target.value)} />
+                    <Input id="current-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setCurrentPassword(e.target.value)} required/>
                   </div>
                   <div>
                     <Label htmlFor="new-password">New Password</Label>
-                    <Input id="new-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setNewPassword(e.target.value)} />
+                    <Input id="new-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setNewPassword(e.target.value)} required/>
                   </div>
                   <div>
                     <Label htmlFor="confirm-password">Confirm Password</Label>
-                    <Input id="confirm-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setConfirmPassword(e.target.value)} />
+                    <Input id="confirm-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setConfirmPassword(e.target.value)} required/>
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button className="w-full" onClick={handleChangePassword}>Update Password</Button>
+                  <Button
+                    className="w-full"
+                    onClick={handleChangePassword}
+                    disabled={isUpdatingPassword}
+                  >
+                    {isUpdatingPassword ? "Updating..." : "Update Password"}
+                  </Button>
+
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -256,26 +279,26 @@ export default function HackerProfile() {
         {/* Right Section: Stats and Companies */}
         <div className="col-span-1 md:col-span-2 flex flex-col gap-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card  className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
-                <div className="p-2 bg-primary/10 rounded-full"><ShieldCheck className="w-6 h-6 text-primary" /></div>
-                <p className="text-xl font-bold text-primary">{company?.stats.programsCount}</p>
-                <p className="text-xs text-muted-foreground text-center">Programs</p>
-              </Card>
-               <Card  className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
-                <div className="p-2 bg-primary/10 rounded-full"><FileText className="w-6 h-6 text-primary" /></div>
-                <p className="text-xl font-bold text-primary">{company?.stats.reportsReceived}</p>
-                <p className="text-xs text-muted-foreground text-center">Reports Received</p>
-              </Card>
-               <Card  className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
-                <div className="p-2 bg-primary/10 rounded-full"><Clock className="w-6 h-6 text-primary" /> </div>
-                <p className="text-xl font-bold text-primary">{company?.stats.avgResponseTime}</p>
-                <p className="text-xs text-muted-foreground text-center">Avg. Response Time</p>
-              </Card>
-               <Card  className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
-                <div className="p-2 bg-primary/10 rounded-full"><Award className="w-6 h-6 text-primary" /></div>
-                <p className="text-xl font-bold text-primary">{company?.stats.rewardsPaid}</p>
-                <p className="text-xs text-muted-foreground text-center">Rewards Points Paid</p>
-              </Card>
+            <Card className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
+              <div className="p-2 bg-primary/10 rounded-full"><ShieldCheck className="w-6 h-6 text-primary" /></div>
+              <p className="text-xl font-bold text-primary">{company?.stats.programsCount}</p>
+              <p className="text-xs text-muted-foreground text-center">Programs</p>
+            </Card>
+            <Card className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
+              <div className="p-2 bg-primary/10 rounded-full"><FileText className="w-6 h-6 text-primary" /></div>
+              <p className="text-xl font-bold text-primary">{company?.stats.reportsReceived}</p>
+              <p className="text-xs text-muted-foreground text-center">Reports Received</p>
+            </Card>
+            <Card className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
+              <div className="p-2 bg-primary/10 rounded-full"><Clock className="w-6 h-6 text-primary" /> </div>
+              <p className="text-xl font-bold text-primary">{company?.stats.avgResponseTime}</p>
+              <p className="text-xs text-muted-foreground text-center">Avg. Response Time</p>
+            </Card>
+            <Card className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
+              <div className="p-2 bg-primary/10 rounded-full"><Award className="w-6 h-6 text-primary" /></div>
+              <p className="text-xl font-bold text-primary">{company?.stats.rewardsPaid}</p>
+              <p className="text-xs text-muted-foreground text-center">Rewards Points Paid</p>
+            </Card>
           </div>
 
           {/* Top Evaluators / Team Members */}
@@ -284,7 +307,7 @@ export default function HackerProfile() {
               Top Evaluators
             </h3>
             <div className="flex-1 space-y-3 max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent">
-            {members.length === 0 && <p className="text-sm text-muted-foreground">No evaluators found yet.</p>}
+              {members.length === 0 && <p className="text-sm text-muted-foreground">No evaluators found yet.</p>}
 
               {members?.map((member, i) => (
                 <div

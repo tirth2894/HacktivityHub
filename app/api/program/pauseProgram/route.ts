@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Access denied. Only companies can update program status." }, { status: 403 });
     }
 
-    if (companyData?.accountStatus !== "active") {
+    if (companyData?.accountStatus.toLowerCase() !== "active") {
       return NextResponse.json({ error: "Company account is not active." }, { status: 403 });
     }
 
@@ -59,9 +59,9 @@ export async function POST(req: NextRequest) {
     let newStatus = currentStatus;
 
     if (currentStatus.toLowerCase() === "active") {
-      newStatus = "paused";
+      newStatus = "Paused";
     } else if (currentStatus.toLowerCase() === "paused") {
-      newStatus = "active";
+      newStatus = "Active";
     } else {
       return NextResponse.json(
         { error: `Program cannot be toggled from status "${currentStatus}"` },

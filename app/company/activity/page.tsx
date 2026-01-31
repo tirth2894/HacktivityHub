@@ -75,6 +75,8 @@ export default function ActivityPage() {
   const [isResolveDialogOpen, setIsResolveDialogOpen] = useState(false);
   const [rewardPoints, setRewardPoints] = useState("");
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
+  const [resolving, setResolving] = useState(false);
+
 
 
   useEffect(() => {
@@ -215,7 +217,7 @@ export default function ActivityPage() {
     }
 
     loadReports();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
 
@@ -624,7 +626,13 @@ export default function ActivityPage() {
                       </DropdownMenu>
                     </div>
 
-                    <Dialog open={isResolveDialogOpen} onOpenChange={setIsResolveDialogOpen}>
+                    <Dialog
+                      open={isResolveDialogOpen}
+                      onOpenChange={(open) => {
+                        if (!resolving) setIsResolveDialogOpen(open);
+                      }}
+                    >
+
                       <DialogContent className="max-w-sm">
                         <DialogHeader>
                           <DialogTitle>Enter Reward Points</DialogTitle>
@@ -644,48 +652,59 @@ export default function ActivityPage() {
 
                           <Button
                             className="w-full"
+                            disabled={resolving}
                             onClick={async () => {
-                              if (!pendingStatus || !selectedReport) return;
+                              if (resolving || !pendingStatus || !selectedReport) return;
+
                               const points = Number(rewardPoints);
 
-                              // ❌ block zero or negative
                               if (!points || points <= 0) {
                                 alert("Reward points must be greater than 0");
                                 return;
                               }
 
-                              const updated: ReportPayload = {
-                                ...selectedReport,
-                                status: pendingStatus,
-                                rewardPoints: Number(rewardPoints) || 0,
-                              };
+                              try {
+                                setResolving(true);
 
-                              const res = await updateReport(updated);
+                                const updated: ReportPayload = {
+                                  ...selectedReport,
+                                  status: pendingStatus,
+                                  rewardPoints: points,
+                                };
 
-                              if (res.ok) {
-                                // 🔔 System message
+                                const res = await updateReport(updated);
+                                if (!res.ok) throw new Error("Failed to resolve report");
+
+                                // 🔔 System message (only after success)
                                 const formData = new FormData();
                                 formData.append("reportId", selectedReport.id);
                                 formData.append("type", "system");
                                 formData.append(
                                   "message",
-                                  `Changed report status to ${pendingStatus} with ${rewardPoints} reward points by ${user?.username}.`
+                                  `Changed report status to ${pendingStatus} with ${points} reward points by ${user?.username}.`
                                 );
 
                                 await fetch("/api/chat/createChat", {
                                   method: "POST",
                                   body: formData,
                                 });
-                              }
 
-                              // cleanup
-                              setIsResolveDialogOpen(false);
-                              setRewardPoints("");
-                              setPendingStatus(null);
+                                // ✅ cleanup ONLY on success
+                                setIsResolveDialogOpen(false);
+                                setRewardPoints("");
+                                setPendingStatus(null);
+
+                              } catch (err) {
+                                console.error("Resolve error:", err);
+                                alert("Failed to resolve report. Please try again.");
+                              } finally {
+                                setResolving(false);
+                              }
                             }}
                           >
-                            Submit
+                            {resolving ? "Submitting..." : "Submit"}
                           </Button>
+
 
 
                         </div>
@@ -813,7 +832,7 @@ export default function ActivityPage() {
                       </h4>
                       <ul className="list-disc list-inside text-foreground space-y-1">
                         {selectedReport.affectedEndpoints.map((asset, i) => (
-                            <li key={i}>
+                          <li key={i}>
                             <a
                               href={asset}
                               target="_blank"
