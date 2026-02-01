@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
       const companyDoc = await db.collection('company').doc(companyId).get();
       const teamDoc = companyDoc.data()?.teamMembers || []
       const batchSize = 10;
-      let safeData: any[] = [];
+      const safeData: any[] = [];
 
       for (let i = 0; i < teamDoc.length; i += batchSize) {
         const batch = teamDoc.slice(i, i + batchSize);

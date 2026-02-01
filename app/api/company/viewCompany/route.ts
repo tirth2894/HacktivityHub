@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
     const programIds = programs.map(p => p.id);
 
     // Fetch all reports belonging to this company's programs
-    let reports: any[] = [];
+    const reports: any[] = [];
 
 if (programIds.length > 0) {
   const chunks: string[][] = [];
