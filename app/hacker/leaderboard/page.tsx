@@ -88,9 +88,9 @@ export default function LeaderboardPage() {
   }
 
   return (
-    <div className="container p-6 max-w-5xl mx-auto space-y-6">
+    <div className="p-3 sm:p-4 lg:p-6 max-w-7xl mx-auto space-y-4 sm:space-y-6 lg:space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
-        <h1 className="text-3xl text-primary font-bold">LeaderBoard</h1>
+        <h1 className="text-2xl sm:text-3xl text-primary font-bold">LeaderBoard</h1>
         <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4 space-y-4 sm:space-y-0">
           <Input
             placeholder="Search hacker..."

@@ -63,20 +63,20 @@ export default function ProgramPage() {
   }
 
   return (
-    <div className="container mx-auto p-6">
-      <div className="flex items-center space-x-4 mb-8">
-        <Button variant="ghost" onClick={() => router.back()} className="h-10 w-10 p-0">
-          <ChevronLeft className="h-6 w-6" />
-        </Button>
+    <div className="container mx-auto p-3 sm:p-4 lg:p-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
 
-        <div className="flex w-full items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <div className="w-16 h-16 rounded-full bg-primary/30 border-2 border-primary flex items-center justify-center text-2xl font-bold text-primary">
+        <div className="flex flex-col sm:flex-row w-full items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
+            <Button variant="ghost" onClick={() => router.back()} className="h-9 w-9 sm:h-10 sm:w-10 p-0 flex-shrink-0">
+              <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
+            </Button>
+            <div className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-full bg-primary/30 border-2 border-primary flex items-center justify-center text-lg sm:text-xl lg:text-2xl font-bold text-primary flex-shrink-0">
               {program.title.charAt(0).toUpperCase()}
             </div>
-            <div>
-              <h1 className="text-4xl font-bold">{program.title}</h1>
-              <p className="text-md text-muted-foreground">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold truncate">{program.title}</h1>
+              <p className="text-sm sm:text-md text-muted-foreground truncate">
                 by {program.companyName}
               </p>
             </div>
@@ -85,7 +85,7 @@ export default function ProgramPage() {
           {/* Redirect to dedicated bug report form page */}
           <Button
             size="lg"
-            className={`bg-primary text-primary-foreground hover:bg-primary/90
+            className={`bg-primary text-primary-foreground hover:bg-primary/90 w-full sm:w-auto text-sm sm:text-base
     ${program.status.toLowerCase() === "paused" ? "opacity-50 cursor-not-allowed" : ""}
   `}
             disabled={program.status.toLowerCase() === "paused"}
@@ -95,33 +95,32 @@ export default function ProgramPage() {
               )
             }
           >
-            <PlusCircle className="mr-2 h-5 w-5" />
+            <PlusCircle className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
             Submit Bug
           </Button>
         </div>
       </div>
 
       {/* Program Info Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* About Card */}
-        <Card className="bg-card text-card-foreground border-border md:col-span-2">
-          <CardHeader>
-            <CardTitle className='text-xl'>About Program</CardTitle>
+        <Card className="bg-card text-card-foreground border-border lg:col-span-2">
+          <CardHeader className="px-4 sm:px-6">
+            <CardTitle className='text-lg sm:text-xl'>About Program</CardTitle>
           </CardHeader>
-          <CardContent>
-            <p className="text-foreground mb-4">{program.description}</p>
+          <CardContent className="px-4 sm:px-6 pt-2">
+            <p className="text-sm sm:text-base text-foreground mb-4">{program.description}</p>
             <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">Focus Areas:</p>
+              <p className="text-muted-foreground font-medium">Focus Areas:</p>
               <div className="flex flex-wrap gap-2">
-                <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+                <ul className="list-disc pl-4 sm:pl-6 space-y-1 sm:space-y-2 text-muted-foreground text-sm sm:text-base">
                   {program.focusAreas
                     ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
                     .filter(Boolean)
                     .map((item: string, i: string) => (
-                      <li key={i}>{item.trim()}</li>
+                      <li key={i} className="break-words">{item.trim()}</li>
                     ))}
                 </ul>
-
               </div>
             </div>
           </CardContent>
@@ -129,110 +128,100 @@ export default function ProgramPage() {
 
         {/* Bug Bounty Summary */}
         <Card className="bg-card text-card-foreground border-border">
-          <CardHeader>
-            <CardTitle className='text-xl'>Bug Bounty Details</CardTitle>
+          <CardHeader className="px-4 sm:px-6">
+            <CardTitle className='text-lg sm:text-xl'>Bug Bounty Details</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center">
-              <Link className="h-5 w-5 mr-3 text-chart-3" />
-              <div>
-                <p className="text-sm text-muted-foreground">Website</p>
-                <a href={program.website} target="_blank"
-                  rel="noopener noreferrer" className="text-foreground hover:text-primary hover:underline font-semibold ">{program.website}</a>
+          <CardContent className="space-y-3 sm:space-y-4 px-4 sm:px-6 pt-2">
+            <div className="flex items-start sm:items-center gap-3">
+              <Link className="h-4 w-4 sm:h-5 sm:w-5 mt-0.5 sm:mt-0 flex-shrink-0 text-chart-3" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs sm:text-sm text-muted-foreground mb-1">Website</p>
+                <a
+                  href={program.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm sm:text-base text-foreground hover:text-primary hover:underline font-semibold break-all"
+                >
+                  {program.website}
+                </a>
               </div>
             </div>
-            {/* <div className="flex items-center">
-              <Award className="h-5 w-5 mr-3 text-chart-4" />
-              <div>
-                <p className="text-sm text-muted-foreground">Reward Range </p>
-                <p className="text-foreground font-semibold">
-                  {program.minRewardPoint.toLocaleString()} - {program.maxRewardPoint.toLocaleString()} Points
-                </p>
-              </div>
-            </div> */}
-            <div className="flex items-center">
-              <Search className="h-5 w-5 mr-3 text-chart-2" />
-              <div>
-                <p className="text-sm text-muted-foreground">Avg Response Time</p>
-                <p className="text-foreground font-semibold">{program.avgResponseTime} hours</p>
+            <div className="flex items-start sm:items-center gap-3">
+              <Search className="h-4 w-4 sm:h-5 sm:w-5 mt-0.5 sm:mt-0 flex-shrink-0 text-chart-2" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs sm:text-sm text-muted-foreground mb-1">Avg Response Time</p>
+                <p className="text-sm sm:text-base text-foreground font-semibold">{program.avgResponseTime} hours</p>
               </div>
             </div>
-
           </CardContent>
         </Card>
 
         {/* Scope Card */}
-        <Card className="bg-card text-card-foreground border-border md:col-span-3">
-          <CardHeader>
-            <CardTitle className="flex text-xl items-center">
+        <Card className="bg-card text-card-foreground border-border lg:col-span-3">
+          <CardHeader className="px-4 sm:px-6">
+            <CardTitle className="flex text-lg sm:text-xl items-center">
               Scope
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <ul className="list-disc list-inside space-y-1 text-foreground">
+          <CardContent className="px-4 sm:px-6 pt-2">
+            <ul className="list-disc list-inside space-y-1 sm:space-y-2 text-foreground text-sm sm:text-base">
               {program.scope
-                ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g) // split by "1.", commas, semicolons, newlines, or 2+ spaces
+                ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
                 .filter(Boolean)
                 .map((item: string, i: number) => (
-                  <li key={i}>{item.trim()}</li>
+                  <li key={i} className="break-words">{item.trim()}</li>
                 ))}
             </ul>
           </CardContent>
         </Card>
 
-        <Card className="bg-card text-card-foreground border-border md:col-span-3">
-          <CardHeader>
-            <CardTitle className="flex text-xl items-center">
+        {/* Reward Summary Card */}
+        <Card className="bg-card text-card-foreground border-border lg:col-span-3">
+          <CardHeader className="px-4 sm:px-6">
+            <CardTitle className="flex text-lg sm:text-xl items-center">
               Reward Summary
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="pl-6">
-              <ul className="list-disc text-sm text-foreground space-y-1">
-                <li>
-                  <span className="font-medium ">Critical:</span> {program.rewardSummary.critical.min} - {program.rewardSummary.critical.max}
-                </li>
-                <li>
-                  <span className="font-medium ">High:</span> {program.rewardSummary.high.min} - {program.rewardSummary.high.max}
-                </li>
-                <li>
-                  <span className="font-medium ">Medium:</span> {program.rewardSummary.medium.min} - {program.rewardSummary.medium.max}
-                </li>
-                <li>
-                  <span className="font-medium ">Low:</span> {program.rewardSummary.low.min} - {program.rewardSummary.low.max}
-                </li>
-              </ul>
-            </div>
+          <CardContent className="px-4 sm:px-6 pt-2">
+            <ul className="list-disc list-inside space-y-1 sm:space-y-2 text-foreground text-sm sm:text-base">
+              <li>
+                <span className="font-medium">Critical:</span> {program.rewardSummary.critical.min} - {program.rewardSummary.critical.max}
+              </li>
+              <li>
+                <span className="font-medium">High:</span> {program.rewardSummary.high.min} - {program.rewardSummary.high.max}
+              </li>
+              <li>
+                <span className="font-medium">Medium:</span> {program.rewardSummary.medium.min} - {program.rewardSummary.medium.max}
+              </li>
+              <li>
+                <span className="font-medium">Low:</span> {program.rewardSummary.low.min} - {program.rewardSummary.low.max}
+              </li>
+            </ul>
           </CardContent>
         </Card>
 
         {/* Rules Card */}
-        <Card className="bg-card text-card-foreground border-border md:col-span-3">
-          <CardHeader>
-            <CardTitle className="flex text-xl items-center">
+        <Card className="bg-card text-card-foreground border-border lg:col-span-3">
+          <CardHeader className="px-4 sm:px-6">
+            <CardTitle className="flex text-lg sm:text-xl items-center">
               Rules
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <CardContent>
-              {program.rules && typeof program.rules === 'string' ? (
-                <ul className="list-decimal list-inside space-y-1">
-                  {program.rules
-                    ?.split(/(?:\d+\.\s*)/g)
-                    .filter(Boolean)
-                    .map((item: string, i: number) => (
-                      <li key={i}>{item.trim()}</li>
-                    ))}
-                </ul>
-
-              ) : (
-                <p>No rules available.</p>
-              )}
-            </CardContent>
-
+          <CardContent className="px-4 sm:px-6 pt-2">
+            {program.rules && typeof program.rules === 'string' ? (
+              <ul className="list-disc list-inside space-y-1 sm:space-y-2 text-foreground text-sm sm:text-base">
+                {program.rules
+                  ?.split(/(?:\d+\.\s*)/g)
+                  .filter(Boolean)
+                  .map((item: string, i: number) => (
+                    <li key={i} className="break-words">{item.trim()}</li>
+                  ))}
+              </ul>
+            ) : (
+              <p className="text-sm sm:text-base text-muted-foreground">No rules available.</p>
+            )}
           </CardContent>
         </Card>
-
       </div>
     </div>
   );

@@ -131,3 +131,4 @@ input.no-spinner::-webkit-outer-spin-button,
   input.no-spinner[type="number"] {
     -moz-appearance: textfield;
   }
+
