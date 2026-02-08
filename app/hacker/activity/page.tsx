@@ -19,7 +19,7 @@ import { fetchMessages, ChatMessage } from "@/lib/fetchMessages";
 
 
 // Report type
-type Report = {
+export interface Report {
   id: string;
   title: string;
   hackerName: string;
@@ -70,7 +70,6 @@ export default function ActivityPage() {
   const [filter, setFilter] = useState<"All" | "Open" | "Closed" | "In Review" | "Resolved">("All");
   const [allReports, setReports] = useState<Report[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
-  const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -94,7 +93,6 @@ export default function ActivityPage() {
         const data = await res.json();
         console.log(data)
         setUserId(data.userId)
-        setUser(data);
       } catch (err) {
         console.error("Fetch failed:", err);
       } finally {

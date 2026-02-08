@@ -9,12 +9,53 @@ import { useState, useEffect } from 'react';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+export interface RewardRange {
+  min: number
+  max: number
+}
+
+export interface RewardSummary {
+  critical: RewardRange
+  high: RewardRange
+  medium: RewardRange
+  low: RewardRange
+}
+
+export interface FirestoreTimestamp {
+  _seconds: number
+  _nanoseconds: number
+}
+
+export interface Program {
+  programId: string
+  title: string
+  description: string
+  companyId: string
+  companyName: string
+  website: string
+  status: 'Active' | 'Paused' | 'Closed'
+  visibility: 'Public' | 'Private'
+
+  focusAreas: string
+  scope: string
+  rules: string
+
+  avgResponseTime: string
+  rewardsPaid: number
+
+  rewardSummary: RewardSummary
+
+  createdAt: FirestoreTimestamp
+  updatedAt: FirestoreTimestamp
+}
+
+
 export default function ProgramPage() {
   const router = useRouter();
   const params = useParams();
   const programId = params?.programId as string;
   console.log(programId)
-  const [program, setProgram] = useState<any>(null);
+  const [program, setProgram] = useState<Program | null>(null)
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -25,7 +66,7 @@ export default function ProgramPage() {
         if (!res.ok) {
           throw new Error('Program not found');
         }
-        const data = await res.json();
+        const data: Program = await res.json();
         setProgram(data);
         console.log('Fetched program data:', data);
       } catch (err: any) {
@@ -115,11 +156,14 @@ export default function ProgramPage() {
               <div className="flex flex-wrap gap-2">
                 <ul className="list-disc pl-4 sm:pl-6 space-y-1 sm:space-y-2 text-muted-foreground text-sm sm:text-base">
                   {program.focusAreas
-                    ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
+                    ?.split(/\n\s*\n/)   // 👈 key fix
                     .filter(Boolean)
-                    .map((item: string, i: string) => (
-                      <li key={i} className="break-words">{item.trim()}</li>
+                    .map((item, i) => (
+                      <li key={i} className="break-words">
+                        {item.trim()}
+                      </li>
                     ))}
+
                 </ul>
               </div>
             </div>
@@ -185,16 +229,28 @@ export default function ProgramPage() {
           <CardContent className="px-4 sm:px-6 pt-2">
             <ul className="list-disc list-inside space-y-1 sm:space-y-2 text-foreground text-sm sm:text-base">
               <li>
-                <span className="font-medium">Critical:</span> {program.rewardSummary.critical.min} - {program.rewardSummary.critical.max}
+                <span className="font-medium">Critical:</span> {" "}
+                {program?.rewardSummary?.critical
+                  ? `${program.rewardSummary.critical.min} - ${program.rewardSummary.critical.max}`
+                  : 'Not specified'}
               </li>
               <li>
-                <span className="font-medium">High:</span> {program.rewardSummary.high.min} - {program.rewardSummary.high.max}
+                <span className="font-medium">High:</span> {" "}
+                {program?.rewardSummary?.high
+                  ? `${program.rewardSummary.high.min} - ${program.rewardSummary.high.max}`
+                  : 'Not specified'}
               </li>
               <li>
-                <span className="font-medium">Medium:</span> {program.rewardSummary.medium.min} - {program.rewardSummary.medium.max}
+                <span className="font-medium">Medium:</span>{" "}
+                {program?.rewardSummary?.medium
+                  ? `${program.rewardSummary.medium.min} - ${program.rewardSummary.medium.max}`
+                  : 'Not specified'}
               </li>
               <li>
-                <span className="font-medium">Low:</span> {program.rewardSummary.low.min} - {program.rewardSummary.low.max}
+                <span className="font-medium">Low:</span> {" "}
+                {program?.rewardSummary?.low
+                  ? `${program.rewardSummary.low.min} - ${program.rewardSummary.low.max}`
+                  : 'Not specified'}
               </li>
             </ul>
           </CardContent>

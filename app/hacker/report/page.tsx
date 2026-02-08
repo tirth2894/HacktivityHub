@@ -27,22 +27,57 @@ import {
 import Link from "next/link";
 import { Timestamp } from "firebase-admin/firestore";
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
+type FirestoreTimestamp = {
+  _seconds: number
+  _nanoseconds: number
+}
+export interface Report {
+  id: string;
+
+  title?: string;
+  description?: string;
+  stepsToReproduce?: string;
+
+  severity: Severity;
+  status?: "Open" | "Resolved" | "Closed" | string;
+  bugType?: string;
+
+  rewardPoints?: number;
+  reputationChange?: number;
+
+  companyName?: string;
+  programId: string;
+  programName?: string;
+
+  hackerName?: string[];
+  hackerIds?: string[];
+
+  affectedEndpoints?: string[];
+  evidence?: string[];
+
+  handledBy?: string[];
+  isPublic?: boolean;
+
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
 type Severity = "Low" | "Medium" | "High" | "Critical";
 
-type Report = {
-  id: string;
-  title: string;
-  usernames?: string[];
-  hackerName?: string[];
-  createdAt: Date;
-  type: string;
-  company: string;
-  rewardPoints: number;
-  severity: Severity;
-  programTitle: string;
-  companyName: string;
-  updatedAt: Timestamp;
+
+const toDate = (value?: Date | FirestoreTimestamp): Date => {
+  if (!value) return new Date(0);
+
+  if (value instanceof Date) {
+    return value;
+  }
+
+  return new Date(value._seconds * 1000);
 };
+
+
+
 
 export default function Page() {
   // function parseTimestamp(timestamp: any): string {
@@ -80,17 +115,12 @@ export default function Page() {
 
         const data = await res.json();
 
-        const formattedReports = data.map((report: any) => ({
+        const formattedReports = data.map((report: Report) => ({
           ...report,
-          createdAt:
-            report.createdAt?._seconds != null
-              ? new Date(report.createdAt._seconds * 1000)
-              : new Date(0), // fallback to Epoch start
-          updatedAt:
-            report.updatedAt?._seconds != null
-              ? new Date(report.updatedAt._seconds * 1000)
-              : new Date(0),
+          createdAt: toDate(report.createdAt),
+          updatedAt: toDate(report.updatedAt),
         }));
+
 
         setHackerReports(formattedReports);
 
@@ -117,18 +147,14 @@ export default function Page() {
         }
 
         const data = await res.json();
+        console.log(data)
 
-        const formattedReports = data.map((report: any) => ({
+        const formattedReports = data.map((report: Report) => ({
           ...report,
-          createdAt:
-            report.createdAt?._seconds != null
-              ? new Date(report.createdAt._seconds * 1000)
-              : new Date(0), // fallback to Epoch start
-          updatedAt:
-            report.updatedAt?._seconds != null
-              ? new Date(report.updatedAt._seconds * 1000)
-              : new Date(0),
+          createdAt: toDate(report.createdAt),
+          updatedAt: toDate(report.updatedAt),
         }));
+
 
         setReports(formattedReports);
 
@@ -142,9 +168,9 @@ export default function Page() {
 
     fetchReports();
   }, []);
-  function getReporterName(report: Partial<Report>): string {
-    if (Array.isArray(report.usernames)) {
-      return report.usernames.join(', ');
+  function getReporterName(report: Report): string {
+    if (Array.isArray(report.hackerName)) {
+      return report.hackerName.join(', ');
     }
     if (typeof report.hackerName === 'string') {
       return report.hackerName;
@@ -156,11 +182,11 @@ export default function Page() {
 
   const filteredReports = activeReports.filter((r) =>
     r.title?.toLowerCase().includes(search.toLowerCase()) ||
-    r.type?.toLowerCase().includes(search.toLowerCase()) ||
+    r.bugType?.toLowerCase().includes(search.toLowerCase()) ||
     r.companyName?.toLowerCase().includes(search.toLowerCase()) ||
-    (Array.isArray(r.usernames) &&
-      r.usernames.some((username) =>
-        username?.toLowerCase().includes(search.toLowerCase())
+    (Array.isArray(r.hackerName) &&
+      r.hackerName.some((name) =>
+        name?.toLowerCase().includes(search.toLowerCase())
       ))
   );
 
@@ -168,17 +194,24 @@ export default function Page() {
   const sortedReports = [...filteredReports].sort((a, b) => {
     switch (sortBy) {
       case "newest":
-        return b.createdAt.getTime() - a.createdAt.getTime();
+        return Number(b.createdAt) - Number(a.createdAt);
+
       case "oldest":
-        return a.createdAt.getTime() - b.createdAt.getTime();
+        return Number(a.createdAt) - Number(b.createdAt);
+
       case "reward":
-        return b.rewardPoints - a.rewardPoints;
-      case "severity":
+        return (b.rewardPoints ?? 0) - (a.rewardPoints ?? 0);
+
+      case "severity": {
         const order: Severity[] = ["Low", "Medium", "High", "Critical"];
         return order.indexOf(b.severity) - order.indexOf(a.severity);
+      }
+
       default:
         return 0;
     }
+
+
   });
 
   const totalPages = Math.ceil(sortedReports.length / pageSize);
@@ -254,7 +287,7 @@ export default function Page() {
                   {/* Title & Type */}
                   <div className="flex flex-col mb-3">
                     <h3 className="font-semibold text-lg">{report.title}</h3>
-                    <p className="text-sm text-muted-foreground">{report.type}</p>
+                    <p className="text-sm text-muted-foreground">{report.bugType}</p>
                   </div>
 
                   {/* Meta Info */}
@@ -335,7 +368,7 @@ export default function Page() {
                   {/* Title & Type */}
                   <div className="flex flex-col mb-3">
                     <h3 className="font-semibold text-lg">{report.title}</h3>
-                    <p className="text-sm text-muted-foreground">{report.type}</p>
+                    <p className="text-sm text-muted-foreground">{report.bugType}</p>
                   </div>
 
                   {/* Meta Info */}
