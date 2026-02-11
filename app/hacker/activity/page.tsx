@@ -194,19 +194,18 @@ export default function ActivityPage() {
 
 
   return (
-    <div className="p-6 max-w-7xl h-[78vh] bg-background text-foreground">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
-        <h1 className="text-3xl text-primary font-bold">Activity</h1>
+    <div className="p-3 sm:p-4 lg:p-6 max-w-7xl min-h-[78vh] bg-background text-foreground">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6 space-y-2 sm:space-y-0">
+        <h1 className="text-2xl sm:text-3xl text-primary font-bold">Activity</h1>
       </div>
-      <div className="flex h-full">
+      <div className="flex flex-col lg:flex-row h-[110vh] lg:h-[70vh] gap-4 sm:gap-6">
 
         {/* Sidebar */}
-        <div className="rounded-2xl overflow-hidden w-1/3 mr-6 border bg-card flex flex-col">
+        <div className="rounded-2xl overflow-hidden w-full lg:w-1/3 border bg-card flex flex-col max-h-[400px] lg:max-h-none">
 
-          <div className="">
-
+          <div>
             {/* 🔍 Search Bar */}
-            <div className="px-3 py-4.5">
+            <div className="px-3 py-3 sm:py-4">
               <Input
                 placeholder="Search reports..."
                 value={searchTerm}
@@ -218,8 +217,8 @@ export default function ActivityPage() {
             <Separator />
 
             {/* Filters */}
-            <Tabs defaultValue="All" className="px-3 py-2">
-              <TabsList className="grid grid-cols-5 gap-2 bg-transparent">
+            <Tabs defaultValue="All" className="px-2 sm:px-3 py-2">
+              <TabsList className="grid grid-cols-5 gap-1 sm:gap-2 bg-transparent w-full">
                 {["All", "Open", "In Review", "Resolved", "Closed"].map((status) => (
                   <TabsTrigger
                     key={status}
@@ -227,9 +226,9 @@ export default function ActivityPage() {
                     onClick={() =>
                       setFilter(status as "All" | "Open" | "Closed" | "In Review" | "Resolved")
                     }
-                    className="px-1.5 py-1.5 text-xs font-medium 
+                    className="px-1 sm:px-1.5 py-1.5 text-[10px] sm:text-xs font-medium 
                data-[state=active]:bg-primary/10 data-[state=active]:text-primary 
-               bg-muted hover:bg-primary/10 hover:text-primary transition-all"
+               bg-muted hover:bg-primary/10 hover:text-primary transition-all whitespace-nowrap"
                   >
                     {status}
                   </TabsTrigger>
@@ -255,7 +254,7 @@ export default function ActivityPage() {
 
               if (results.length === 0) {
                 return (
-                  <div className="p-4 h-full flex items-center justify-center text-muted-foreground text-sm">
+                  <div className="p-4 h-full flex items-center justify-center text-muted-foreground text-xs sm:text-sm">
                     No reports found
                   </div>
                 );
@@ -264,7 +263,7 @@ export default function ActivityPage() {
               return results.map((report) => (
                 <div key={report.id} onClick={() => setSelectedReport(report)}>
                   <div
-                    className={`p-4 cursor-pointer transition 
+                    className={`p-3 sm:p-4 cursor-pointer transition 
             hover:bg-muted/50 ${selectedReport?.id === report.id
                         ? "bg-muted border-l-4 border-primary font-medium"
                         : ""
@@ -272,15 +271,15 @@ export default function ActivityPage() {
                   >
                     {/* Top Row: Title + Date */}
                     <div className="flex justify-between items-center">
-                      <span className="font-medium text-sm truncate">{report.title}</span>
+                      <span className="font-medium text-xs sm:text-sm truncate">{report.title}</span>
                     </div>
 
                     {/* Bottom Row: Summary + Status */}
                     <div className="flex justify-between items-center mt-0.5">
-                      <p className="text-xs text-muted-foreground truncate max-w-[70%]">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground truncate max-w-[70%]">
                         {report.description}
                       </p>
-                      <Badge className="text-xs px-2 py-1 bg-primary/10 text-primary font-medium">
+                      <Badge className="text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 sm:py-1 bg-primary/10 text-primary font-medium whitespace-nowrap">
                         {report.status}
                       </Badge>
                     </div>
@@ -291,78 +290,81 @@ export default function ActivityPage() {
             })()}
           </div>
 
-
         </div>
 
         {/* Right Section */}
-        <div className="flex-1 flex overflow-hidden rounded-2xl border flex-col bg-card h-full">
+        <div className="flex-1 flex overflow-hidden rounded-2xl border flex-col bg-card min-h-[500px] lg:h-full">
           {selectedReport ? (
-            <div className="flex flex-col h-full ">
+            <div className="flex flex-col h-full">
               {/* Title & Meta */}
-              <div className="border-b p-6 border-border pb-4">
-                <div className="flex flex-col md:flex-row md:items-center justify-between">
-                  <h2 className="text-2xl font-bold flex items-center gap-2 ">
-                    {selectedReport.title}
-                    <Badge
-                      className="mr-3 px-2 py-1 bg-primary/10 text-primary font-medium"
-                    >
-                      {selectedReport.severity}
-                    </Badge>
-                  </h2>
+              <div className="border-b p-4 sm:p-6 border-border">
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-start gap-2">
+                    <h2 className="text-lg sm:text-xl lg:text-2xl font-bold flex flex-wrap items-center gap-2">
+                      <span className="break-words">{selectedReport.title}</span>
+                      <Badge
+                        className="px-2 py-0.5 sm:py-1 text-xs bg-primary/10 text-primary font-medium whitespace-nowrap"
+                      >
+                        {selectedReport.severity}
+                      </Badge>
+                      <Badge
+                        className="px-2 py-0.5 sm:py-1 text-xs bg-primary/10 text-primary font-medium whitespace-nowrap"
+                      >
+                        {selectedReport.status}
+                      </Badge>
+                    </h2>
+                  </div>
                   
-                  <div className="mt-2 md:mt-0 flex flex-col md:flex-col md:items-left gap-4 ">
-
-                    <span className="text-sm text-muted-foreground">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs sm:text-sm text-muted-foreground">
                       Reported to{" "}
                       <span className="font-semibold text-foreground">
                         {selectedReport.companyName}
-                      </span>{" "}
-                      {/* On {selectedReport.closedAt} */}
+                      </span>
                     </span>
                   </div>
-
                 </div>
               </div>
 
               {/* Scrollable content */}
-              <div className="flex-1 p-6 overflow-y-auto space-y-6">
+              <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-6">
                 {/* Report Details */}
-                <Card className="bg-card border border-border text-card-foreground rounded-lg p-4 space-y-4">
-                  <h3 className="text-lg font-semibold mb-2">Report Details</h3>
+                <Card className="bg-card border border-border text-card-foreground rounded-lg p-3 sm:p-4 space-y-3 sm:space-y-4">
+                  <h3 className="text-base sm:text-lg font-semibold mb-2">Report Details</h3>
                   {selectedReport.companyName && (
                     <div>
-                      <h4 className="font-medium text-sm text-muted-foreground">
+                      <h4 className="font-medium text-xs sm:text-sm text-muted-foreground mb-1">
                         Company Name
                       </h4>
-                      <p className="text-foreground">{selectedReport.companyName}</p>
+                      <p className="text-sm sm:text-base text-foreground break-words">{selectedReport.companyName}</p>
                     </div>
                   )}
                   {selectedReport.programName && (
                     <div>
-                      <h4 className="font-medium text-sm text-muted-foreground">
+                      <h4 className="font-medium text-xs sm:text-sm text-muted-foreground mb-1">
                         Program Name
                       </h4>
-                      <p className="text-foreground">{selectedReport.programName}</p>
+                      <p className="text-sm sm:text-base text-foreground break-words">{selectedReport.programName}</p>
                     </div>
                   )}
                   {selectedReport.bugType && (
                     <div>
-                      <h4 className="font-medium text-sm text-muted-foreground">
+                      <h4 className="font-medium text-xs sm:text-sm text-muted-foreground mb-1">
                         Bug Type
                       </h4>
-                      <p className="text-foreground">{selectedReport.bugType}</p>
+                      <p className="text-sm sm:text-base text-foreground break-words">{selectedReport.bugType}</p>
                     </div>
                   )}
 
                   {/* Summary */}
                   {selectedReport.rewardPoints !== undefined && selectedReport.rewardPoints !== null ? (
                     <div>
-                      <h4 className="font-medium text-sm text-muted-foreground">
+                      <h4 className="font-medium text-xs sm:text-sm text-muted-foreground mb-1">
                         Reward Points
                       </h4>
 
                       <p
-                        className={`font-semibold ${selectedReport.rewardPoints > 0
+                        className={`font-semibold text-sm sm:text-base ${selectedReport.rewardPoints > 0
                           ? "text-green-700"
                           : selectedReport.rewardPoints < 0
                             ? "text-red-700"
@@ -378,64 +380,63 @@ export default function ActivityPage() {
                     </div>
                   ) : (
                     <div>
-                      <h4 className="font-medium text-sm text-muted-foreground">
+                      <h4 className="font-medium text-xs sm:text-sm text-muted-foreground mb-1">
                         Reward Points
                       </h4>
-                      <p className="font-semibold text-foreground">None</p>
+                      <p className="font-semibold text-sm sm:text-base text-foreground">None</p>
                     </div>
                   )}
 
                   {selectedReport.description && (
                     <div>
-                      <h4 className="font-medium text-sm text-muted-foreground">
+                      <h4 className="font-medium text-xs sm:text-sm text-muted-foreground mb-1">
                         Summary
                       </h4>
-                      <p className="text-foreground">{selectedReport.description}</p>
+                      <p className="text-sm sm:text-base text-foreground break-words">{selectedReport.description}</p>
                     </div>
                   )}
 
                   {/* Impact */}
                   {selectedReport.impact && (
                     <div>
-                      <h4 className="font-medium text-sm text-muted-foreground">
+                      <h4 className="font-medium text-xs sm:text-sm text-muted-foreground mb-1">
                         Impact
                       </h4>
-                      <p className="text-foreground">{selectedReport.impact}</p>
+                      <p className="text-sm sm:text-base text-foreground break-words">{selectedReport.impact}</p>
                     </div>
                   )}
 
                   {/* Steps to Reproduce */}
                   {selectedReport.stepsToReproduce && typeof selectedReport.stepsToReproduce === 'string' && (
                     <div>
-                      <h4 className="font-medium text-sm text-muted-foreground">
+                      <h4 className="font-medium text-xs sm:text-sm text-muted-foreground mb-1">
                         Steps to Reproduce
                       </h4>
-                      <ul className="list-disc list-inside text-foreground space-y-1">
+                      <ul className="list-disc list-inside text-sm sm:text-base text-foreground space-y-1">
                         {selectedReport.stepsToReproduce
-                          .split(/\d+\.\s*/) // ✅ Split by "1. ", "2. ", etc.
-                          .filter((step) => step.trim() !== '') // ✅ Remove empty strings
+                          .split(/\d+\.\s*/)
+                          .filter((step) => step.trim() !== '')
                           .map((step, i) => (
-                            <li key={i}>{step.trim()}</li>
+                            <li key={i} className="break-words">{step.trim()}</li>
                           ))}
                       </ul>
                     </div>
                   )}
 
-
                   {/* Remediation */}
                   {selectedReport.evidence && selectedReport.evidence.length > 0 && (
                     <section>
-                      <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
-                        <ExternalLink className="w-5 h-5 text-purple-500" /> Evidence
+                      <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-2">
+                        <ExternalLink className="w-4 h-4 sm:w-5 sm:h-5 text-purple-500 flex-shrink-0" /> Evidence
                       </h3>
-                      <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+                      <ul className="list-disc pl-4 sm:pl-6 space-y-2 text-sm sm:text-base text-muted-foreground">
                         {selectedReport.evidence.map((evidenceUrl: string | undefined, i: number) => (
                           <li key={i}>
                             <a
                               href={evidenceUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-blue-600 hover:underline"
+                              className="text-blue-600 hover:underline break-all"
                             >
                               Evidence {i + 1}
                             </a>
@@ -443,16 +444,15 @@ export default function ActivityPage() {
                         ))}
                       </ul>
                     </section>
-
                   )}
 
                   {/* Affected Assets */}
                   {selectedReport.affectedEndpoints && (
                     <div>
-                      <h4 className="font-medium text-sm text-muted-foreground">
+                      <h4 className="font-medium text-xs sm:text-sm text-muted-foreground mb-1">
                         Affected Assets
                       </h4>
-                      <ul className="list-disc list-inside text-foreground space-y-1">
+                      <ul className="list-disc list-inside text-sm sm:text-base text-foreground space-y-1">
                         {selectedReport.affectedEndpoints.map((asset, i) => (
                           <li key={i}>
                             <a
@@ -464,32 +464,27 @@ export default function ActivityPage() {
                               {asset}
                             </a>
                           </li>
-
                         ))}
                       </ul>
                     </div>
                   )}
 
                   {/* Disclosure & Resolution Dates */}
-                  <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                    {/* <p>
-                      Disclosure Date: {selectedReport.disclosureDate || "N/A"}
-                    </p> */}
+                  <div className="flex flex-wrap gap-3 sm:gap-4 text-xs sm:text-sm text-muted-foreground">
                     <p>
                       Last Updated Date: {parseTimestamp(selectedReport.updatedAt)}
                     </p>
                   </div>
 
-
                   {/* Attachments */}
                   {selectedReport?.attachments && (
                     <div>
-                      <h4 className="font-medium text-sm text-muted-foreground">
+                      <h4 className="font-medium text-xs sm:text-sm text-muted-foreground mb-1">
                         Attachments
                       </h4>
-                      <ul className="list-disc list-inside text-primary">
+                      <ul className="list-disc list-inside text-sm sm:text-base text-primary">
                         {selectedReport.attachments.map((file, i) => (
-                          <li key={i}>
+                          <li key={i} className="break-all">
                             <a
                               href={file.url}
                               target="_blank"
@@ -506,12 +501,12 @@ export default function ActivityPage() {
                   {/* References */}
                   {selectedReport?.references && (
                     <div>
-                      <h4 className="font-medium text-sm text-muted-foreground">
+                      <h4 className="font-medium text-xs sm:text-sm text-muted-foreground mb-1">
                         References
                       </h4>
-                      <ul className="list-disc list-inside text-primary">
+                      <ul className="list-disc list-inside text-sm sm:text-base text-primary">
                         {selectedReport.references.map((ref, i) => (
-                          <li key={i}>
+                          <li key={i} className="break-all">
                             <a href={ref} target="_blank" rel="noopener noreferrer">
                               {ref}
                             </a>
@@ -525,7 +520,7 @@ export default function ActivityPage() {
                   {selectedReport?.tags && (
                     <div className="flex flex-wrap gap-2">
                       {selectedReport.tags.map((tag, i) => (
-                        <Badge key={i} className="bg-muted text-muted-foreground">
+                        <Badge key={i} className="bg-muted text-muted-foreground text-xs">
                           {tag}
                         </Badge>
                       ))}
@@ -535,13 +530,12 @@ export default function ActivityPage() {
 
                 {/* Comments Section */}
                 <div className="relative">
-                  <div className="space-y-4" ref={chatContainerRef}>
+                  <div className="space-y-3 sm:space-y-4" ref={chatContainerRef}>
                     {messages.map((c, i, arr) => {
                       const currentDate = new Date(c.createdAt).toDateString();
                       const prevDate =
                         i > 0 ? new Date(arr[i - 1].createdAt).toDateString() : null;
 
-                      // Helper to format date
                       const formatDate = (date: Date) => {
                         const today = new Date();
                         const yesterday = new Date();
@@ -563,7 +557,7 @@ export default function ActivityPage() {
                           {/* Date Divider */}
                           {i === 0 || currentDate !== prevDate ? (
                             <div className="flex justify-center">
-                              <span className="bg-muted text-muted-foreground text-xs px-3 py-1 rounded-full shadow">
+                              <span className="bg-muted text-muted-foreground text-[10px] sm:text-xs px-2 sm:px-3 py-1 rounded-full shadow">
                                 {formatDate(new Date(c.createdAt))}
                               </span>
                             </div>
@@ -579,7 +573,7 @@ export default function ActivityPage() {
                               }`}
                           >
                             <div
-                              className={`px-4 py-1 rounded-2xl max-w-md shadow-md text-sm text-pretty 
+                              className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-2xl max-w-[85%] sm:max-w-md shadow-md text-xs sm:text-sm text-pretty 
                                                 ${isSystem
                                   ? "bg-muted text-muted-foreground text-center font-medium rounded-md"
                                   : c.senderId === userId
@@ -588,9 +582,9 @@ export default function ActivityPage() {
                                 }
                                               `}
                             >
-                              {/* Sender Name (except system messages & except your own messages) */}
+                              {/* Sender Name */}
                               {!isSystem && c.senderId !== userId && (
-                                <span className="block font-medium mb-1">{c.senderName}</span>
+                                <span className="block font-medium mb-1 text-xs sm:text-sm">{c.senderName}</span>
                               )}
 
                               {/* Message Text */}
@@ -603,19 +597,18 @@ export default function ActivityPage() {
                               {/* Image Message */}
                               {c.evidence && !isSystem && (
                                 <div className="relative inline-block group mt-2">
-                                  {/* Click to open full image */}
                                   <a href={c.evidence} target="_blank" rel="noopener noreferrer">
                                     <Image
                                       src={c.evidence}
                                       alt="chat-img"
                                       width={320}
                                       height={240}
-                                      className="rounded-lg max-h-60 object-cover cursor-pointer"
+                                      className="rounded-lg max-h-48 sm:max-h-60 object-cover cursor-pointer w-full"
                                       style={{ objectFit: "cover" }}
                                     />
                                   </a>
 
-                                  {/* Download Button - visible on hover */}
+                                  {/* Download Button */}
                                   <a
                                     href={c.evidence}
                                     download
@@ -631,10 +624,10 @@ export default function ActivityPage() {
                                 </div>
                               )}
 
-                              {/* Timestamp (hide for system messages) */}
+                              {/* Timestamp */}
                               {!isSystem && (
                                 <span
-                                  className={`text-[10px] opacity-70 mt-1 block text-right ${c.senderId === userId
+                                  className={`text-[9px] sm:text-[10px] opacity-70 mt-1 block text-right ${c.senderId === userId
                                     ? "text-primary-foreground/80"
                                     : "text-muted-foreground/70"
                                     }`}
@@ -651,18 +644,16 @@ export default function ActivityPage() {
                       );
                     })}
 
-                    {/* Dummy div for auto-scroll */}
                     <div ref={bottomRef}></div>
                   </div>
                 </div>
               </div>
 
-
               {/* Input fixed at bottom */}
-              <div className="p-4 border-t sticky bottom-0 border-border bg-background/80 backdrop-blur">
-                <div className="flex items-center gap-3 w-full">
+              <div className="p-3 sm:p-4 border-t sticky bottom-0 border-border bg-background/80 backdrop-blur">
+                <div className="flex items-center gap-2 sm:gap-3 w-full">
                   {/* Attach Button */}
-                  <label className="cursor-pointer">
+                  <label className="cursor-pointer flex-shrink-0">
                     <input
                       type="file"
                       accept="image/*"
@@ -677,18 +668,17 @@ export default function ActivityPage() {
                       }}
                     />
                     <div className="flex items-center justify-center h-8 w-8 rounded-full bg-muted hover:bg-muted/80 transition-colors text-muted-foreground hover:text-foreground">
-                      <Plus className="h-5 w-5" />
+                      <Plus className="h-4 w-4 sm:h-5 sm:w-5" />
                     </div>
                   </label>
-                  <div className="flex w-full items-center gap-2 rounded-full px-4 shadow-sm border border-border bg-card">
-
+                  <div className="flex w-full items-center gap-2 rounded-full px-3 sm:px-4 shadow-sm border border-border bg-card">
 
                     {/* Text Input */}
                     <Input
                       value={newMessage}
                       onChange={(e) => setNewMessage(e.target.value)}
                       placeholder="Write a message..."
-                      className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus:outline-none text-sm"
+                      className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus:outline-none text-xs sm:text-sm"
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.shiftKey) {
                           e.preventDefault();
@@ -701,10 +691,10 @@ export default function ActivityPage() {
                   {/* Send Button */}
                   <Button
                     size="icon"
-                    className="flex items-center justify-center rounded-full bg-primary hover:bg-primary/90 text-primary-foreground p-2 transition-colors"
+                    className="flex items-center justify-center rounded-full bg-primary hover:bg-primary/90 text-primary-foreground p-2 transition-colors flex-shrink-0 h-8 w-8 sm:h-10 sm:w-10"
                     onClick={() => sendMessage({ message: newMessage })}
                   >
-                    <Send className="h-5" />
+                    <Send className="h-4 w-4 sm:h-5 sm:w-5" />
                   </Button>
                 </div>
 
@@ -712,7 +702,7 @@ export default function ActivityPage() {
 
             </div>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-muted-foreground">
+            <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm sm:text-base p-4 text-center">
               Select a report to view details
             </div>
           )}

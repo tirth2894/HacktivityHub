@@ -223,10 +223,10 @@ export default function Page() {
 
 
   return (
-    <div className="container p-6 max-w-5xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
-        <h1 className="text-3xl text-primary font-bold">Reports</h1>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4 space-y-4 sm:space-y-0">
+   <div className="container p-3 sm:p-4 lg:p-6 max-w-5xl mx-auto space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6 space-y-3 sm:space-y-0">
+        <h1 className="text-2xl sm:text-3xl text-primary font-bold">Reports</h1>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4 space-y-3 sm:space-y-0">
           {/* Search Input */}
           <Input
             placeholder="Search reports..."
@@ -235,10 +235,10 @@ export default function Page() {
               setPage(1);
               setSearch(e.target.value);
             }}
-            className="h-9 w-64"
+            className="h-9 w-full sm:w-64 text-sm"
           />
-          <div className="flex justify-end items-center gap-2 text-sm">
-            <p className="text-muted-foreground text-sm">Sorted by :</p>
+          <div className="flex justify-between sm:justify-end items-center gap-2 text-xs sm:text-sm">
+            <p className="text-muted-foreground whitespace-nowrap">Sorted by:</p>
             <Select
               defaultValue="newest"
               value={sortBy}
@@ -247,10 +247,10 @@ export default function Page() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-9 w-40">
+              <SelectTrigger className="h-9 w-full sm:w-40 text-sm">
                 <SelectValue placeholder="Select" />
-              </SelectTrigger >
-              <SelectContent className="bg-card" >
+              </SelectTrigger>
+              <SelectContent className="bg-card">
                 <SelectItem value="newest">Newest</SelectItem>
                 <SelectItem value="oldest">Oldest</SelectItem>
                 <SelectItem value="reward">Reward</SelectItem>
@@ -263,51 +263,49 @@ export default function Page() {
 
       {/* Tabs for Public Reports and My Reports */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="mb-2">
-          <TabsTrigger value="public">Public Reports</TabsTrigger>
-          <TabsTrigger value="my reports">My Reports</TabsTrigger>
+        <TabsList className="mb-2 md:w-[250px] w-auto">
+          <TabsTrigger value="public" className="flex-1 sm:flex-none text-sm">Public Reports</TabsTrigger>
+          <TabsTrigger value="my reports" className="flex-1 sm:flex-none text-sm">My Reports</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="public" className="space-y-4">
-          <div className="space-y-4">
+        <TabsContent value="public" className="space-y-3 sm:space-y-4">
+          <div className="space-y-3 sm:space-y-4">
             {paginatedReports.map((report) => (
               <Link key={report.id} href={`report/${report.id}`}>
                 <Card
-                  className="relative hover:text-primary mb-3 border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary"
+                  className="relative hover:text-primary mb-3 border rounded-xl p-3 sm:p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary"
                 >
                   {/* Severity Badge Top Right */}
                   <Badge
                     variant="outline"
-                    className="absolute top-3 right-3 px-3 py-1 rounded-full text-sm text-primary border-primary"
+                    className="absolute top-2 sm:top-3 right-2 sm:right-3 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-xs sm:text-sm text-primary border-primary"
                   >
                     {report.severity}
                   </Badge>
 
-
                   {/* Title & Type */}
-                  <div className="flex flex-col mb-3">
-                    <h3 className="font-semibold text-lg">{report.title}</h3>
-                    <p className="text-sm text-muted-foreground">{report.bugType}</p>
+                  <div className="flex flex-col mb-2 sm:mb-3 pr-20 sm:pr-24">
+                    <h3 className="font-semibold text-base sm:text-lg break-words">{report.title}</h3>
+                    <p className="text-xs sm:text-sm text-muted-foreground truncate">{report.bugType}</p>
                   </div>
 
                   {/* Meta Info */}
-                  <div className="flex items-center gap-6 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-2">
-                      <User className="h-4 w-4" />
-                      <span>{getReporterName(report)}</span>
-
+                  <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm text-muted-foreground">
+                    <div className="flex items-center gap-1 sm:gap-2">
+                      <User className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                      <span className="truncate max-w-[100px] sm:max-w-none">{getReporterName(report)}</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <Shield className="w-4 h-4" /> {report.companyName}
+                      <Shield className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <span className="truncate max-w-[100px] sm:max-w-none">{report.companyName}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Award className="h-4 w-4" />
+                    <div className="flex items-center gap-1 sm:gap-2">
+                      <Award className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
                       <span className="font-medium">{report.rewardPoints}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4" />
-                      <span>{report.createdAt?.toLocaleString()}</span>
-
+                    <div className="flex items-center gap-1 sm:gap-2">
+                      <Calendar className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                      <span className="truncate">{report.createdAt?.toLocaleString()}</span>
                     </div>
                   </div>
                 </Card>
@@ -316,14 +314,14 @@ export default function Page() {
 
             {/* Empty State */}
             {paginatedReports.length === 0 && (
-              <p className="text-center text-muted-foreground text-sm">
+              <p className="text-center text-muted-foreground text-xs sm:text-sm py-8">
                 No public reports found.
               </p>
             )}
 
             {/* Pagination */}
             {filteredReports.length > 0 && (
-              <div className="flex items-center justify-center gap-4 pt-4">
+              <div className="flex items-center justify-center gap-3 sm:gap-4 pt-4">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -334,7 +332,7 @@ export default function Page() {
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
 
-                <span className="text-sm">
+                <span className="text-xs sm:text-sm">
                   Page {page} of {totalPages}
                 </span>
 
@@ -352,46 +350,43 @@ export default function Page() {
           </div>
         </TabsContent>
 
-        <TabsContent value="my reports" className="space-y-4">
-          <div className="space-y-4">
+        <TabsContent value="my reports" className="space-y-3 sm:space-y-4">
+          <div className="space-y-3 sm:space-y-4">
             {paginatedReports.map((report) => (
               <Link key={report.id} href={`report/${report.id}`}>
                 <Card
-                  className="relative hover:text-primary mb-3 border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary"
+                  className="relative hover:text-primary mb-3 border rounded-xl p-3 sm:p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary"
                 >
                   {/* Severity Badge Top Right */}
                   <Badge
-                    className="absolute top-3 right-3 text-sm px-2 py-1 bg-primary/10 text-primary font-medium">
+                    className="absolute top-2 sm:top-3 right-2 sm:right-3 text-xs sm:text-sm px-2 py-0.5 sm:py-1 bg-primary/10 text-primary font-medium"
+                  >
                     {report.severity}
                   </Badge>
 
                   {/* Title & Type */}
-                  <div className="flex flex-col mb-3">
-                    <h3 className="font-semibold text-lg">{report.title}</h3>
-                    <p className="text-sm text-muted-foreground">{report.bugType}</p>
+                  <div className="flex flex-col mb-2 sm:mb-3 pr-20 sm:pr-24">
+                    <h3 className="font-semibold text-base sm:text-lg break-words">{report.title}</h3>
+                    <p className="text-xs sm:text-sm text-muted-foreground truncate">{report.bugType}</p>
                   </div>
 
                   {/* Meta Info */}
-                  <div className="flex items-center gap-6 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-2">
-                      <User className="h-4 w-4" />
-                      <span>{report.hackerName}</span>
+                  <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm text-muted-foreground">
+                    <div className="flex items-center gap-1 sm:gap-2">
+                      <User className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                      <span className="truncate max-w-[100px] sm:max-w-none">{report.hackerName}</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <Shield className="w-4 h-4" /> {report.companyName}
+                      <Shield className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <span className="truncate max-w-[100px] sm:max-w-none">{report.companyName}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Award className="h-4 w-4" />
+                    <div className="flex items-center gap-1 sm:gap-2">
+                      <Award className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
                       <span className="font-medium">{report.rewardPoints}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4" />
-                      <span>
-                        {/* {new Date(report.createdAt).toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })} */}
+                    <div className="flex items-center gap-1 sm:gap-2">
+                      <Calendar className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                      <span className="truncate">
                         {report.updatedAt?.toLocaleString()}
                       </span>
                     </div>
@@ -402,14 +397,14 @@ export default function Page() {
 
             {/* Empty State */}
             {paginatedReports.length === 0 && (
-              <p className="text-center text-muted-foreground text-sm">
+              <p className="text-center text-muted-foreground text-xs sm:text-sm py-8">
                 No reports found.
               </p>
             )}
 
             {/* Pagination */}
             {filteredReports.length > 0 && (
-              <div className="flex items-center justify-center gap-4 pt-4">
+              <div className="flex items-center justify-center gap-3 sm:gap-4 pt-4">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -420,7 +415,7 @@ export default function Page() {
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
 
-                <span className="text-sm">
+                <span className="text-xs sm:text-sm">
                   Page {page} of {totalPages}
                 </span>
 

@@ -170,25 +170,26 @@ export default function HackerProfile() {
 
 
   return (
-    <div className="container mx-auto p-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
-        <h1 className="text-3xl text-primary font-bold">Profile</h1>
+    <div className="container mx-auto py-4 sm:py-6 px-3 sm:px-4 lg:px-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6 space-y-2 sm:space-y-0">
+        <h1 className="text-2xl sm:text-3xl text-primary font-bold">Profile</h1>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
         {/* Left Section: Profile Card */}
-        <Card className="col-span-1 border border-border/50 shadow-lg rounded-2xl flex flex-col items-center p-6">
-          <div className="flex flex-col items-center">
-            <Avatar className="w-28 h-28 border-4 border-primary/50">
-              <AvatarImage src="/placeholder-avatar.jpg" alt="Hacker avatar" />
-              <AvatarFallback className="bg-primary/20 text-primary text-4xl font-bold">
+        <Card className="col-span-1 border border-border/50 shadow-lg rounded-2xl flex flex-col items-center p-4 sm:p-6 h-full">
+          <div className="flex flex-col items-center w-full">
+            <Avatar className="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 border-4 border-primary/50">
+              <AvatarFallback className="bg-primary/20 text-primary text-2xl sm:text-3xl md:text-4xl font-bold">
                 {company?.userProfile?.username?.charAt(0).toUpperCase()}
               </AvatarFallback>
             </Avatar>
-            <h2 className="mt-4 text-3xl font-bold tracking-tight">{company?.userProfile?.username}</h2>
-            <p className="text-muted-foreground flex items-center gap-2 text-sm">
-              <Mail className="w-4 h-4" /> {company?.userProfile?.email}
+            <h2 className="mt-3 sm:mt-4 text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-center break-words max-w-full">
+              {company?.userProfile?.username}
+            </h2>
+            <p className="text-muted-foreground flex items-center gap-2 text-xs sm:text-sm break-all text-center max-w-full px-2">
+              <Mail className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />  {company?.userProfile?.email}
             </p>
-            <Separator className="my-4 w-full" />
+             <Separator className="my-3 sm:my-4 w-full" />
             <div className="flex flex-wrap justify-center gap-2 mt-2">
               {/* <Badge className="px-3 py-1 flex items-center gap-1 bg-green-500/10 text-green-500 border-green-500/20">
                 <ShieldCheck className="w-4 h-4" /> Verified
@@ -201,30 +202,30 @@ export default function HackerProfile() {
               </Badge> */}
             </div>
           </div>
-          <div className="flex flex-col gap-4 mt-auto w-full">
+          <div className="flex flex-col gap-3 sm:gap-4 mt-auto w-full">
             <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="w-full py-4 gap-2" onClick={() => setIsEditDialogOpen(true)}>
+                <Button variant="outline" size="sm" className="w-full py-3 sm:py-4 gap-2 text-sm sm:text-base">
                   Edit Profile
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-md">
+              <DialogContent className="max-w-[90vw] sm:max-w-md mx-4">
                 <DialogHeader>
-                  <DialogTitle>Edit Profile</DialogTitle>
+                  <DialogTitle className="text-lg sm:text-xl">Edit Profile</DialogTitle>
                 </DialogHeader>
-                <div className="grid gap-4 py-4">
+                <div className="grid gap-3 sm:gap-4 py-3 sm:py-4">
                   <div>
-                    <Label htmlFor="name">Name</Label>
-                    <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="mt-1" required/>
+                    <Label htmlFor="name" className="text-sm sm:text-base">Name</Label>
+                    <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="mt-1 text-sm sm:text-base" required />
                   </div>
                   <div>
-                    <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="neo@hackmail.com" className="mt-1"  required/>
+                    <Label htmlFor="email" className="text-sm sm:text-base">Email</Label>
+                    <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="neo@hackmail.com" className="mt-1 text-sm sm:text-base" required />
                   </div>
                 </div>
                 <DialogFooter>
                   <Button
-                    className="w-full"
+                    className="w-full text-sm sm:text-base"
                     onClick={handleProfileUpdate}
                     disabled={isUpdatingProfile}
                   >
@@ -236,31 +237,31 @@ export default function HackerProfile() {
             </Dialog>
             <Dialog open={isChangePasswordDialogOpen} onOpenChange={setIsChangePasswordDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="w-full py-4 gap-2" onClick={() => setIsChangePasswordDialogOpen(true)}>
+                <Button variant="outline" size="sm" className="w-full py-3 sm:py-4 gap-2 text-sm sm:text-base" onClick={() => setIsChangePasswordDialogOpen(true)}>
                   Change Password
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-md">
+              <DialogContent className="max-w-[90vw] sm:max-w-md mx-4">
                 <DialogHeader>
                   <DialogTitle>Change Password</DialogTitle>
                 </DialogHeader>
-                <div className="grid gap-4 py-4">
+                <div className="grid gap-3 sm:gap-4 py-3 sm:py-4">
                   <div>
-                    <Label htmlFor="current-password">Current Password</Label>
-                    <Input id="current-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setCurrentPassword(e.target.value)} required/>
+                    <Label htmlFor="current-password" className="text-sm sm:text-base">Current Password</Label>
+                    <Input id="current-password" type="password" placeholder="••••••••" className="mt-1 text-sm sm:text-base" onChange={(e) => setCurrentPassword(e.target.value)} required />
                   </div>
                   <div>
-                    <Label htmlFor="new-password">New Password</Label>
-                    <Input id="new-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setNewPassword(e.target.value)} required/>
+                    <Label htmlFor="new-password" className="text-sm sm:text-base">New Password</Label>
+                    <Input id="new-password" type="password" placeholder="••••••••" className="mt-1 text-sm sm:text-base" onChange={(e) => setNewPassword(e.target.value)} required />
                   </div>
                   <div>
-                    <Label htmlFor="confirm-password">Confirm Password</Label>
-                    <Input id="confirm-password" type="password" placeholder="••••••••" className="mt-1" onChange={(e) => setConfirmPassword(e.target.value)} required/>
+                    <Label htmlFor="confirm-password" className="text-sm sm:text-base">Confirm Password</Label>
+                    <Input id="confirm-password" type="password" placeholder="••••••••" className="mt-1 text-sm sm:text-base" onChange={(e) => setConfirmPassword(e.target.value)} required />
                   </div>
                 </div>
                 <DialogFooter>
                   <Button
-                    className="w-full"
+                    className="w-full text-sm sm:text-base"
                     onClick={handleChangePassword}
                     disabled={isUpdatingPassword}
                   >
@@ -270,43 +271,44 @@ export default function HackerProfile() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
-            <Button variant="destructive" size="sm" className="w-full py-4 gap-2" onClick={() => signOut({ callbackUrl: "/" })}>
+            <Button variant="destructive" size="sm" className="w-full py-3 sm:py-4 gap-2 text-sm sm:text-base" onClick={() => signOut({ callbackUrl: "/" })}>
               Log out
             </Button>
           </div>
         </Card>
 
         {/* Right Section: Stats and Companies */}
-        <div className="col-span-1 md:col-span-2 flex flex-col gap-6">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
-              <div className="p-2 bg-primary/10 rounded-full"><ShieldCheck className="w-6 h-6 text-primary" /></div>
-              <p className="text-xl font-bold text-primary">{company?.stats.programsCount}</p>
-              <p className="text-xs text-muted-foreground text-center">Programs</p>
+        <div className="col-span-1 lg:col-span-2 flex flex-col gap-4 sm:gap-6 h-full">
+          {/* Stats */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <Card className="flex flex-col items-center justify-center px-2 py-3 sm:py-4 border border-border/50 shadow rounded-xl">
+              <div className="p-1.5 sm:p-2 bg-primary/10 rounded-full"><ShieldCheck className="w-6 h-6 text-primary" /></div>
+              <p className="text-lg sm:text-xl font-bold text-primary mt-1">{company?.stats.programsCount}</p>
+              <p className="text-[10px] sm:text-xs text-muted-foreground text-center px-1">Programs</p>
             </Card>
-            <Card className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
-              <div className="p-2 bg-primary/10 rounded-full"><FileText className="w-6 h-6 text-primary" /></div>
-              <p className="text-xl font-bold text-primary">{company?.stats.reportsReceived}</p>
-              <p className="text-xs text-muted-foreground text-center">Reports Received</p>
+            <Card className="flex flex-col items-center justify-center px-2 py-3 sm:py-4 border border-border/50 shadow rounded-xl">
+              <div className="p-1.5 sm:p-2 bg-primary/10 rounded-full"><FileText className="w-6 h-6 text-primary" /></div>
+              <p className="text-lg sm:text-xl font-bold text-primary mt-1">{company?.stats.reportsReceived}</p>
+              <p className="text-[10px] sm:text-xs text-muted-foreground text-center px-1">Reports Received</p>
             </Card>
-            <Card className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
-              <div className="p-2 bg-primary/10 rounded-full"><Clock className="w-6 h-6 text-primary" /> </div>
-              <p className="text-xl font-bold text-primary">{company?.stats.avgResponseTime}</p>
-              <p className="text-xs text-muted-foreground text-center">Avg. Response Time</p>
+            <Card className="flex flex-col items-center justify-center px-2 py-3 sm:py-4 border border-border/50 shadow rounded-xl">
+              <div className="p-1.5 sm:p-2 bg-primary/10 rounded-full"><Clock className="w-6 h-6 text-primary" /> </div>
+              <p className="text-lg sm:text-xl font-bold text-primary mt-1">{company?.stats.avgResponseTime}</p>
+              <p className="text-[10px] sm:text-xs text-muted-foreground text-center px-1">Avg. Response Time</p>
             </Card>
-            <Card className="flex flex-col items-center justify-center px-2 py-4 border border-border/50 shadow rounded-xl">
-              <div className="p-2 bg-primary/10 rounded-full"><Award className="w-6 h-6 text-primary" /></div>
-              <p className="text-xl font-bold text-primary">{company?.stats.rewardsPaid}</p>
-              <p className="text-xs text-muted-foreground text-center">Rewards Points Paid</p>
+            <Card className="flex flex-col items-center justify-center px-2 py-3 sm:py-4 border border-border/50 shadow rounded-xl">
+              <div className="p-1.5 sm:p-2 bg-primary/10 rounded-full"><Award className="w-6 h-6 text-primary" /></div>
+              <p className="text-lg sm:text-xl font-bold text-primary mt-1">{company?.stats.rewardsPaid}</p>
+              <p className="text-[10px] sm:text-xs text-muted-foreground text-center px-1">Rewards Points Paid</p>
             </Card>
           </div>
 
           {/* Top Evaluators / Team Members */}
-          <Card className="flex-1 p-4 border border-border/50 shadow-md rounded-2xl bg-card flex flex-col">
-            <h3 className="text-base font-semibold mb-3 flex items-center gap-2">
+          <Card className="flex-1 p-3 sm:p-4 border border-border/50 shadow-md rounded-2xl bg-card flex flex-col max-h-[350px] sm:max-h-[420px]">
+            <h3 className="text-sm sm:text-base font-semibold mb-2 sm:mb-3 flex items-center gap-2">
               Top Evaluators
             </h3>
-            <div className="flex-1 space-y-3 max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent">
+            <div className="flex-1 space-y-2 sm:space-y-3 overflow-auto">
               {members.length === 0 && <p className="text-sm text-muted-foreground">No evaluators found yet.</p>}
 
               {members?.map((member, i) => (

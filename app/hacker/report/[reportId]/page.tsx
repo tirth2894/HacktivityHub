@@ -132,140 +132,140 @@ export default function ReportDetailPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-6 space-y-8">
+    <div className="max-w-4xl mx-auto p-3 sm:p-4 lg:p-6 space-y-6 sm:space-y-8">
       <Card className="shadow-xl rounded-2xl border border-border/40 bg-card/95 backdrop-blur">
-        <CardHeader className="pb-4 border-b border-border/40">
+        <CardHeader className="px-4 sm:px-6 pb-3 sm:pb-4 border-b border-border/40">
           <div className="flex items-center justify-between">
-            <Button variant="ghost" onClick={() => router.back()} className="h-10 w-10 p-0">
-              <ChevronLeft className="h-6 w-6" />
+            <Button variant="ghost" onClick={() => router.back()} className="h-9 w-9 sm:h-10 sm:w-10 p-0">
+              <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
             </Button>
-            <Button variant="ghost" size="sm" onClick={handleShare}>
-              <Share2 className="w-4 h-4 mr-1" /> Share
+            <Button variant="ghost" size="sm" onClick={handleShare} className="text-xs sm:text-sm">
+              <Share2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1" /> Share
             </Button>
           </div>
 
-          <div className="flex items-center justify-between mt-4">
-            {/* Left side: title + status */}
-            <div className="flex items-center justify-center gap-4">
-              <CardTitle className="text-3xl font-bold">{report.title}</CardTitle>
-              <Badge
-                className="text-sm px-2 py-1 bg-primary/10 text-primary font-medium"
-              >
-                {report.isPublic ? "Public" : "Private"}
-              </Badge>
+          <div className="flex flex-col gap-3 sm:gap-4 mt-3 sm:mt-4">
+            {/* Title and badges */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                <CardTitle className="text-xl sm:text-2xl lg:text-3xl font-bold break-words">
+                  {report.title}
+                </CardTitle>
+                <Badge
+                  className="text-xs sm:text-sm px-2 py-0.5 sm:py-1 bg-primary/10 text-primary font-medium w-fit"
+                >
+                  {report.isPublic ? "Public" : "Private"}
+                </Badge>
+                <Badge
+                  className="text-xs sm:text-sm px-2 py-0.5 sm:py-1 bg-primary/10 text-primary font-medium"
+                >
+                  {report.status}
+                </Badge>
+                <Badge
+                  className="text-xs sm:text-sm px-2 py-0.5 sm:py-1 bg-primary/10 text-primary font-medium"
+                >
+                  {report.severity}
+                </Badge>
+              </div>
+
+              
             </div>
 
-            {/* Right side: severity */}
-            <div className="flex items-center gap-2">
-              <Badge
-                className="text-sm px-2 py-1 bg-primary/10 text-primary font-medium"
-              >
-                {report.status}
-              </Badge>
-              <Badge
-                className="text-sm px-2 py-1 bg-primary/10 text-primary font-medium"
-              >
-                {report.severity}
-              </Badge>
+            {/* Meta information */}
+            <div className="flex flex-wrap gap-3 sm:gap-4 text-muted-foreground text-xs sm:text-sm">
+              <div className="flex items-center gap-1">
+                <User className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                <span className="truncate max-w-[150px] sm:max-w-none">{report.usernames.join(", ")}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Shield className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                <span className="truncate max-w-[150px] sm:max-w-none">{report.companyName}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <FileText className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                <span className="truncate max-w-[150px] sm:max-w-none">{report.programTitle}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                <span className="whitespace-nowrap">{parseTimestamp(report.createdAt)}</span>
+              </div>
             </div>
-
-          </div>
-
-
-          <div className="flex flex-wrap gap-4 mt-3 text-muted-foreground text-sm">
-            <div className="flex items-center gap-1">
-              <User className="w-4 h-4" /> {report.usernames.join(", ")}
-            </div>
-            <div className="flex items-center gap-1">
-              <Shield className="w-4 h-4" /> {report.companyName}
-            </div>
-            <div className="flex items-center gap-1">
-              <FileText className="w-4 h-4" /> {report.programTitle}
-            </div>
-            <div className="flex items-center gap-1">
-              <CalendarDays className="w-4 h-4" />
-              {parseTimestamp(report.createdAt)}
-            </div>
-
           </div>
         </CardHeader>
 
-        <CardContent className="space-y-8 pt-6">
+        <CardContent className="space-y-6 sm:space-y-8 p-4 sm:p-6 pt-4 sm:pt-6">
           {/* Reward and Reputation Section */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="flex items-center gap-2 text-lg font-semibold">
-              <Award className="w-5 h-5" /> Reward: {report.rewardPoints.toLocaleString()} Points
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+            <div className="flex items-center gap-2 text-base sm:text-lg font-semibold">
+              <Award className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+              <span className="break-words">Reward: {report.rewardPoints.toLocaleString()} Points</span>
             </div>
-            <div className="flex items-center gap-2 text-lg font-semibold">
-              <User className="w-5 h-5" /> Reputation: {report.reputationChange > 0 ? '+' : ''}{report.reputationChange}
+            <div className="flex items-center gap-2 text-base sm:text-lg font-semibold">
+              <User className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+              <span>Reputation: {report.reputationChange > 0 ? '+' : ''}{report.reputationChange}</span>
             </div>
           </div>
 
-          <Separator className="my-6" />
+          <Separator className="my-4 sm:my-6" />
 
           {/* Report Details */}
-          <div className="space-y-8">
+          <div className="space-y-6 sm:space-y-8">
             <section>
-              <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
-                <FileText className="w-5 h-5 text-primary" /> Description
+              <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-2">
+                <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-primary flex-shrink-0" /> Description
               </h3>
-              <p className="text-muted-foreground leading-relaxed">
+              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed break-words">
                 {report.description}
               </p>
             </section>
 
             <section>
-              <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
-                <FileText className="w-5 h-5 text-yellow-500" /> Steps to Reproduce
+              <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-2">
+                <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500 flex-shrink-0" /> Steps to Reproduce
               </h3>
-              <ol className="list-decimal pl-6 space-y-2 text-muted-foreground">
-                {report.stepsToReproduce && typeof report.stepsToReproduce === 'string' ? (
-                  <ol className="list-decimal list-inside space-y-1">
-                    {report.stepsToReproduce
-                      // Split on number + dot + space (e.g., "1. ", "2. ")
-                      .split(/\d+\.\s*/)
-                      // Remove empty entries
-                      .filter((stepsToReproduce: string) => stepsToReproduce.trim().length > 0)
-                      // Map rules to list items
-                      .map((stepsToReproduce: string, index: number) => (
-                        <li key={index}>{stepsToReproduce.trim()}</li>
-                      ))}
-                  </ol>
-                ) : (
-                  <p>No rules available.</p>
-                )}
-              </ol>
+              {report.stepsToReproduce && typeof report.stepsToReproduce === 'string' ? (
+                <ol className="list-decimal list-inside space-y-1 sm:space-y-2 text-sm sm:text-base text-muted-foreground">
+                  {report.stepsToReproduce
+                    .split(/\d+\.\s*/)
+                    .filter((stepsToReproduce: string) => stepsToReproduce.trim().length > 0)
+                    .map((stepsToReproduce: string, index: number) => (
+                      <li key={index} className="break-words">{stepsToReproduce.trim()}</li>
+                    ))}
+                </ol>
+              ) : (
+                <p className="text-sm sm:text-base text-muted-foreground">No steps available.</p>
+              )}
             </section>
 
             <section>
-              <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
-                <Link className="w-5 h-5 text-blue-500" /> Affected URL & Endpoints
+              <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-2">
+                <Link className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500 flex-shrink-0" /> Affected URL & Endpoints
               </h3>
               {report.affectedEndpoints && report.affectedEndpoints.length > 0 ? (
-                <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+                <ul className="list-disc pl-4 sm:pl-6 space-y-1 sm:space-y-2 text-sm sm:text-base text-muted-foreground">
                   {report.affectedEndpoints.map((endpoint, index) => (
-                    <li key={index}>{endpoint}</li>
+                    <li key={index} className="break-all">{endpoint}</li>
                   ))}
                 </ul>
               ) : (
-                <p>No affected endpoints available.</p>
+                <p className="text-sm sm:text-base text-muted-foreground">No affected endpoints available.</p>
               )}
             </section>
 
             {/* Evidence Section */}
             {report.evidence && report.evidence.length > 0 && (
               <section>
-                <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
-                  <ExternalLink className="w-5 h-5 text-purple-500" /> Evidence
+                <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-2">
+                  <ExternalLink className="w-4 h-4 sm:w-5 sm:h-5 text-purple-500 flex-shrink-0" /> Evidence
                 </h3>
-                <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+                <ul className="list-disc pl-4 sm:pl-6 space-y-1 sm:space-y-2 text-sm sm:text-base text-muted-foreground">
                   {report.evidence.map((evidenceUrl, i) => (
                     <li key={i}>
                       <a
                         href={evidenceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-blue-600 hover:underline"
+                        className="text-blue-600 hover:underline break-all"
                       >
                         Evidence {i + 1}
                       </a>
@@ -273,35 +273,30 @@ export default function ReportDetailPage() {
                   ))}
                 </ul>
               </section>
-
             )}
 
-            <Separator className="my-6" />
-
+            <Separator className="my-4 sm:my-6" />
 
             {/* Disclosure Notes for Public Reports */}
             {report.isPublic && (
               <section>
-                <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
-                  <FileText className="w-5 h-5 text-blue-500" /> Disclosure Notes
+                <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-2">
+                  <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500 flex-shrink-0" /> Disclosure Notes
                 </h3>
-                <p className="text-muted-foreground leading-relaxed">
-                  This report was publicly disclosed on  {parseTimestamp(report.updatedAt)}, with the permission of {report.companyName}, to help educate the security community on common web vulnerabilities.
+                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed break-words">
+                  This report was publicly disclosed on {parseTimestamp(report.updatedAt)}, with the permission of {report.companyName}, to help educate the security community on common web vulnerabilities.
                 </p>
               </section>
             )}
 
             {/* Report Timeline */}
             <section>
-              <div className="space-y-3 text-end">
-
-                <span className="text-sm text-muted-foreground">
+              <div className="space-y-2 sm:space-y-3 text-end">
+                <span className="text-xs sm:text-sm text-muted-foreground">
                   <strong>Last Updated:</strong> {parseTimestamp(report.updatedAt)}
                 </span>
-
               </div>
             </section>
-
           </div>
         </CardContent>
       </Card>

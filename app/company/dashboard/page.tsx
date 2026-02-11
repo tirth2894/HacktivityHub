@@ -326,71 +326,100 @@ export default function CompanyDashboard() {
 
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-8">
+    <div className="p-3 sm:p-4 lg:p-6 max-w-7xl mx-auto space-y-4 sm:space-y-6 lg:space-y-8">
       {/* Heading */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
-        <h1 className="text-3xl text-primary font-bold">Dashboard</h1>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6 space-y-2 sm:space-y-0">
+        <h1 className="text-2xl sm:text-3xl text-primary font-bold">Dashboard</h1>
       </div>
 
       {/* Row 1 */}
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-4 sm:gap-6 grid-cols-1 lg:grid-cols-3">
         {/* Company Stats */}
-        <Card className="border shadow-lg rounded-2xl p-6 flex flex-col justify-center items-center space-y-6 md:col-span-1">
-          <div className="text-center">
-            <p className="text-sm text-muted-foreground">Active Programs</p>
-            <p className="text-4xl font-extrabold text-primary">{
-              companyData?.dashboarddata?.recentPrograms
-                ?.filter((p: any) => p?.status?.toLowerCase() === "active") // keep only active ones
-                ?.length || 0                                // get count or 0 if undefined
-            }</p>
+        <Card className="border shadow-lg rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row lg:flex-col justify-center items-center gap-4 sm:gap-6 lg:gap-6 lg:col-span-1">
+          <div className="text-center flex-1 sm:flex-1 lg:flex-none w-full sm:w-auto">
+            <p className="text-xs sm:text-sm text-muted-foreground mb-1">Active Programs</p>
+            <p className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-primary">
+              {companyData?.dashboarddata?.recentPrograms
+                ?.filter((p: any) => p?.status?.toLowerCase() === "active")?.length || 0}
+            </p>
           </div>
-          <div className="text-center">
-            <p className="text-sm text-muted-foreground">Reports Received</p>
-            <p className="text-4xl font-bold text-primary">{companyData?.stats?.reportsReceived || 0}</p>
+
+          <div className="text-center flex-1 sm:flex-1 lg:flex-none w-full sm:w-auto">
+            <p className="text-xs sm:text-sm text-muted-foreground mb-1">Reports Received</p>
+            <p className="text-2xl sm:text-3xl lg:text-4xl font-bold text-primary">
+              {companyData?.stats?.reportsReceived || 0}
+            </p>
           </div>
-          <div className="text-center">
-            <p className="text-sm text-muted-foreground">Total Rewards Paid</p>
-            <p className="text-4xl font-bold text-primary">{companyData?.stats?.rewardsPaid || 0}</p>
+
+          <div className="text-center flex-1 sm:flex-1 lg:flex-none w-full sm:w-auto">
+            <p className="text-xs sm:text-sm text-muted-foreground mb-1">Total Rewards Paid</p>
+            <p className="text-2xl sm:text-3xl lg:text-4xl font-bold text-primary">
+              {companyData?.stats?.rewardsPaid || 0}
+            </p>
           </div>
         </Card>
 
         {/* Analytics */}
-        <Card className="shadow-lg rounded-2xl md:col-span-2">
-          <CardHeader>
-            <CardTitle>Analytics</CardTitle>
+        <Card className="shadow-lg rounded-2xl lg:col-span-2">
+          <CardHeader className="px-4 sm:px-6 pb-2 sm:pb-4">
+            <CardTitle className="text-md sm:text-md">Analytics</CardTitle>
           </CardHeader>
-          <CardContent className="h-[320px]">
+
+          <CardContent className="h-[320px] sm:h-[350px] lg:h-[320px] p-4 sm:p-6 pt-0 sm:pt-2">
             <Tabs defaultValue="vulns" className="h-full flex flex-col">
-              <TabsList className="mb-4 flex justify-center gap-6 w-full flex-wrap">
-                <TabsTrigger value="vulns">Top Vuln</TabsTrigger>
-                <TabsTrigger value="rewards">Rewards</TabsTrigger>
-                <TabsTrigger value="status">Reports Status</TabsTrigger>
-                <TabsTrigger value="severity">Severity</TabsTrigger>
+              <TabsList className="mb-3 sm:mb-4 flex justify-start sm:justify-center gap-3 sm:gap-4 lg:gap-6 w-full overflow-x-auto pb-1">
+                <TabsTrigger className="whitespace-nowrap text-xs sm:text-sm px-2 sm:px-3" value="vulns">
+                  Top Vulns
+                </TabsTrigger>
+                <TabsTrigger className="whitespace-nowrap text-xs sm:text-sm px-2 sm:px-3" value="rewards">
+                  Rewards
+                </TabsTrigger>
+                <TabsTrigger className="whitespace-nowrap text-xs sm:text-sm px-2 sm:px-3" value="status">
+                  Reports Status
+                </TabsTrigger>
+                <TabsTrigger className="whitespace-nowrap text-xs sm:text-sm px-2 sm:px-3" value="severity">
+                  Severity
+                </TabsTrigger>
               </TabsList>
 
               {/* Top Vulns */}
-              <TabsContent value="vulns" className="flex-1">
+              <TabsContent value="vulns" className="flex-1 mt-0">
                 {topVulnerabilities.length === 0 ? (
-                  <EmptyChartState message="Not enough data to display top vulnerabilities. " />
+                  <EmptyChartState message="Not enough data to display vulnerabilities" />
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart layout="horizontal" data={topVulnerabilities}>
+                    <BarChart
+                      layout="horizontal"
+                      data={topVulnerabilities}
+                      margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
+                    >
                       <XAxis dataKey="type" />
                       <YAxis />
-                      <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--card)",
+                          border: "1px solid var(--foreground)",
+                          padding: "6px 10px",
+                          fontSize: "12px",
+                          borderRadius: "6px",
+                        }}
+                      />
                       <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
               </TabsContent>
 
-              {/* Rewards - Area Chart */}
-              <TabsContent value="rewards" className="flex-1">
+              {/* Rewards */}
+              <TabsContent value="rewards" className="flex-1 mt-0">
                 {rewardsOverTime.length === 0 ? (
-                  <EmptyChartState message="Not enough data to display reward statistics. " />
+                  <EmptyChartState message="Not enough data to display rewards" />
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={rewardsOverTime}>
+                    <AreaChart
+                      data={rewardsOverTime}
+                      margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
+                    >
                       <defs>
                         <linearGradient id="colorRewards" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="#10B981" stopOpacity={1} />
@@ -403,10 +432,10 @@ export default function CompanyDashboard() {
                         contentStyle={{
                           backgroundColor: "var(--card)",
                           border: "1px solid var(--foreground)",
-                          padding: "0px 5px",
-                          fontSize: "13px",
+                          padding: "6px 10px",
+                          fontSize: "12px",
+                          borderRadius: "6px",
                         }}
-                        itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
                       />
                       <Area
                         type="monotone"
@@ -420,10 +449,10 @@ export default function CompanyDashboard() {
                 )}
               </TabsContent>
 
-
-              <TabsContent value="status" className="flex-1">
+              {/* Status */}
+              <TabsContent value="status" className="flex-1 mt-0">
                 {statusData.length === 0 ? (
-                  <EmptyChartState message="Not enough data to display report status. " />
+                  <EmptyChartState message="Not enough data to display status" />
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
@@ -431,13 +460,14 @@ export default function CompanyDashboard() {
                         data={statusData}
                         dataKey="value"
                         nameKey="status"
-                        outerRadius={110}
-                        innerRadius={80}
+                        cx="50%"
+                        cy="50%"
+                        outerRadius="90%"
+                        innerRadius="65%"
                       >
                         {statusData.map((_, index) => (
                           <Cell key={`cell-${index}`} fill={`var(--chart-${(index % 2) + 1})`} />
                         ))}
-
                         <Label
                           content={({ viewBox }) => {
                             if (viewBox && "cx" in viewBox && "cy" in viewBox) {
@@ -447,15 +477,20 @@ export default function CompanyDashboard() {
                                   y={viewBox.cy}
                                   textAnchor="middle"
                                   dominantBaseline="middle"
-                                  fill="var(--primary)"
-                                  fontSize="38"
-                                  fontWeight="600"
                                 >
-                                  {successRate}%
                                   <tspan
                                     x={viewBox.cx}
-                                    dy="1.8em"
-                                    fontSize="20"
+                                    y={viewBox.cy}
+                                    fill="var(--primary)"
+                                    fontSize="28"
+                                    fontWeight="600"
+                                  >
+                                    {successRate}%
+                                  </tspan>
+                                  <tspan
+                                    x={viewBox.cx}
+                                    dy="1.4em"
+                                    fontSize="14"
                                     fill="var(--foreground)"
                                   >
                                     Success Rate
@@ -467,43 +502,44 @@ export default function CompanyDashboard() {
                           }}
                         />
                       </Pie>
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--card)",
+                          border: "1px solid var(--foreground)",
+                          borderRadius: "6px",
+                          fontSize: "12px",
+                        }}
+                        itemStyle={{ color: "var(--primary)", fontWeight: 500 }} 
 
-
-                      <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
+                      />
                     </PieChart>
                   </ResponsiveContainer>
                 )}
               </TabsContent>
 
-              {/* Severity - Vertical Bar Chart */}
-              <TabsContent value="severity" className="flex-1">
+              {/* Severity */}
+              <TabsContent value="severity" className="flex-1 mt-0">
                 {severityData.length === 0 ? (
-                  <EmptyChartState message="Not enough data to display severity analysis. " />
+                  <EmptyChartState message="Not enough data to display severity distribution" />
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart layout="vertical" data={severityData}>
+                    <BarChart
+                      layout="vertical"
+                      data={severityData}
+                      margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
+                    >
                       <XAxis type="number" />
-                      <YAxis type="category" dataKey="severity" />
+                      <YAxis dataKey="severity" type="category" />
                       <Tooltip
                         contentStyle={{
                           backgroundColor: "var(--card)",
                           border: "1px solid var(--foreground)",
-                          padding: "0px 5px",
-                          fontSize: "13px",
+                          padding: "6px 10px",
+                          fontSize: "12px",
+                          borderRadius: "6px",
                         }}
-                        itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
                       />
-                      <Bar
-                        dataKey="count"
-                        radius={[0, 6, 6, 0]}
-                        fill="var(--primary)"
-                      >
-                        {severityData.map((entry, index) => (
-                          <Cell
-                            key={`cell-${index}`}
-                          />
-                        ))}
-                      </Bar>
+                      <Bar dataKey="count" fill="var(--primary)" radius={[0, 6, 6, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
@@ -515,10 +551,10 @@ export default function CompanyDashboard() {
 
       {/* Row 2 - Recent Programs */}
       <Card className="w-full">
-        <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <CardTitle className="text-xl mb-2">Recent Programs</CardTitle>
-            <div className="relative">
+        <CardHeader className="px-4 sm:px-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+            <CardTitle className="text-lg sm:text-xl">Recent Programs</CardTitle>
+            <div className="relative w-full sm:w-auto">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
               <Input
                 placeholder="Search programs..."
@@ -527,65 +563,96 @@ export default function CompanyDashboard() {
                   setSearchTerm(e.target.value);
                   setPage(1);
                 }}
-                className="pl-10 w-64"
+                className="pl-10 w-full sm:w-64 text-sm"
               />
             </div>
           </div>
         </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            {paginatedPrograms.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    {renderHeader("Sr No", "programId")}
-                    {renderHeader("Program Name", "programName", true)}
-                    {renderHeader("Reports", "reports", true)}
-                    {renderHeader("Reward Points", "rewardPoints", true)}
-                    {renderHeader("Status", "status")}
-                    {renderHeader("Created At", "createdAt", true)}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedPrograms.map((program, i) => (
-                    <TableRow key={program.programId} className="cursor-pointer hover:bg-muted/50" onClick={() => router.push(`/company/programs/${program.programId}`)}>
-                      <TableCell>{(page - 1) * pageSize + i + 1}</TableCell>
-                      <TableCell>
-                        {program.programName}
-                      </TableCell>
-                      <TableCell>{program.reports}</TableCell>
-                      <TableCell className="text-green-600 font-medium">
-                        {program.rewardPoints}
-                      </TableCell>
-                      <TableCell>{program.status?.toLowerCase()}</TableCell>
-                      <TableCell>{program.createdAt}</TableCell>
+
+        <CardContent className="p-3 sm:p-6">
+          <div className="min-h-72">
+            <div className="overflow-x-auto mx-0 sm:mx-0">
+              {paginatedPrograms.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      {renderHeader("Sr No", "programId")}
+                      {renderHeader("Program Name", "programName", true)}
+                      {renderHeader("Reports", "reports", true)}
+                      {renderHeader("Reward Points", "rewardPoints", true)}
+                      {renderHeader("Status", "status")}
+                      {renderHeader("Created At", "createdAt", true)}
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <div className="text-center py-8 text-muted-foreground">
-                {searchTerm ? "No programs found matching your search" : "No programs yet"}
+                  </TableHeader>
+
+                  <TableBody>
+                    {paginatedPrograms.map((program, i) => (
+                      <TableRow
+                        key={program.programId}
+                        onClick={() => router.push(`/company/programs/${program.programId}`)}
+                        className="hover:bg-accent cursor-pointer"
+                      >
+                        <TableCell className="text-xs sm:text-sm whitespace-nowrap">
+                          {(page - 1) * pageSize + i + 1}
+                        </TableCell>
+                        <TableCell className="text-xs sm:text-sm min-w-[150px] sm:min-w-0">
+                          {program.programName}
+                        </TableCell>
+                        <TableCell className="text-xs sm:text-sm whitespace-nowrap">
+                          {program.reports}
+                        </TableCell>
+                        <TableCell className="text-xs sm:text-sm text-green-600 font-medium whitespace-nowrap">
+                          {program.rewardPoints}
+                        </TableCell>
+                        <TableCell className="text-xs sm:text-sm whitespace-nowrap">
+                          {program.status?.toLowerCase()}
+                        </TableCell>
+                        <TableCell className="text-xs sm:text-sm whitespace-nowrap">
+                          {program.createdAt}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="h-72 flex items-center justify-center border py-8 text-muted-foreground text-xs sm:text-sm text-center px-4">
+                  {searchTerm ? "No programs found matching your search" : "No programs yet"}
+                </div>
+              )}
+            </div>
+
+            {/* Pagination */}
+            {filteredPrograms.length > 0 && (
+              <div className="flex items-center justify-center gap-3 sm:gap-4 pt-4">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  disabled={page === 1}
+                  onClick={() => setPage((p) => p - 1)}
+                  className="h-8 w-8"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+
+                <span className="text-xs sm:text-sm">
+                  Page {page} of {totalPages}
+                </span>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  disabled={page === totalPages}
+                  onClick={() => setPage((p) => p + 1)}
+                  className="h-8 w-8"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
               </div>
             )}
           </div>
-
-          {/* Pagination */}
-          {filteredPrograms.length > 0 && (
-            <div className="flex items-center justify-center gap-4 pt-4">
-              <Button variant="ghost" size="icon" disabled={page === 1} onClick={() => setPage((p) => p - 1)} className="h-8 w-8">
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <span className="text-sm">
-                Page {page} of {totalPages}
-              </span>
-              <Button variant="ghost" size="icon" disabled={page === totalPages} onClick={() => setPage((p) => p + 1)} className="h-8 w-8">
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
         </CardContent>
       </Card>
     </div>
+
   );
 }

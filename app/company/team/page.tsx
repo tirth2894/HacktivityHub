@@ -337,56 +337,58 @@ export default function TeamPage() {
   // if (loading) return <p>Loading team members...</p>
 
   return (
-    <div className="space-y-6 p-6 max-w-7xl mx-auto">
+    <div className="container mx-auto py-3 sm:py-4 md:py-6 px-3 sm:px-4 lg:px-6">
       {/* Heading */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
-        <h1 className="text-3xl text-primary font-bold">Evaluators</h1>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
+        <h1 className="text-2xl sm:text-3xl text-primary font-bold">Evaluators</h1>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6">
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Evaluators</CardTitle>
+          <CardHeader className="pb-2 px-4 sm:px-6">
+            <CardTitle className="text-xs sm:text-sm font-medium">Total Evaluators</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl font-bold">{members?.length}</CardContent>
+          <CardContent className="text-xl sm:text-2xl font-bold px-4 sm:px-6 pb-4 sm:pb-6">
+            {members?.length}
+          </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Active Evaluators</CardTitle>
+          <CardHeader className="pb-2 px-4 sm:px-6">
+            <CardTitle className="text-xs sm:text-sm font-medium">Active Evaluators</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl font-bold">
+          <CardContent className="text-xl sm:text-2xl font-bold px-4 sm:px-6 pb-4 sm:pb-6">
             {members?.filter((m) => m.accountStatus === "active").length}
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Reports Resolved</CardTitle>
+          <CardHeader className="pb-2 px-4 sm:px-6">
+            <CardTitle className="text-xs sm:text-sm font-medium">Reports Resolved</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl font-bold">
+          <CardContent className="text-xl sm:text-2xl font-bold px-4 sm:px-6 pb-4 sm:pb-6">
             {members?.reduce((acc, m) => acc + m.reportsResolved, 0)}
           </CardContent>
         </Card>
       </div>
 
       {/* Search + Add */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
         <Input
           placeholder="Search evaluator..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-56"
+          className="w-full sm:w-56 text-sm"
         />
 
         <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-primary text-primary-foreground hover:opacity-90">
+            <Button className="bg-primary text-primary-foreground hover:opacity-90 w-full sm:w-auto text-sm">
               + Add Evaluator
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-[90vw] sm:max-w-md mx-4">
             <DialogHeader>
-              <DialogTitle>Add Evaluator</DialogTitle>
+              <DialogTitle className="text-lg sm:text-xl">Add Evaluator</DialogTitle>
             </DialogHeader>
             <div className="space-y-3">
               <Input
@@ -395,6 +397,7 @@ export default function TeamPage() {
                 onChange={(e) =>
                   setNewMember({ ...newMember, name: e.target.value })
                 }
+                className="text-sm"
               />
               <Input
                 placeholder="Email"
@@ -403,6 +406,7 @@ export default function TeamPage() {
                 onChange={(e) =>
                   setNewMember({ ...newMember, email: e.target.value })
                 }
+                className="text-sm"
               />
               <Input
                 placeholder="Password"
@@ -411,6 +415,7 @@ export default function TeamPage() {
                 onChange={(e) =>
                   setNewMember({ ...newMember, password: e.target.value })
                 }
+                className="text-sm"
               />
               <Input
                 placeholder="Confirm Password"
@@ -422,13 +427,14 @@ export default function TeamPage() {
                     confirmPassword: e.target.value,
                   })
                 }
+                className="text-sm"
               />
               {formError && (
-                <p className="text-red-500 text-sm mb-2">{formError}</p>
+                <p className="text-red-500 text-xs sm:text-sm mb-2">{formError}</p>
               )}
               <Button
                 onClick={handleAddMember}
-                className="w-full bg-primary text-primary-foreground"
+                className="w-full bg-primary text-primary-foreground text-sm"
                 disabled={saving}
               >
                 {saving ? "Saving..." : "Save"}
@@ -440,16 +446,16 @@ export default function TeamPage() {
 
       {/* Tabs */}
       <Tabs defaultValue="team">
-        <TabsList className="">
-          <TabsTrigger value="team">Evaluators</TabsTrigger>
-          <TabsTrigger value="performance">Performance</TabsTrigger>
+        <TabsList className="w-[210px] mb-4">
+          <TabsTrigger value="team" className="flex-1 sm:flex-none text-sm">Evaluators</TabsTrigger>
+          <TabsTrigger value="performance" className="flex-1 sm:flex-none text-sm">Performance</TabsTrigger>
         </TabsList>
 
         <TabsContent value="team">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {filteredTeam.length === 0 ? (
-              <div className="col-span-full py-10 ">
-                <p className="text-sm text-center text-muted-foreground">No evaluators found.</p>
+              <div className="col-span-full py-8 sm:py-10">
+                <p className="text-xs sm:text-sm text-center text-muted-foreground">No evaluators found.</p>
               </div>
             ) : (
               filteredTeam.map((member) => (
@@ -457,30 +463,23 @@ export default function TeamPage() {
                   {/* Dropdown Menu (3 dots) */}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button className="absolute cursor-pointer top-4 right-3 p-1 rounded-md hover:bg-muted">
-                        <MoreVertical className="h-5 w-5 text-muted-foreground" />
+                      <button className="absolute cursor-pointer top-3 sm:top-4 right-3 p-1 rounded-md hover:bg-muted">
+                        <MoreVertical className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      {/* <DropdownMenuItem
-                        className="text-destructive"
-                        onClick={() => handleDeleteEvaluator(member.id)}
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Delete
-                      </DropdownMenuItem> */}
                       <DropdownMenuItem
                         onClick={() => handleStatusChange(member.id, member.accountStatus)}
-                        className="cursor-pointer"
+                        className="cursor-pointer text-xs sm:text-sm"
                       >
                         {member.accountStatus === "active" ? (
                           <>
-                            <UserX className="mr-2 h-4 w-4" />
+                            <UserX className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
                             Mark Inactive
                           </>
                         ) : (
                           <>
-                            <UserCheck className="mr-2 h-4 w-4" />
+                            <UserCheck className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
                             Mark Active
                           </>
                         )}
@@ -489,20 +488,20 @@ export default function TeamPage() {
                   </DropdownMenu>
 
                   {/* Card content */}
-                  <CardContent className="flex flex-col items-center text-center space-y-3 pt-6">
-                    <div className="w-20 h-20 border-4 border-primary/50 rounded-full flex items-center justify-center bg-primary/20 text-2xl font-bold text-primary">
+                  <CardContent className="flex flex-col items-center text-center space-y-2 sm:space-y-3 pt-5 sm:pt-6 p-4 sm:p-6">
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 border-4 border-primary/50 rounded-full flex items-center justify-center bg-primary/20 text-xl sm:text-2xl font-bold text-primary">
                       {member?.username?.charAt(0)}
                     </div>
                     <div>
-                      <h3 className="text-lg font-semibold">{member.username}</h3>
-                      <p className="text-sm text-muted-foreground">{member.email}</p>
+                      <h3 className="text-base sm:text-lg font-semibold break-words">{member.username}</h3>
+                      <p className="text-xs sm:text-sm text-muted-foreground break-all">{member.email}</p>
                     </div>
-                    <Badge variant={"outline"} className="bg-primary/10 text-primary">
+                    <Badge variant={"outline"} className="bg-primary/10 text-primary text-xs">
                       {member.accountStatus === "active" ? "Active" : "Inactive"}
                     </Badge>
 
                     <Button
-                      className="w-full bg-primary text-primary-foreground hover:opacity-90"
+                      className="w-full bg-primary text-primary-foreground hover:opacity-90 text-xs sm:text-sm"
                       disabled={member.accountStatus.toLowerCase() !== "active"}
                       onClick={() => {
                         setSelectedMember(member.id)
@@ -520,8 +519,8 @@ export default function TeamPage() {
 
         {/* Performance Table */}
         <TabsContent value="performance">
-          <div className="overflow-x-auto bg-card p-4">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto bg-card p-3 sm:p-4 rounded-lg border">
+            <table className="w-full text-xs sm:text-sm">
               <thead>
                 <tr className="text-left border-b">
                   {renderHeader("Name")}
@@ -534,19 +533,19 @@ export default function TeamPage() {
                 {sortedTeam.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={3}
-                      className="p-4 text-center text-sm text-muted-foreground"
+                      colSpan={4}
+                      className="p-3 sm:p-4 text-center text-xs sm:text-sm text-muted-foreground"
                     >
                       No evaluators found.
                     </td>
                   </tr>
                 ) : (
                   sortedTeam.map((member) => (
-                    <tr key={member.id} className="border-b">
-                      <td className="p-2">{member.username}</td>
-                      <td className="p-2">{member.reportsAssigned}</td>
-                      <td className="p-2">{member.reportsResolved}</td>
-                      <td className="p-2">{member.totalRewardPoints} Points</td>
+                    <tr key={member.id} className="border-b hover:bg-muted/50">
+                      <td className="p-2 sm:p-3 break-words">{member.username}</td>
+                      <td className="p-2 sm:p-3 whitespace-nowrap">{member.reportsAssigned}</td>
+                      <td className="p-2 sm:p-3 whitespace-nowrap">{member.reportsResolved}</td>
+                      <td className="p-2 sm:p-3 whitespace-nowrap">{member.totalRewardPoints} Points</td>
                     </tr>
                   ))
                 )}
@@ -558,46 +557,46 @@ export default function TeamPage() {
 
       {/* Assign Reports Dialog */}
       <Dialog open={assignDialogOpen} onOpenChange={setAssignDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-[90vw] sm:max-w-md mx-4">
           <DialogHeader>
-            <DialogTitle>
-              Assign Reports to   {" "}
+            <DialogTitle className="text-base sm:text-lg break-words">
+              Assign Reports to{" "}
               {selectedMember &&
                 members.find((m) => m.id === selectedMember)?.username}
             </DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
+          <div className="space-y-2 max-h-48 sm:max-h-60 overflow-y-auto pr-2">
             {reports.filter((r) => r.status.toLowerCase() === "open" &&
               (!r.handledBy || r.handledBy.length === 0)).map((report) => (
                 <div
                   key={report.id}
-                  className="flex items-center space-x-2 rounded-md border p-2 cursor-pointer hover:bg-muted/50"
+                  className="flex items-center space-x-2 rounded-md border p-2 sm:p-3 cursor-pointer hover:bg-muted/50"
                   onClick={() => toggleReport(report.id)}
                 >
                   <Checkbox
                     checked={selectedReports.includes(report.id)}
                     onCheckedChange={() => toggleReport(report.id)}
-                    onClick={(e) => e.stopPropagation()} // prevent double toggle when clicking checkbox
+                    onClick={(e) => e.stopPropagation()}
                   />
-                  <span>{report.title}</span>
+                  <span className="text-xs sm:text-sm break-words flex-1">{report.title}</span>
                 </div>
               ))}
           </div>
 
-
-          <DialogFooter>
+          <DialogFooter className="flex-col sm:flex-row gap-2 sm:gap-0">
             <Button
               variant="outline"
               onClick={() => {
                 setSelectedReports([])
                 setAssignDialogOpen(false)
               }}
+              className="w-full sm:w-auto text-sm"
             >
               Cancel
             </Button>
             <Button
-              className="bg-primary text-primary-foreground"
+              className="bg-primary text-primary-foreground w-full sm:w-auto text-sm"
               disabled={selectedReports.length === 0 || assigning}
               onClick={handleAssign}
             >
