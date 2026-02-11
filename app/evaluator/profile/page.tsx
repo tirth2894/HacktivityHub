@@ -24,6 +24,53 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
+// Firestore timestamp type
+export interface FirestoreTimestamp {
+  _seconds: number
+  _nanoseconds: number
+}
+
+// Evaluator user
+export interface Evaluator {
+  id: string
+  username: string
+  email: string
+  role: "evaluator" | string
+}
+
+// Company info
+export interface Company {
+  id: string
+}
+
+// Program info
+export interface Program {
+  id: string
+  name: string
+  reportCount: number
+  rewardPaid: number
+  status: "Active" | "active" | string
+  date?: FirestoreTimestamp
+  avatar?: string
+}
+
+// Stats summary
+export interface EvaluatorStats {
+  totalPrograms: number
+  totalReports: number
+  reportsReceived: number
+  rewardsPaid: number
+}
+
+// Full API response for evaluator profile
+export interface Member {
+  message: string
+  evaluator: Evaluator
+  company: Company
+  stats: EvaluatorStats
+  programs: Program[]
+}
+
 export default function HackerProfile() {
   // const stats = [
   //   { title: "Programs", value: "5", icon: <ShieldCheck className="w-6 h-6 text-primary" /> },
@@ -33,7 +80,7 @@ export default function HackerProfile() {
   // ]
 
 
-  const [member, setMember] = useState<any>(null)
+  const [member, setMember] = useState<Member | null>(null)
   const [loading, setLoading] = useState<boolean>(true)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
@@ -71,7 +118,7 @@ const [changingPassword, setChangingPassword] = useState(false);
 
       const data = await res.json()
       console.log("Fetched evaluator:", data)
-      setMember(data || [])
+      setMember(data)
 
       
     } catch (err) {
@@ -165,7 +212,7 @@ const [changingPassword, setChangingPassword] = useState(false);
             <Avatar className="w-28 h-28 border-4 border-primary/50">
               <AvatarImage src="/placeholder-avatar.jpg" alt="Hacker avatar" />
               <AvatarFallback className="bg-primary/20 text-primary text-4xl font-bold">
-                {member?.evaluator.username[0].toUpperCase()}
+                {member?.evaluator?.username?.[0]?.toUpperCase()}
               </AvatarFallback>
             </Avatar>
             <h2 className="mt-4 text-3xl font-bold tracking-tight">{member?.evaluator?.username}</h2>
@@ -314,7 +361,7 @@ const [changingPassword, setChangingPassword] = useState(false);
                 ) : null
               }
               {
-                member?.programs?.map((program: any, i: any) => (
+                member?.programs?.map((program: Program, i: number) => (
                   <div
                     key={i}
                     className="flex items-center justify-between p-3 rounded-xl border border-border/40 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
@@ -324,7 +371,7 @@ const [changingPassword, setChangingPassword] = useState(false);
                         {/* The Avatar will now show the team member's image */}
                         <AvatarImage src={program?.avatar} alt={program?.name} />
                         <AvatarFallback className="bg-primary/20 text-primary text-sm font-bold">
-                          {program?.name[0]}
+                          {program?.name?.[0]}
                         </AvatarFallback>
                       </Avatar>
                       <div>

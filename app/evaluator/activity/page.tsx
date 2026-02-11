@@ -66,11 +66,27 @@ interface ReportPayload {
   tags?: string[];
 }
 
+interface FirestoreTimestamp {
+  _seconds: number;
+  _nanoseconds: number;
+}
+
+interface User {
+  userId: string;
+  username: string;
+  email: string;
+  role: "evaluator" | "hacker" | "admin"; // adjust if more roles exist
+  profilePic: string;
+  accountStatus: "active" | "inactive" | "banned"; // adjust if needed
+  createdAt: FirestoreTimestamp;
+  updatedAt: FirestoreTimestamp;
+}
+
 export default function ActivityPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState<"All" | "Open" | "Closed" | "In Review" | "Resolved">("All");
   const [userId, setUserId] = useState<string | null>(null);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [selectedReport, setSelectedReport] = useState<ReportPayload | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
@@ -138,7 +154,7 @@ export default function ActivityPage() {
           return;
         }
 
-        const data = await res.json();
+        const data: User = await res.json();
         console.log(data)
         setUserId(data.userId)
         setUser(data);
@@ -210,10 +226,10 @@ export default function ActivityPage() {
   }, []);
 
   const syncSelectedReport = (
-    reports: any[],
+    reports: ReportPayload[] | null,
     current: ReportPayload | null
   ) => {
-    if (!reports.length) return null;
+    if (!reports?.length) return null;
 
     if (!current) return reports[0];
 

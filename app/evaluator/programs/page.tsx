@@ -23,14 +23,13 @@ import {
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 
-type Status = "Active" | "Paused" | "Closed";
-type Type = "Public" | "Private";
 
 
 type RewardRange = {
     min: number;
     max: number;
 };
+
 
 // 2. Define the summary object (the key/value map for severity levels)
 // Keys must match what is stored in the Firestore document (critical, high, etc.)
@@ -40,24 +39,26 @@ type RewardSummary = {
     medium: RewardRange;
     low: RewardRange;
 };
-type Program = {
-    programId: string;
-    description: string;
-    title: string;
-    scope: string;
-    rules: string;
-    focusAreas: string;
-    website?: string;
-    visibility: string;
-    status: string;
-    reports: number;
-    rewardsPaid: number;
-    createdAt: Date;
-    lastUpdated: Date;
-    reportCount?: number;
-    rewardSummary: RewardSummary;
+interface Program  {
+  programId: string;
+  description: string;
+  title: string;
+  scope: string;
+  rules: string;
+  focusAreas: string;
+  website?: string;
 
+  visibility: string;   
+  status: string;     
+
+  reports: number;
+  rewardsPaid: number;
+  createdAt: Date;
+  updatedAt: Date;
+  reportCount?: number;
+  rewardSummary: RewardSummary;
 };
+
 
 export default function ProgramsPage() {
 
@@ -88,16 +89,16 @@ export default function ProgramsPage() {
             const data = await res.json();
             console.log("Fetched company programs:", data);
 
-            const parsedPrograms = data.map((program: any) => ({
+            const parsedPrograms = data.map((program: Program) => ({
                 ...program,
                 createdAt: toDate(program.createdAt),
-                lastUpdated: toDate(program.updatedAt || program.lastUpdated || program.createdAt),
+                updatedAt: toDate(program.updatedAt || program.createdAt),
             }));
-
+            console.log("Parsed programs:", parsedPrograms);
             setPrograms(parsedPrograms);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error("Error fetching programs:", err);
-            setError(err.message);
+            setError(err instanceof Error ? err.message : "An unknown error occurred");            
         } finally {
             setLoading(false);
         }
@@ -122,9 +123,9 @@ export default function ProgramsPage() {
     const sortedPrograms = [...filteredPrograms].sort((a, b) => {
         switch (sortBy) {
             case "newest":
-                return b.lastUpdated.getTime() - a.lastUpdated.getTime();
+                return b.updatedAt.getTime() - a.updatedAt.getTime();
             case "oldest":
-                return a.lastUpdated.getTime() - b.lastUpdated.getTime();
+                return a.updatedAt.getTime() - b.updatedAt.getTime();
             case "reports":
                 return (b?.reportCount ?? 0) - (a?.reportCount ?? 0);
             // case "rewards":
@@ -226,7 +227,7 @@ export default function ProgramsPage() {
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Shield className="h-4 w-4" />
-                                        <span>Updated {program.lastUpdated.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+                                        <span>Updated {program.updatedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
                                     </div>
                                 </div>
                             </Card>

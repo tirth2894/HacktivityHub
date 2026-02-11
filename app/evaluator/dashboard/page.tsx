@@ -38,15 +38,101 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 
-type Program = {
-  id: string;
-  name: string;
-  reportCount: number;
-  rewardPaid?: number; // optional — only present if backend returns it
-  status?: string;
-  date?: string;
-};
+// Evaluator user
+export interface Evaluator {
+  id: string
+  username: string
+  email: string
+  role: "evaluator"
+}
 
+// Company info
+export interface Company {
+  id: string
+}
+
+// Stats summary
+export interface EvaluatorStats {
+  totalPrograms: number
+  totalReports: number
+  reportsReceived: number
+  rewardsPaid: number
+}
+
+interface FirestoreTimestamp {
+  _seconds: number
+  _nanoseconds: number
+}
+// Program as USED IN UI (date already formatted)
+export interface ProgramAPI {
+  id: string
+  name: string
+  reportCount: number
+  rewardPaid: number
+  status: string
+  date?: FirestoreTimestamp
+}
+
+export interface Program {
+  id: string
+  name: string
+  reportCount: number
+  rewardPaid: number
+  status: string
+  date: string // ALWAYS a string in UI
+  avatar?: string
+}
+
+
+// Final member state stored in React
+export interface Member {
+  evaluator: Evaluator
+  company: Company
+  stats: EvaluatorStats
+  programs: Program[]
+}
+
+
+export interface BugTypeStat {
+  bugType: string
+  count: number
+}
+export interface StatusStat {
+  name: string
+  value: number
+}
+export interface SeverityStat {
+  severity: string
+  count: number
+}
+
+export interface Report {
+  id: string
+  title: string
+  description: string
+  bugType?: string
+  severity?: "low" | "medium" | "high" | "critical" | string
+  status?: string
+
+  affectedEndpoints?: string[]
+  stepsToReproduce?: string
+  evidence?: any[]
+
+  hackerIds?: string[]
+  hackerName?: string
+  hackerNames?: string[]
+
+  handledBy?: string[]
+  programId?: string
+  programName?: string
+
+  rewardPoints?: number
+  reputationChange?: number
+  isPublic?: boolean
+
+  createdAt?: FirestoreTimestamp
+  updatedAt?: FirestoreTimestamp
+}
 
 export default function CompanyDashboard() {
   // Rewards Over Time (Area)
@@ -64,13 +150,11 @@ export default function CompanyDashboard() {
   const [sortConfig, setSortConfig] = useState<{ key: keyof Program; direction: "asc" | "desc" } | null>(null);
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
-  const [member, setMember] = useState<any>(null)
-  const [loading, setLoading] = useState<boolean>(true)
-  const [topVulnerabilities, setTopVulnerabilities] = useState<any[]>([]);
-  const [statusData, setStatusData] = useState<any[]>([]);
-  const [severityData, setSeverityData] = useState<any[]>([]);
+  const [member, setMember] = useState<Member | null>(null)
+  const [topVulnerabilities, setTopVulnerabilities] = useState<BugTypeStat[]>([]);
+  const [statusData, setStatusData] = useState<StatusStat[]>([]);
+  const [severityData, setSeverityData] = useState<SeverityStat[]>([]);
   const pageSize = 10;
-  const [reports, setReports] = useState<any[]>([]);
 
   const fetchProfile = async () => {
     try {
@@ -91,9 +175,13 @@ export default function CompanyDashboard() {
       console.log("Fetched evaluator:", data);
 
       // Safely handle programs array
-      const formattedPrograms = Array.isArray(data.programs)
-        ? data.programs.map((p: any) => ({
-          ...p,
+      const formattedPrograms: Program[] = Array.isArray(data.programs)
+        ? data.programs.map((p: ProgramAPI) => ({
+          id: p.id ?? "",
+          name: p.name ?? "",
+          reportCount: p.reportCount ?? 0,
+          rewardPaid: p.rewardPaid ?? 0,
+          status: p.status ?? "",
           date: p.date?._seconds
             ? new Date(p.date._seconds * 1000).toLocaleDateString("en-IN", {
               timeZone: "Asia/Kolkata",
@@ -101,6 +189,8 @@ export default function CompanyDashboard() {
             : "—",
         }))
         : [];
+
+
 
       // Store everything (stats + programs)
       setMember({
@@ -111,8 +201,6 @@ export default function CompanyDashboard() {
       });
     } catch (err) {
       console.error("Error fetching evaluator:", err);
-    } finally {
-      setLoading(false);
     }
   };
   // Call once on mount
@@ -120,18 +208,18 @@ export default function CompanyDashboard() {
     fetchProfile()
   }, [])
 
-  const processBugTypes = (data: any[]) => {
+  const processBugTypes = (data: Report[]): BugTypeStat[] => {
     const bugTypeCount: Record<string, number> = {};
     data.forEach((report) => {
       const type = report.bugType || "Unknown";
       bugTypeCount[type] = (bugTypeCount[type] || 0) + 1;
     });
-    return Object.entries(bugTypeCount).map(([type, count]) => ({ type, count }));
+    return Object.entries(bugTypeCount).map(([bugType, count]) => ({ bugType, count }));
   };
   // ---- Process Rewards Over Time ----
- 
 
-  const processStatusData = (data: any[]) => {
+
+  const processStatusData = (data: Report[]): StatusStat[] => {
     const statusCount: Record<string, number> = {};
     data.forEach((report) => {
       const status = report.status || "Unknown";
@@ -141,10 +229,10 @@ export default function CompanyDashboard() {
   };
 
   // ---- 4. Process Severity ----
-  const processSeverityData = (data: any[]) => {
+  const processSeverityData = (data: Report[]): SeverityStat[] => {
     const severityCount: Record<string, number> = {};
     data.forEach((report) => {
-      const severity = report.severity.toLowerCase() || "Unknown";
+      const severity = report.severity?.toLowerCase() || "Unknown";
       severityCount[severity] = (severityCount[severity] || 0) + 1;
     });
     return Object.entries(severityCount).map(([severity, count]) => ({ severity, count }));
@@ -167,39 +255,36 @@ export default function CompanyDashboard() {
   //     console.error("Error fetching reports:", err);
   //   }
   // };
- const fetchReports = useCallback(async () => {
-  try {
-    const res = await fetch("/api/report/viewReport/viewEvaluatorReports/", {
-      method: "GET",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-    });
+  const fetchReports = useCallback(async () => {
+    try {
+      const res = await fetch("/api/report/viewReport/viewEvaluatorReports/", {
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+      });
 
-    if (!res.ok) {
-      console.error("Failed to fetch evaluator reports:", res.statusText);
-      return;
+      if (!res.ok) {
+        console.error("Failed to fetch evaluator reports:", res.statusText);
+        return;
+      }
+
+      const data = await res.json();
+      console.log("Fetched evaluator reports:", data);
+
+      const reportArray = Array.isArray(data.reports) ? data.reports : [];
+      console.log("Processed report array:", reportArray);
+
+      setTopVulnerabilities(processBugTypes(reportArray));
+      setStatusData(processStatusData(reportArray));
+      setSeverityData(processSeverityData(reportArray));
+    } catch (error) {
+      console.error("Error fetching evaluator reports:", error);
     }
+  }, []); // add dependencies if you use variables from outer scope
 
-    const data = await res.json();
-    console.log("Fetched evaluator reports:", data);
-
-    const reportArray = Array.isArray(data.reports) ? data.reports : [];
-    console.log("Processed report array:", reportArray);
-    setReports(reportArray);
-
-    setTopVulnerabilities(processBugTypes(reportArray));
-    setStatusData(processStatusData(reportArray));
-    setSeverityData(processSeverityData(reportArray));
-  } catch (error) {
-    console.error("Error fetching evaluator reports:", error);
-  } finally {
-    setLoading(false);
-  }
-}, []); // add dependencies if you use variables from outer scope
-
-useEffect(() => {
-  fetchReports();
-}, [fetchReports]); //
+  useEffect(() => {
+    fetchReports();
+  }, [fetchReports]); //
 
   const requestSort = (key: keyof Program) => {
     let direction: "asc" | "desc" = "asc";
@@ -220,14 +305,8 @@ useEffect(() => {
       </div>
     </TableHead>
   );
-  const programsSource: Program[] = (member?.programs ?? []).map((p: any) => ({
-    id: p.id,
-    name: p.name,
-    reportCount: p.reportCount ?? 0,
-    rewardPaid: p.rewardPaid ?? undefined, // optional
-    status: p.status ?? "",
-    date: p.date ?? "",
-  }));
+ const programsSource: Program[] = member?.programs ?? [];
+
 
   const sortedPrograms = [...programsSource].sort((a, b) => {
     if (!sortConfig) return 0;
@@ -297,7 +376,7 @@ useEffect(() => {
               <TabsContent value="vulns" className="flex-1">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart layout="horizontal" data={topVulnerabilities}>
-                    <XAxis dataKey="type" />
+                    <XAxis dataKey="bugType" />
                     <YAxis />
                     <Tooltip contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--foreground)", padding: "0px 5px", fontSize: "13px" }} itemStyle={{ color: "var(--primary)", fontWeight: 500 }} />
                     <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]} />
