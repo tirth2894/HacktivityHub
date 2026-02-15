@@ -398,11 +398,11 @@ export default function ProgramsPage() {
   // if (loading) return <p className="text-center">Loading programs...</p>;
   // if (error) return <p className="text-center text-red-500">{error}</p>;
   return (
-    <div className="container p-6 max-w-5xl mx-auto space-y-6">
+   <div className="container p-3 sm:p-4 lg:p-6 max-w-5xl mx-auto space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
-        <h1 className="text-3xl text-primary font-bold">Programs</h1>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4 space-y-4 sm:space-y-0">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6 space-y-3 sm:space-y-0">
+        <h1 className="text-2xl sm:text-3xl text-primary font-bold">Programs</h1>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4 space-y-3 sm:space-y-0">
           <Input
             placeholder="Search programs..."
             value={search}
@@ -410,10 +410,10 @@ export default function ProgramsPage() {
               setPage(1);
               setSearch(e.target.value);
             }}
-            className="h-9 w-64"
+            className="h-9 w-full sm:w-64 text-sm"
           />
-          <div className="flex justify-end items-center gap-2 text-sm">
-            <p className="text-muted-foreground">Sorted by:</p>
+          <div className="flex justify-between sm:justify-end items-center gap-2 text-xs sm:text-sm">
+            <p className="text-muted-foreground whitespace-nowrap">Sorted by:</p>
             <Select
               value={sortBy}
               onValueChange={(value: string) => {
@@ -421,7 +421,7 @@ export default function ProgramsPage() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-9 w-40">
+              <SelectTrigger className="h-9 w-full sm:w-40 text-sm">
                 <SelectValue placeholder="Select" />
               </SelectTrigger>
               <SelectContent className="bg-card">
@@ -434,32 +434,33 @@ export default function ProgramsPage() {
           </div>
 
           {/* Add Program Button */}
-          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}  >
+          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-primary hover:bg-primary/90 text-white">
+              <Button className="bg-primary hover:bg-primary/90 text-white w-full sm:w-auto text-sm">
                 <Plus className="h-4 w-4 mr-2" />
                 Add Program
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-lg max-h-screen overflow-y-auto bg-card text-foreground ">
+            <DialogContent className="max-w-[95vw] sm:max-w-lg max-h-[90vh] overflow-y-auto bg-card text-foreground mx-4">
               <DialogHeader>
-                <DialogTitle className="text-xl font-semibold text-primary ">
+                <DialogTitle className="text-lg sm:text-xl font-semibold text-primary">
                   Add Program
                 </DialogTitle>
               </DialogHeader>
 
-              <div className="space-y-3 mt-4 ">
+              <div className="space-y-3 mt-4">
                 <div>
-                  <Label className="mb-1 block">Program Name</Label>
+                  <Label className="mb-1 block text-sm">Program Name</Label>
                   <Input
                     value={addForm.name}
                     onChange={(e) =>
                       setAddForm((prev) => ({ ...prev, name: e.target.value }))
                     }
+                    className="text-sm"
                   />
                 </div>
                 <div>
-                  <Label className="mb-1 block">Description</Label>
+                  <Label className="mb-1 block text-sm">Description</Label>
                   <Textarea
                     value={addForm.description}
                     onChange={(e) =>
@@ -469,33 +470,33 @@ export default function ProgramsPage() {
                       }))
                     }
                     placeholder="Enter program details"
-                    className="h-16"
+                    className="h-16 text-sm"
                   />
                 </div>
                 <div>
-                  <Label className="mb-1 block">Scope</Label>
+                  <Label className="mb-1 block text-sm">Scope</Label>
                   <Textarea
                     value={addForm.scope}
                     onChange={(e) =>
                       setAddForm((prev) => ({ ...prev, scope: e.target.value }))
                     }
                     placeholder="Enter program scope"
-                    className="h-16"
+                    className="h-16 text-sm"
                   />
                 </div>
                 <div>
-                  <Label className="mb-1 block">Rules</Label>
+                  <Label className="mb-1 block text-sm">Rules</Label>
                   <Textarea
                     value={addForm.rules}
                     onChange={(e) =>
                       setAddForm((prev) => ({ ...prev, rules: e.target.value }))
                     }
                     placeholder="Enter rules of participation"
-                    className="h-16"
+                    className="h-16 text-sm"
                   />
                 </div>
                 <div>
-                  <Label className="mb-1 block">Focus Areas</Label>
+                  <Label className="mb-1 block text-sm">Focus Areas</Label>
                   <Textarea
                     value={addForm.focusAreas}
                     onChange={(e) =>
@@ -505,52 +506,25 @@ export default function ProgramsPage() {
                       }))
                     }
                     placeholder="Enter focus areas"
+                    className="text-sm"
                   />
                 </div>
 
                 <div>
-                  <Label className="mb-1 block">Website</Label>
+                  <Label className="mb-1 block text-sm">Website</Label>
                   <Input
                     value={addForm.website}
                     onChange={(e) =>
                       setAddForm((prev) => ({ ...prev, website: e.target.value }))
                     }
                     placeholder="https://company-website.com"
+                    className="text-sm"
                   />
                 </div>
 
-                {/* <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="mb-1 block">Min Rewards</Label>
-                    <Input
-                      value={addForm.minRewardPoint}
-                      onChange={(e) =>
-                        setAddForm((prev) => ({
-                          ...prev,
-                          minRewardPoint: e.target.value,
-                        }))
-                      }
-                      placeholder="e.g. 100"
-                    />
-                  </div>
-                  <div>
-                    <Label className="mb-1 block">Max Rewards</Label>
-                    <Input
-                      value={addForm.maxRewardPoint}
-                      onChange={(e) =>
-                        setAddForm((prev) => ({
-                          ...prev,
-                          maxRewardPoint: e.target.value,
-                        }))
-                      }
-                      placeholder="e.g. 5000"
-                    />
-                  </div>
-                </div> */}
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label className="mb-1 block">Critical Severity Reward Range</Label>
+                    <Label className="mb-1 block text-xs sm:text-sm">Critical Severity Reward Range</Label>
                     <Input
                       value={addForm.criticalReward}
                       onChange={(e) =>
@@ -560,11 +534,12 @@ export default function ProgramsPage() {
                         }))
                       }
                       placeholder="e.g. 5000 - 10000"
+                      className="text-sm"
                     />
                   </div>
 
                   <div>
-                    <Label className="mb-1 block">High Severity Reward Range</Label>
+                    <Label className="mb-1 block text-xs sm:text-sm">High Severity Reward Range</Label>
                     <Input
                       value={addForm.highReward}
                       onChange={(e) =>
@@ -574,11 +549,12 @@ export default function ProgramsPage() {
                         }))
                       }
                       placeholder="e.g. 2500 - 5000"
+                      className="text-sm"
                     />
                   </div>
 
                   <div>
-                    <Label className="mb-1 block">Medium Severity Reward Range</Label>
+                    <Label className="mb-1 block text-xs sm:text-sm">Medium Severity Reward Range</Label>
                     <Input
                       value={addForm.mediumReward}
                       onChange={(e) =>
@@ -588,11 +564,12 @@ export default function ProgramsPage() {
                         }))
                       }
                       placeholder="e.g. 1000 - 2500"
+                      className="text-sm"
                     />
                   </div>
 
                   <div>
-                    <Label className="mb-1 block">Low Severity Reward Range</Label>
+                    <Label className="mb-1 block text-xs sm:text-sm">Low Severity Reward Range</Label>
                     <Input
                       value={addForm.lowReward}
                       onChange={(e) =>
@@ -602,22 +579,21 @@ export default function ProgramsPage() {
                         }))
                       }
                       placeholder="e.g. 250 - 500"
+                      className="text-sm"
                     />
                   </div>
                 </div>
 
-
-
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="mb-1 block">Status</Label>
+                    <Label className="mb-1 block text-sm">Status</Label>
                     <Select
                       value={addForm.status}
                       onValueChange={(value) =>
                         setAddForm((prev) => ({ ...prev, status: value }))
                       }
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="text-sm">
                         <SelectValue placeholder="Select status" />
                       </SelectTrigger>
                       <SelectContent>
@@ -628,14 +604,14 @@ export default function ProgramsPage() {
                     </Select>
                   </div>
                   <div>
-                    <Label className="mb-1 block">Visibility</Label>
+                    <Label className="mb-1 block text-sm">Visibility</Label>
                     <Select
                       value={addForm.visibility}
                       onValueChange={(value) =>
                         setAddForm((prev) => ({ ...prev, visibility: value }))
                       }
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="text-sm">
                         <SelectValue placeholder="Select Visibility" />
                       </SelectTrigger>
                       <SelectContent>
@@ -649,7 +625,7 @@ export default function ProgramsPage() {
                 <Button
                   onClick={handleAddProgram}
                   disabled={addingProgram}
-                  className="w-full bg-primary hover:bg-primary/90 text-white mt-4"
+                  className="w-full bg-primary hover:bg-primary/90 text-white mt-4 text-sm"
                 >
                   {addingProgram ? "Adding..." : "Add Program"}
                 </Button>
@@ -661,15 +637,14 @@ export default function ProgramsPage() {
 
       {/* Program Cards */}
       {paginatedPrograms.length === 0 ? (
-        <p className="text-center text-muted-foreground text-sm">
+        <p className="text-center text-muted-foreground text-xs sm:text-sm py-8">
           No programs found.
         </p>
       ) : (
         paginatedPrograms.map((program) => (
           <div className="space-y-2" key={program.programId}>
-
             <Link href={`/company/programs/${program.programId}`}>
-              <Card className="relative mb-3 border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary">
+              <Card className="relative mb-3 border rounded-xl p-3 sm:p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary">
                 {/* Dropdown Menu */}
                 <DropdownMenu
                   open={openMenuId === program.programId}
@@ -677,16 +652,15 @@ export default function ProgramsPage() {
                     setOpenMenuId(open ? program.programId : null)
                   }
                 >
-
                   <DropdownMenuTrigger asChild>
-                    <button className="absolute top-4 right-3 p-1 rounded-md hover:bg-muted">
-                      <MoreVertical className="h-5 w-5 text-muted-foreground" />
+                    <button className="absolute top-3 sm:top-4 right-3 p-1 rounded-md hover:bg-muted">
+                      <MoreVertical className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <Link href={`/company/programs/${program.programId}/report`}>
-                      <DropdownMenuItem>
-                        <FileText className="mr-2 h-4 w-4" /> Report
+                      <DropdownMenuItem className="text-xs sm:text-sm">
+                        <FileText className="mr-2 h-3 w-3 sm:h-4 sm:w-4" /> Report
                       </DropdownMenuItem>
                     </Link>
                     <DropdownMenuItem
@@ -695,8 +669,9 @@ export default function ProgramsPage() {
                         e.stopPropagation();
                         handleEditClick(program);
                       }}
+                      className="text-xs sm:text-sm"
                     >
-                      <Pencil className="mr-2 h-4 w-4" />
+                      <Pencil className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
                       Edit
                     </DropdownMenuItem>
                     <DropdownMenuItem
@@ -705,84 +680,82 @@ export default function ProgramsPage() {
                         e.stopPropagation();
                         handleTogglePause(program.programId);
                       }}
+                      className="text-xs sm:text-sm"
                     >
                       {program.status.toLowerCase() === "paused" ? (
                         <>
-                          <PlayCircle className="mr-2 h-4 w-4" /> Resume
+                          <PlayCircle className="mr-2 h-3 w-3 sm:h-4 sm:w-4" /> Resume
                         </>
                       ) : (
                         <>
-                          <PauseCircle className="mr-2 h-4 w-4" /> Pause
+                          <PauseCircle className="mr-2 h-3 w-3 sm:h-4 sm:w-4" /> Pause
                         </>
                       )}
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      className="text-destructive"
+                      className="text-destructive text-xs sm:text-sm"
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
                         handleDelete(program.programId);
                       }}
                     >
-                      <Trash2 className="mr-2 h-4 w-4" /> Delete
+                      <Trash2 className="mr-2 h-3 w-3 sm:h-4 sm:w-4" /> Delete
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
 
                 {/* Name & Type */}
-                <div className="flex items-center justify-between mb-3">
-
-                  <div className="flex items-center justify-center gap-2">
-                    <h3 className="font-semibold text-lg hover:text-primary cursor-pointer truncate">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2 sm:mb-3 gap-2 pr-8 sm:pr-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <h3 className="font-semibold text-base sm:text-lg hover:text-primary cursor-pointer break-words">
                       {program.title}
                     </h3>
-                    <Badge variant={"outline"} className="text-sm px-2 py-1 bg-primary/10 text-primary font-medium">
+                    <Badge variant={"outline"} className="text-xs sm:text-sm px-2 py-0.5 sm:py-1 bg-primary/10 text-primary font-medium w-fit">
                       {program.visibility}
                     </Badge>
                   </div>
-                  <div className="mr-10 ">
-                    <Badge variant={"outline"} className="text-sm px-2 py-1 bg-primary/10 text-primary font-medium">
+                  <div className="sm:mr-10">
+                    <Badge variant={"outline"} className="text-xs sm:text-sm px-2 py-0.5 sm:py-1 bg-primary/10 text-primary font-medium">
                       {program.status}
                     </Badge>
                   </div>
                 </div>
 
                 {/* Meta Info */}
-                <div className="flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
-                  <div className="flex items-center gap-2">
-                    <ListChecks className="h-4 w-4" />
+                <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm text-muted-foreground">
+                  <div className="flex items-center gap-1 sm:gap-2">
+                    <ListChecks className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
                     <span>{program.reportCount} Reports</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Award className="h-4 w-4" />
-                    <span className="font-medium">
+                  <div className="flex items-center gap-1 sm:gap-2">
+                    <Award className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                    <span className="font-medium whitespace-nowrap">
                       {program.rewardSummary?.low?.min} - {program.rewardSummary?.critical?.max}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4" />
-                    <span>
-                      Started:{" "}
-                      {program.createdAt.toLocaleDateString()}
+                  <div className="flex items-center gap-1 sm:gap-2">
+                    <Calendar className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                    <span className="whitespace-nowrap">
+                      Started: {program.createdAt.toLocaleDateString()}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Shield className="h-4 w-4" />
-                    <span>
-                      Updated:{" "}
-                      {program?.updatedAt?.toLocaleDateString()}
+                  <div className="flex items-center gap-1 sm:gap-2">
+                    <Shield className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                    <span className="whitespace-nowrap">
+                      Updated: {program?.updatedAt?.toLocaleDateString()}
                     </span>
                   </div>
                 </div>
               </Card>
             </Link>
-
           </div>
-        )))}
-      {/* Pagination */}
+        ))
+      )}
 
+      {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-4 pt-4">
+        <div className="flex items-center justify-center gap-3 sm:gap-4 pt-4">
           <Button
             variant="ghost"
             size="icon"
@@ -793,7 +766,7 @@ export default function ProgramsPage() {
             <ChevronLeft className="h-4 w-4" />
           </Button>
 
-          <span className="text-sm">
+          <span className="text-xs sm:text-sm">
             Page {page} of {totalPages}
           </span>
 
@@ -809,32 +782,31 @@ export default function ProgramsPage() {
         </div>
       )}
 
-
-
       {/* Edit Program Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-4xl bg-card text-foreground">
+        <DialogContent className="max-w-[95vw] sm:max-w-4xl bg-card text-foreground max-h-[90vh] overflow-y-auto mx-4">
           <DialogHeader>
-            <DialogTitle className="text-xl font-semibold text-primary">
+            <DialogTitle className="text-lg sm:text-xl font-semibold text-primary">
               Edit Program
             </DialogTitle>
           </DialogHeader>
 
           {selectedProgram && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mt-4">
               {/* Left Column */}
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 <div>
-                  <Label className="mb-1 block">Program Name</Label>
+                  <Label className="mb-1 block text-sm">Program Name</Label>
                   <Input
                     value={editForm.name}
                     onChange={(e) =>
                       setEditForm((prev) => ({ ...prev, name: e.target.value }))
                     }
+                    className="text-sm"
                   />
                 </div>
                 <div>
-                  <Label className="mb-1 block">Description</Label>
+                  <Label className="mb-1 block text-sm">Description</Label>
                   <Textarea
                     value={editForm.description}
                     onChange={(e) =>
@@ -844,48 +816,49 @@ export default function ProgramsPage() {
                       }))
                     }
                     placeholder="Enter program details"
-                    className="h-20"
+                    className="h-16 sm:h-20 text-sm"
                   />
                 </div>
                 <div>
-                  <Label className="mb-1 block">Scope</Label>
+                  <Label className="mb-1 block text-sm">Scope</Label>
                   <Textarea
                     value={editForm.scope}
                     onChange={(e) =>
                       setEditForm((prev) => ({ ...prev, scope: e.target.value }))
                     }
                     placeholder="Enter program scope"
-                    className="h-20"
+                    className="h-16 sm:h-20 text-sm"
                   />
                 </div>
                 <div>
-                  <Label className="mb-1 block">Rules</Label>
+                  <Label className="mb-1 block text-sm">Rules</Label>
                   <Textarea
                     value={editForm.rules}
                     onChange={(e) =>
                       setEditForm((prev) => ({ ...prev, rules: e.target.value }))
                     }
                     placeholder="Enter rules of participation"
-                    className="h-20"
+                    className="h-16 sm:h-20 text-sm"
                   />
                 </div>
               </div>
 
               {/* Right Column */}
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 <div>
-                  <Label className="mb-1 block">Website</Label>
+                  <Label className="mb-1 block text-sm">Website</Label>
                   <Input
                     value={editForm.website}
                     onChange={(e) =>
                       setEditForm((prev) => ({ ...prev, website: e.target.value }))
                     }
                     placeholder="https://company-website.com"
+                    className="text-sm"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="mb-1 block">Critical Severity Reward Range</Label>
+                    <Label className="mb-1 block text-xs sm:text-sm">Critical Severity Reward Range</Label>
                     <Input
                       value={editForm.criticalReward}
                       onChange={(e) =>
@@ -895,11 +868,12 @@ export default function ProgramsPage() {
                         }))
                       }
                       placeholder="e.g. 5000 - 10000"
+                      className="text-sm"
                     />
                   </div>
 
                   <div>
-                    <Label className="mb-1 block">High Severity Reward Range</Label>
+                    <Label className="mb-1 block text-xs sm:text-sm">High Severity Reward Range</Label>
                     <Input
                       value={editForm.highReward}
                       onChange={(e) =>
@@ -909,11 +883,12 @@ export default function ProgramsPage() {
                         }))
                       }
                       placeholder="e.g. 2500 - 5000"
+                      className="text-sm"
                     />
                   </div>
 
                   <div>
-                    <Label className="mb-1 block">Medium Severity Reward Range</Label>
+                    <Label className="mb-1 block text-xs sm:text-sm">Medium Severity Reward Range</Label>
                     <Input
                       value={editForm.mediumReward}
                       onChange={(e) =>
@@ -923,11 +898,12 @@ export default function ProgramsPage() {
                         }))
                       }
                       placeholder="e.g. 1000 - 2500"
+                      className="text-sm"
                     />
                   </div>
 
                   <div>
-                    <Label className="mb-1 block">Low Severity Reward Range</Label>
+                    <Label className="mb-1 block text-xs sm:text-sm">Low Severity Reward Range</Label>
                     <Input
                       value={editForm.lowReward}
                       onChange={(e) =>
@@ -937,11 +913,12 @@ export default function ProgramsPage() {
                         }))
                       }
                       placeholder="e.g. 250 - 500"
+                      className="text-sm"
                     />
                   </div>
                 </div>
                 <div>
-                  <Label className="mb-1 block">Focus Areas</Label>
+                  <Label className="mb-1 block text-sm">Focus Areas</Label>
                   <Input
                     value={editForm.focusAreas}
                     onChange={(e) =>
@@ -952,19 +929,20 @@ export default function ProgramsPage() {
                     }
                     placeholder="e.g. 7"
                     type="text"
+                    className="text-sm"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div>
-                    <Label className="mb-1 block">Status</Label>
+                    <Label className="mb-1 block text-sm">Status</Label>
                     <Select
                       value={editForm.status}
                       onValueChange={(value) =>
                         setEditForm((prev) => ({ ...prev, status: value }))
                       }
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="text-sm">
                         <SelectValue placeholder="Select status" />
                       </SelectTrigger>
                       <SelectContent>
@@ -975,14 +953,14 @@ export default function ProgramsPage() {
                     </Select>
                   </div>
                   <div>
-                    <Label className="mb-1 block">Visibility</Label>
+                    <Label className="mb-1 block text-sm">Visibility</Label>
                     <Select
                       value={editForm.visibility}
                       onValueChange={(value) =>
                         setEditForm((prev) => ({ ...prev, visibility: value }))
                       }
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="text-sm">
                         <SelectValue placeholder="Select Visibility" />
                       </SelectTrigger>
                       <SelectContent>
@@ -996,18 +974,17 @@ export default function ProgramsPage() {
             </div>
           )}
 
-          <div className="mt-6">
+          <div className="mt-4 sm:mt-6">
             <Button
               onClick={handleSaveChanges}
               disabled={savingEdit}
-              className="w-full bg-primary hover:bg-primary/90 text-white"
+              className="w-full bg-primary hover:bg-primary/90 text-white text-sm"
             >
               {savingEdit ? "Saving..." : "Save Changes"}
             </Button>
           </div>
         </DialogContent>
       </Dialog>
-
     </div>
   );
 }

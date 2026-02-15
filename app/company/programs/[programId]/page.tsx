@@ -135,130 +135,138 @@ export default function ProgramDetailPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-6 space-y-8">
+    <div className="max-w-4xl mx-auto p-3 sm:p-4 lg:p-6 space-y-6 sm:space-y-8">
       <Card className="shadow-xl rounded-2xl border border-border/40 bg-card/95 backdrop-blur">
-        <CardHeader className="pb-4 border-b border-border/40">
+        <CardHeader className="px-4 sm:px-6 pb-3 sm:pb-4 border-b border-border/40">
           <div className="flex items-center justify-between">
-            <Button variant="ghost" onClick={() => router.back()} className="h-10 w-10 p-0">
-              <ChevronLeft className="h-6 w-6" />
+            <Button variant="ghost" onClick={() => router.back()} className="h-9 w-9 sm:h-10 sm:w-10 p-0">
+              <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
             </Button>
-            <Button variant="ghost" size="sm" onClick={handleShare}>
-              <Share2 className="w-4 h-4 mr-1" /> Share
+            <Button variant="ghost" size="sm" onClick={handleShare} className="text-xs sm:text-sm">
+              <Share2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1" /> Share
             </Button>
           </div>
 
-          <div className="flex items-center gap-4 mt-4">
-            <CardTitle className="text-3xl font-bold">{program.title}</CardTitle>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mt-3 sm:mt-4">
+            <CardTitle className="text-xl sm:text-2xl lg:text-3xl font-bold break-words">
+              {program.title}
+            </CardTitle>
             <Badge
-              className="text-sm px-2 py-1 bg-primary/10 text-primary font-medium"
+              className="text-xs sm:text-sm px-2 py-0.5 sm:py-1 bg-primary/10 text-primary font-medium w-fit"
             >
               {program.status}
             </Badge>
           </div>
 
-          <div className="flex flex-wrap gap-4 mt-3 text-muted-foreground text-sm">
+          <div className="flex flex-wrap gap-3 sm:gap-4 mt-2 sm:mt-3 text-muted-foreground text-xs sm:text-sm">
             <div className="flex items-center gap-1">
-              <Shield className="w-4 h-4" />  {program.visibility.charAt(0).toUpperCase() + program.visibility.slice(1)} Program
+              <Shield className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+              <span className="whitespace-nowrap">
+                {program.visibility.charAt(0).toUpperCase() + program.visibility.slice(1)} Program
+              </span>
             </div>
             <div className="flex items-center gap-1">
-              <CalendarDays className="w-4 h-4" />
-              Started: {formatDate(program.startDate)}
+              <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+              <span className="whitespace-nowrap">
+                Started: {formatDate(program.startDate)}
+              </span>
             </div>
             <div className="flex items-center gap-1">
-              <CalendarDays className="w-4 h-4" />
-              Updated: {formatDate(program.lastUpdated)}
+              <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+              <span className="whitespace-nowrap">
+                Updated: {formatDate(program.lastUpdated)}
+              </span>
             </div>
           </div>
         </CardHeader>
 
-        <CardContent className="space-y-8 pt-6">
+        <CardContent className="space-y-6 sm:space-y-8 p-4 sm:p-6 pt-4 sm:pt-6">
 
-          <div className="mb-4">
+          <div className="mb-3 sm:mb-4">
             <Link href={`/company/programs/${programId}/report`}>
-              <Button className="text-white">Report</Button>
+              <Button className="text-white w-full sm:w-auto text-sm">Report</Button>
             </Link>
           </div>
 
-           <div className="flex items-center gap-2 text-xl font-bold text-green-700">
-            <Award className="w-6 h-6" /> Rewards Paid: {program?.rewardsPaid?.toLocaleString()}
+          <div className="flex items-center gap-2 text-lg sm:text-xl font-bold text-green-700">
+            <Award className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+            <span className="break-words">Rewards Paid: {program?.rewardsPaid?.toLocaleString()}</span>
           </div>
 
           <section>
-            <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
-              <FileText className="w-5 h-5 text-primary" /> Description
+            <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-2">
+              <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-primary flex-shrink-0" /> Description
             </h3>
-            <p className="text-muted-foreground leading-relaxed">
+            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed break-words">
               {program.description}
             </p>
           </section>
+
           <section>
-            <h3 className="text-lg font-semibold flex items-center gap-2 mb-3">
-              <Award className="w-5 h-5 text-primary" /> Reward Summary
+            <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-2 sm:mb-3">
+              <Award className="w-4 h-4 sm:w-5 sm:h-5 text-primary flex-shrink-0" /> Reward Summary
             </h3>
 
-            {/* 💡 Key Change: Remove ml-6 from UL and wrap in a new div 
-     that handles the left padding to align with surrounding text blocks. */}
-            <div className="pl-6">
-              <ul className="list-disc text-sm text-muted-foreground space-y-1">
+            <div className="pl-4 sm:pl-6">
+              <ul className="list-disc text-xs sm:text-sm text-muted-foreground space-y-1">
                 <li>
-                  <span className="font-medium ">Critical:</span> {program.rewardSummary.critical.min} - {program.rewardSummary.critical.max}
+                  <span className="font-medium">Critical:</span> {program.rewardSummary.critical.min} - {program.rewardSummary.critical.max}
                 </li>
                 <li>
-                  <span className="font-medium ">High:</span> {program.rewardSummary.high.min} - {program.rewardSummary.high.max}
+                  <span className="font-medium">High:</span> {program.rewardSummary.high.min} - {program.rewardSummary.high.max}
                 </li>
                 <li>
-                  <span className="font-medium ">Medium:</span> {program.rewardSummary.medium.min} - {program.rewardSummary.medium.max}
+                  <span className="font-medium">Medium:</span> {program.rewardSummary.medium.min} - {program.rewardSummary.medium.max}
                 </li>
                 <li>
-                  <span className="font-medium ">Low:</span> {program.rewardSummary.low.min} - {program.rewardSummary.low.max}
+                  <span className="font-medium">Low:</span> {program.rewardSummary.low.min} - {program.rewardSummary.low.max}
                 </li>
               </ul>
             </div>
           </section>
+
           <section>
-            <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
-              <Users className="w-5 h-5 text-blue-500" /> Scope
+            <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-2">
+              <Users className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500 flex-shrink-0" /> Scope
             </h3>
-            <ul className="list-disc pl-6 space-y-0 text-muted-foreground">
+            <ul className="list-disc pl-4 sm:pl-6 space-y-1 text-xs sm:text-sm text-muted-foreground">
               {program.scope
-                ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g) // split by "1.", commas, semicolons, newlines, or 2+ spaces
+                ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
                 .filter(Boolean)
                 .map((item, i) => (
-                  <li key={i}>{item.trim()}</li>
+                  <li key={i} className="break-words">{item.trim()}</li>
                 ))}
-
-
             </ul>
           </section>
+
           <section>
-            <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
-              <Users className="w-5 h-5 text-purple-500" /> Focus Areas
+            <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-2">
+              <Users className="w-4 h-4 sm:w-5 sm:h-5 text-purple-500 flex-shrink-0" /> Focus Areas
             </h3>
-            <ul className="list-disc pl-6 space-y-0 text-muted-foreground">
+            <ul className="list-disc pl-4 sm:pl-6 space-y-1 text-xs sm:text-sm text-muted-foreground">
               {program.focusAreas
                 ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
                 .filter(Boolean)
                 .map((item, i) => (
-                  <li key={i}>{item.trim()}</li>
+                  <li key={i} className="break-words">{item.trim()}</li>
                 ))}
             </ul>
           </section>
+
           <section>
-            <h3 className="text-lg font-semibold flex items-center gap-2 mb-2">
-              <AlertTriangle className="w-5 h-5 text-red-500" /> Rules
+            <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-2">
+              <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5 text-red-500 flex-shrink-0" /> Rules
             </h3>
-            <div className="bg-muted/50 p-4 rounded-lg">
-              <pre className="text-sm text-muted-foreground whitespace-pre-wrap font-sans">
+            <div className="bg-muted/50 p-3 sm:p-4 rounded-lg">
+              <pre className="text-xs sm:text-sm text-muted-foreground whitespace-pre-wrap font-sans">
                 <ul className="list-decimal list-inside space-y-1 font-medium">
                   {program.rules
                     ?.split(/(?:\d+\.\s*)/g)
                     .filter(Boolean)
                     .map((item: string, i: number) => (
-                      <li key={i}>{item.trim()}</li>
+                      <li key={i} className="break-words">{item.trim()}</li>
                     ))}
                 </ul>
-
-
               </pre>
             </div>
           </section>

@@ -39,24 +39,24 @@ type RewardSummary = {
     medium: RewardRange;
     low: RewardRange;
 };
-interface Program  {
-  programId: string;
-  description: string;
-  title: string;
-  scope: string;
-  rules: string;
-  focusAreas: string;
-  website?: string;
+interface Program {
+    programId: string;
+    description: string;
+    title: string;
+    scope: string;
+    rules: string;
+    focusAreas: string;
+    website?: string;
 
-  visibility: string;   
-  status: string;     
+    visibility: string;
+    status: string;
 
-  reports: number;
-  rewardsPaid: number;
-  createdAt: Date;
-  updatedAt: Date;
-  reportCount?: number;
-  rewardSummary: RewardSummary;
+    reports: number;
+    rewardsPaid: number;
+    createdAt: Date;
+    updatedAt: Date;
+    reportCount?: number;
+    rewardSummary: RewardSummary;
 };
 
 
@@ -98,7 +98,7 @@ export default function ProgramsPage() {
             setPrograms(parsedPrograms);
         } catch (err: unknown) {
             console.error("Error fetching programs:", err);
-            setError(err instanceof Error ? err.message : "An unknown error occurred");            
+            setError(err instanceof Error ? err.message : "An unknown error occurred");
         } finally {
             setLoading(false);
         }
@@ -153,11 +153,11 @@ export default function ProgramsPage() {
     if (error) return <p className="text-center text-red-500">{error}</p>;
 
     return (
-        <div className="container p-6 max-w-5xl mx-auto space-y-6">
+        <div className="container p-3 sm:p-4 lg:p-6 max-w-5xl mx-auto space-y-4 sm:space-y-6">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
-                <h1 className="text-3xl text-primary font-bold">Programs</h1>
-                <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4 space-y-4 sm:space-y-0">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6 space-y-3 sm:space-y-0">
+                <h1 className="text-2xl sm:text-3xl text-primary font-bold">Programs</h1>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4 space-y-3 sm:space-y-0">
                     <Input
                         placeholder="Search programs..."
                         value={search}
@@ -165,69 +165,81 @@ export default function ProgramsPage() {
                             setPage(1);
                             setSearch(e.target.value);
                         }}
-                        className="h-9 w-64"
+                        className="h-9 w-full sm:w-64 text-sm"
                     />
-                    <div className="flex items-center gap-2 text-sm">
-                        <p className="text-muted-foreground">Sorted by:</p>
-                        <Select value={sortBy} onValueChange={(v) => { setSortBy(v); setPage(1); }}>
-                            <SelectTrigger className="h-9 w-40">
-                                <SelectValue />
+                    <div className="flex justify-between sm:justify-end items-center gap-2 text-xs sm:text-sm">
+                        <p className="text-muted-foreground whitespace-nowrap">Sorted by:</p>
+                        <Select
+                            value={sortBy}
+                            onValueChange={(value: string) => {
+                                setSortBy(value);
+                                setPage(1);
+                            }}
+                        >
+                            <SelectTrigger className="h-9 w-full sm:w-40 text-sm">
+                                <SelectValue placeholder="Select" />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent className="bg-card">
                                 <SelectItem value="newest">Newest</SelectItem>
                                 <SelectItem value="oldest">Oldest</SelectItem>
                                 <SelectItem value="reports">Reports</SelectItem>
-                                {/* <SelectItem value="rewards">Max Reward</SelectItem> */}
+                                <SelectItem value="rewards">Max Reward</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
-
-
                 </div>
             </div>
 
             {/* Program Cards */}
             {paginatedPrograms.length === 0 ? (
-                <p className="text-center text-muted-foreground text-sm">
+                <p className="text-center text-muted-foreground text-xs sm:text-sm py-8">
                     No programs found.
                 </p>
             ) : (
                 paginatedPrograms.map((program) => (
                     <div className="space-y-2" key={program.programId}>
                         <Link href={`/evaluator/programs/${program.programId}`}>
-                            <Card className="relative mb-3 border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary cursor-pointer">
-                                <div className="flex items-center justify-between mb-3">
-                                    <div className="flex items-center gap-3">
-                                        <h3 className="font-semibold text-lg hover:text-primary truncate max-w-md">
+                            <Card className="relative mb-3 border rounded-xl p-3 sm:p-4 shadow-sm hover:shadow-md transition-all duration-200 border-l-4 border-l-primary">
+                                {/* Name & Type */}
+                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2 sm:mb-3 gap-2 pr-8 sm:pr-0">
+                                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                                        <h3 className="font-semibold text-base sm:text-lg hover:text-primary cursor-pointer break-words">
                                             {program.title}
                                         </h3>
-                                        <Badge className="px-2 py-1 bg-primary/10 text-primary font-medium">
+                                        <Badge variant={"outline"} className="text-xs sm:text-sm px-2 py-0.5 sm:py-1 bg-primary/10 text-primary font-medium w-fit">
                                             {program.visibility}
                                         </Badge>
-                                        <Badge className="px-2 py-1 bg-primary/10 text-primary font-medium">
+                                    </div>
+                                    <div className="sm:mr-10">
+                                        <Badge variant={"outline"} className="text-xs sm:text-sm px-2 py-0.5 sm:py-1 bg-primary/10 text-primary font-medium">
                                             {program.status}
                                         </Badge>
                                     </div>
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
-                                    <div className="flex items-center gap-2">
-                                        <ListChecks className="h-4 w-4" />
+                                {/* Meta Info */}
+                                <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm text-muted-foreground">
+                                    <div className="flex items-center gap-1 sm:gap-2">
+                                        <ListChecks className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
                                         <span>{program.reportCount} Reports</span>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <Award className="h-4 w-4" />
-                                        <span className="font-medium">
+                                    <div className="flex items-center gap-1 sm:gap-2">
+                                        <Award className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                                        <span className="font-medium whitespace-nowrap">
                                             {program.rewardSummary?.low?.min} - {program.rewardSummary?.critical?.max}
                                         </span>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <Calendar className="h-4 w-4" />
-                                        <span>Started {program.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+                                    <div className="flex items-center gap-1 sm:gap-2">
+                                        <Calendar className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                                        <span className="whitespace-nowrap">
+                                            Started: {program.createdAt.toLocaleDateString()}
+                                        </span>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <Shield className="h-4 w-4" />
-                                        <span>Updated {program.updatedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+                                    <div className="flex items-center gap-1 sm:gap-2">
+                                        <Shield className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                                        <span className="whitespace-nowrap">
+                                            Updated: {program?.updatedAt?.toLocaleDateString()}
+                                        </span>
                                     </div>
                                 </div>
                             </Card>
@@ -238,27 +250,32 @@ export default function ProgramsPage() {
 
             {/* Pagination */}
             {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-4 pt-4">
+                <div className="flex items-center justify-center gap-3 sm:gap-4 pt-4">
                     <Button
                         variant="ghost"
                         size="icon"
                         disabled={page === 1}
-                        onClick={() => setPage(p => p - 1)}
+                        onClick={() => setPage((p) => p - 1)}
+                        className="h-8 w-8"
                     >
                         <ChevronLeft className="h-4 w-4" />
                     </Button>
-                    <span className="text-sm">Page {page} of {totalPages}</span>
+
+                    <span className="text-xs sm:text-sm">
+                        Page {page} of {totalPages}
+                    </span>
+
                     <Button
                         variant="ghost"
                         size="icon"
                         disabled={page === totalPages}
-                        onClick={() => setPage(p => p + 1)}
+                        onClick={() => setPage((p) => p + 1)}
+                        className="h-8 w-8"
                     >
                         <ChevronRight className="h-4 w-4" />
                     </Button>
                 </div>
             )}
-
 
         </div>
     );
