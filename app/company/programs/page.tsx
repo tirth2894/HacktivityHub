@@ -46,41 +46,52 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { set } from "date-fns";
-
-type Status = "Active" | "Paused" | "Closed";
-type Type = "Public" | "Private";
+import { update } from "firebase/database";
 
 
-type RewardRange = {
+
+
+
+interface FirestoreTimestamp {
+  _seconds: number;
+  _nanoseconds: number;
+}
+interface RewardRange {
   min: number;
   max: number;
-};
+}
 
-// 2. Define the summary object (the key/value map for severity levels)
-// Keys must match what is stored in the Firestore document (critical, high, etc.)
-type RewardSummary = {
+interface RewardSummary {
   critical: RewardRange;
   high: RewardRange;
   medium: RewardRange;
   low: RewardRange;
-};
-type Program = {
+}
+
+
+interface Program {
   programId: string;
-  description: string;
+  companyId?: string;
+  companyName?: string;
+
   title: string;
+  description: string;
   scope: string;
   rules: string;
-  focusAreas: string;
+  focusAreas?: string;
+
   website?: string;
   visibility: string;
   status: string;
-  reports: number;
-  createdAt: Date;
-  lastUpdated: Date;
+
   reportCount?: number;
+  avgResponseTime?: string;
+
   rewardSummary: RewardSummary;
 
-};
+  createdAt: Date;
+  updatedAt?: Date;
+}
 
 export default function ProgramsPage() {
 
@@ -117,8 +128,8 @@ export default function ProgramsPage() {
     rules: "",
     website: "",
     focusAreas: "",
-    visibility: "Public" as Type,
-    status: "Active" as Status,
+    visibility: "Public",
+    status: "Active",
     criticalReward: "",
     highReward: "",
     mediumReward: "",
@@ -147,11 +158,13 @@ export default function ProgramsPage() {
 
       const data = await res.json();
       console.log("Fetched company programs:", data);
-      const parsedPrograms = data.map((program: any) => ({
+      const parsedPrograms: Program[] = data.map((program: Program) => ({
         ...program,
         createdAt: toDate(program.createdAt),
-        lastUpdated: toDate(program.updatedAt || program.lastUpdated || program.createdAt),
+        updatedAt: toDate(program.updatedAt ?? program.createdAt),
       }));
+
+
       setPrograms(parsedPrograms);
     } catch (err: any) {
       console.error("Error fetching programs:", err);
@@ -241,17 +254,19 @@ export default function ProgramsPage() {
   const sortedPrograms = [...filteredPrograms].sort((a, b) => {
     switch (sortBy) {
       case "newest":
-        return b.lastUpdated.getTime() - a.lastUpdated.getTime();
+        return Number(b.updatedAt) - Number(a.updatedAt);
+
       case "oldest":
-        return a.lastUpdated.getTime() - b.lastUpdated.getTime();
+        return Number(a.updatedAt) - Number(b.updatedAt);
+
       case "reports":
-        return (b?.reportCount ?? 0) - (a?.reportCount ?? 0);
-      // case "rewards":
-      //   return (b.maxRewardPoint ?? 0) - (a.maxRewardPoint ?? 0);
+        return (b.reportCount ?? 0) - (a.reportCount ?? 0);
+
       default:
         return 0;
     }
   });
+
   const toDate = (val: any): Date => {
     if (!val) return new Date();
     if (val instanceof Date) return val;
@@ -375,7 +390,7 @@ export default function ProgramsPage() {
       }
     } catch (err) {
       console.error("Error:", err);
-    }finally{
+    } finally {
       setOpenMenuId(null);
     }
   };
@@ -598,7 +613,7 @@ export default function ProgramsPage() {
                     <Label className="mb-1 block">Status</Label>
                     <Select
                       value={addForm.status}
-                      onValueChange={(value: Status) =>
+                      onValueChange={(value) =>
                         setAddForm((prev) => ({ ...prev, status: value }))
                       }
                     >
@@ -616,7 +631,7 @@ export default function ProgramsPage() {
                     <Label className="mb-1 block">Visibility</Label>
                     <Select
                       value={addForm.visibility}
-                      onValueChange={(value: Type) =>
+                      onValueChange={(value) =>
                         setAddForm((prev) => ({ ...prev, visibility: value }))
                       }
                     >
@@ -748,22 +763,14 @@ export default function ProgramsPage() {
                     <Calendar className="h-4 w-4" />
                     <span>
                       Started:{" "}
-                      {program.createdAt.toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
+                      {program.createdAt.toLocaleDateString()}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Shield className="h-4 w-4" />
                     <span>
                       Updated:{" "}
-                      {program.lastUpdated.toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
+                      {program?.updatedAt?.toLocaleDateString()}
                     </span>
                   </div>
                 </div>
@@ -953,7 +960,7 @@ export default function ProgramsPage() {
                     <Label className="mb-1 block">Status</Label>
                     <Select
                       value={editForm.status}
-                      onValueChange={(value: Status) =>
+                      onValueChange={(value) =>
                         setEditForm((prev) => ({ ...prev, status: value }))
                       }
                     >
@@ -971,7 +978,7 @@ export default function ProgramsPage() {
                     <Label className="mb-1 block">Visibility</Label>
                     <Select
                       value={editForm.visibility}
-                      onValueChange={(value: Type) =>
+                      onValueChange={(value) =>
                         setEditForm((prev) => ({ ...prev, visibility: value }))
                       }
                     >

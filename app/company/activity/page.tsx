@@ -27,51 +27,74 @@ import {
 import { fetchMessages, ChatMessage } from "@/lib/fetchMessages";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
+interface FirestoreTimestamp {
+  _seconds: number;
+  _nanoseconds: number;
+}
+
+interface CompanyProfile {
+  userId: string;
+  username: string;
+  email: string;
+  role: string;
+  accountStatus: string;
+  profilePic: string;
+  createdAt: FirestoreTimestamp;
+  updatedAt: FirestoreTimestamp;
+}
+
+
 interface ReportPayload {
   id: string;
   title: string;
   description: string;
-  stepsToReproduce: string;
-  evidence: string[];
-  affectedEndpoints: string[];
-  rewardPoints: number;
-  reputationChange: number;
   severity: string;
   status: string;
-  isPublic: boolean;
-  bugType: string;
-  handledBy: string[];
-  duplicateOf: string;
-  closedAt: {
-    _seconds: number;
-    _nanoseconds: number;
-  };
-  hackerIds: string[];
+
   programId: string;
   companyName: string;
   programName: string;
+
+  hackerIds: string[];
   hackerName: string;
-  createdAt: {
-    _seconds: number;
-    _nanoseconds: number;
-  };
-  updatedAt: {
-    _seconds: number;
-    _nanoseconds: number;
-  };
-  impact?: any;
-  tags?: any;
+
+  bugType: string;
+  affectedEndpoints: string[];
+  stepsToReproduce: string;
+  evidence: string[];
+
+  rewardPoints: number;
+  reputationChange: number;
+
+  isPublic: boolean;
+  handledBy: string[];
+  duplicateOf: string;
+
+  createdAt: FirestoreTimestamp;
+  updatedAt: FirestoreTimestamp;
+
+
 }
 
+interface UserProfile {
+  userId: string;
+  username: string;
+  email: string;
+  role: string;
+  accountStatus: string;
+  profilePic: string;
+  createdAt: FirestoreTimestamp;
+  updatedAt: FirestoreTimestamp;
+}
 
 export default function ActivityPage() {
-  const [reports, setReports] = useState<any[]>([]);
+  const [reports, setReports] = useState<ReportPayload[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedReport, setSelectedReport] = useState<ReportPayload | null>(null);
   const [filter, setFilter] = useState<"All" | "Open" | "Closed" | "In Review" | "Resolved">("All");
   const [userId, setUserId] = useState<string | null>(null);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
   const [isResolveDialogOpen, setIsResolveDialogOpen] = useState(false);
   const [rewardPoints, setRewardPoints] = useState("");
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
@@ -200,7 +223,7 @@ export default function ActivityPage() {
   };
 
   const syncSelectedReport = (
-    reports: any[],
+    reports: ReportPayload[],
     current: ReportPayload | null
   ) => {
     if (!reports.length) return null;
@@ -365,7 +388,7 @@ export default function ActivityPage() {
     try {
       if (!data.id) throw new Error("Report ID is missing");
 
-      const payload: Partial<ReportPayload> = {};
+      const payload = {} as Partial<ReportPayload>;
 
       const fields: (keyof ReportPayload)[] = [
         "id",
@@ -382,7 +405,6 @@ export default function ActivityPage() {
         "bugType",
         "handledBy",
         "duplicateOf",
-        "closedAt",
         "hackerIds",
         "programId",
         "companyName",
@@ -392,11 +414,13 @@ export default function ActivityPage() {
         "updatedAt"
       ];
 
-      fields.forEach((field) => {
-        if (data[field] !== undefined) {
-          payload[field] = data[field] as any;
+      (fields).forEach((field) => {
+        const value = data[field];
+        if (value !== undefined) {
+          (payload as any)[field] = value;
         }
       });
+
 
       console.log(payload)
       const res = await fetch(`/api/report/updateReport/${data.id}`, {
@@ -794,14 +818,14 @@ export default function ActivityPage() {
                   )}
 
                   {/* Impact */}
-                  {selectedReport.impact && (
+                  {/* {selectedReport.impact && (
                     <div>
                       <h4 className="font-medium text-sm text-muted-foreground">
                         Impact
                       </h4>
                       <p className="text-foreground">{selectedReport.impact}</p>
                     </div>
-                  )}
+                  )} */}
 
                   {/* Steps to Reproduce */}
                   {selectedReport.stepsToReproduce && (
@@ -917,16 +941,7 @@ export default function ActivityPage() {
                   </div>
                 )} */}
 
-                  {/* Tags */}
-                  {selectedReport.tags && (
-                    <div className="flex flex-wrap gap-2">
-                      {selectedReport.tags.map((tag: any, i: any) => (
-                        <Badge key={i} className="bg-muted text-muted-foreground">
-                          {tag}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
+
                 </Card>
 
                 {/* Comments Section */}

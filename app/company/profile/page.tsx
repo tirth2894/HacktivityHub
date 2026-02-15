@@ -22,9 +22,65 @@ import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useEffect, useState } from "react"
 
+
+interface FirestoreTimestamp {
+  _seconds: number;
+  _nanoseconds: number;
+}
+
+interface UserProfile {
+  userId: string;
+  username: string;
+  email: string;
+  role: string;
+  profilePic: string;
+  createdAt: FirestoreTimestamp;
+  updatedAt: FirestoreTimestamp;
+  accountStatus: string;
+}
+
+interface CompanyStats {
+  programsCount: number;
+  reportsReceived: number;
+  avgResponseTime: number;
+  rewardsPaid: number;
+}
+
+interface RecentProgram {
+  id: string;
+  programName: string;
+  createdAt: FirestoreTimestamp;
+  status: string;
+}
+
+interface DashboardData {
+  recentPrograms: RecentProgram[];
+}
+
+interface TeamMember {
+  userId: string;
+  username: string;
+  role: string;
+  avatar?: string;
+  reportsResolved: number;
+}
+
+interface Company {
+  userId: string;
+  createdAt: FirestoreTimestamp;
+  updatedAt: FirestoreTimestamp;
+
+  userProfile: UserProfile;
+  stats: CompanyStats;
+  dashboarddata: DashboardData;
+
+  teamMembers: string[]; // IDs
+  topVulnerabilities: any[]; // you can refine later
+}
+
 export default function HackerProfile() {
 
-  const [company, setCompany] = useState<any>(null)
+  const [company, setCompany] = useState<Company | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [currentPassword, setCurrentPassword] = useState('');
@@ -34,7 +90,7 @@ export default function HackerProfile() {
   const [name, setName] = useState(company?.userProfile?.username || "");
   const [email, setEmail] = useState(company?.userProfile?.email || "");
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [members, setMembers] = useState<any[]>([])
+  const [members, setMembers] = useState<TeamMember[]>([])
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
 
@@ -299,7 +355,7 @@ export default function HackerProfile() {
             <Card className="flex flex-col items-center justify-center px-2 py-3 sm:py-4 border border-border/50 shadow rounded-xl">
               <div className="p-1.5 sm:p-2 bg-primary/10 rounded-full"><Award className="w-6 h-6 text-primary" /></div>
               <p className="text-lg sm:text-xl font-bold text-primary mt-1">{company?.stats.rewardsPaid}</p>
-              <p className="text-[10px] sm:text-xs text-muted-foreground text-center px-1">Rewards Points Paid</p>
+              <p className="text-[10px] sm:text-xs text-muted-foreground text-center px-1">Rewards Points </p>
             </Card>
           </div>
 
