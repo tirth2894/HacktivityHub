@@ -1,7 +1,5 @@
 "use client";
 
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useState, useEffect } from "react";
 import {
@@ -38,40 +36,151 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 
-type Program = {
-  programId: number;
+
+
+
+interface RecentProgram {
+  id: string;
   programName: string;
+  createdAt: {
+    _seconds: number;
+    _nanoseconds: number;
+  };
+  status: string;
+}
+
+interface DashboardData {
+  recentPrograms: RecentProgram[];
+  topVulnerabilities: BugTypeStat[]; // you can type later if needed
+}
+
+interface DashboardStats {
+  avgResponseTime: number;
+  programsCount: number;
+  reportsReceived: number;
+  rewardsPaid: number;
+}
+
+interface UserProfile {
+  userId: string;
+  username: string;
+  email: string;
+  profilePic: string;
+
+  role: string;
+  accountStatus: string;
+
+  createdAt: {
+    _seconds: number;
+    _nanoseconds: number;
+  };
+  updatedAt: {
+    _seconds: number;
+    _nanoseconds: number;
+  };
+}
+
+interface CompanyDashboard {
+  userId: string;
+
+  createdAt: {
+    _seconds: number;
+    _nanoseconds: number;
+  };
+  updatedAt: {
+    _seconds: number;
+    _nanoseconds: number;
+  };
+
+  teamMembers: string[];
+
+  dashboarddata: DashboardData; // (⚠️ notice your key is lowercase "dashboarddata")
+
+  stats: DashboardStats;
+
+  userProfile: UserProfile;
+}
+
+
+interface BugTypeStat {
+  bugType: string
+  count: number
+}
+interface StatusStat {
+  name: string
+  value: number
+}
+interface SeverityStat {
+  severity: string
+  count: number
+}
+
+interface RewardStat {
+  month: string;
+  rewards: number;
+}
+
+interface DashboardProgram {
+  programId: string;
+  programName: string;
+  createdAt: string; // formatted date like "2025-09-09"
   reports: number;
   rewardPoints: number;
   status: string;
-  createdAt: string;
-};
-type CompanyData = {
-  companyName: string;
-  userProfile: {
-    username: string;
-    email: string;
+}
+
+
+
+
+interface CompanyReport {
+  id: string;
+
+  programId: string;
+  programName: string;
+  companyName?: string;
+
+  title: string;
+  description: string;
+  stepsToReproduce: string;
+
+  bugType: string;
+  severity: string;
+  status: string;
+
+  affectedEndpoints?: string[];
+  evidence?: string[];
+
+  hackerIds: string[];
+  hackerName: string;
+
+  handledBy?: string[];
+
+  rewardPoints?: number;
+  reputationChange?: number;
+
+  isPublic?: boolean;
+
+  createdAt?: {
+    _seconds: number;
+    _nanoseconds: number;
   };
-  stats: {
-    reportsReceived: number;
-    programsCount: number;
-    avgResponseTime: number;
-    rewardsPaid: number;
+  updatedAt?: {
+    _seconds: number;
+    _nanoseconds: number;
   };
-  dashboarddata?: any;
 }
 export default function CompanyDashboard() {
 
-  const [companyData, setCompanyData] = useState<CompanyData | null>(null);
+  const [companyData, setCompanyData] = useState<CompanyDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [companyReports, setCompanyReports] = useState<any[]>([]);
-  const [topVulnerabilities, setTopVulnerabilities] = useState<any[]>([]);
-  const [statusData, setStatusData] = useState<any[]>([]);
-  const [severityData, setSeverityData] = useState<any[]>([]);
-  const [dashboardPrograms, setDashboardPrograms] = useState<any[]>([]);
+  const [companyReports, setCompanyReports] = useState<CompanyReport[]>([]);
+  const [topVulnerabilities, setTopVulnerabilities] = useState<BugTypeStat[]>([]);
+  const [statusData, setStatusData] = useState<StatusStat[]>([]);
+  const [severityData, setSeverityData] = useState<SeverityStat[]>([]);
+  const [dashboardPrograms, setDashboardPrograms] = useState<DashboardProgram[]>([]);
 
-  const [rewardsOverTime, setRewardsOverTime] = useState<any[]>([]);
+  const [rewardsOverTime, setRewardsOverTime] = useState<RewardStat[]>([]);
 
 
   useEffect(() => {
@@ -82,6 +191,7 @@ export default function CompanyDashboard() {
         if (!res.ok) throw new Error("Failed to fetch company data");
 
         const data = await res.json();
+        console.log(data)
         setCompanyData(data);
       } catch (err: any) {
         setError(err.message);
@@ -95,24 +205,25 @@ export default function CompanyDashboard() {
   }, []);
 
   // ---- 1. Process Bug Types (Bar Chart) ----
-  const processBugTypes = (data: any[]) => {
+  const processBugTypes = (data: CompanyReport[]): BugTypeStat[] => {
     const bugTypeCount: Record<string, number> = {};
     data.forEach((report) => {
       const type = report.bugType || "Unknown";
       bugTypeCount[type] = (bugTypeCount[type] || 0) + 1;
     });
-    return Object.entries(bugTypeCount).map(([type, count]) => ({ type, count }));
+    return Object.entries(bugTypeCount).map(([bugType, count]) => ({ bugType, count }));
   };
+
   // ---- Process Rewards Over Time ----
-  const processRewardsOverTime = (data: any[]) => {
+  const processRewardsOverTime = (data: CompanyReport[]) => {
     const monthlyRewards: Record<number, number> = {}; // key = month index
 
     data.forEach((report) => {
       if (!report.rewardPoints || !report.createdAt) return;
 
-      const date = report.createdAt._seconds
-        ? new Date(report.createdAt._seconds * 1000)
-        : new Date(report.createdAt);
+      if (!report.createdAt?._seconds) return;
+
+      const date = new Date(report.createdAt._seconds * 1000);
 
       const monthIndex = date.getMonth(); // 0 = Jan, 1 = Feb, ...
       monthlyRewards[monthIndex] = (monthlyRewards[monthIndex] || 0) + Number(report.rewardPoints);
@@ -134,7 +245,7 @@ export default function CompanyDashboard() {
   }, [companyReports]);
 
   // ---- 3. Process Status (Pie Chart) ----
-  const processStatusData = (data: any[]) => {
+  const processStatusData = (data: CompanyReport[]) => {
     const statusCount: Record<string, number> = {};
     data.forEach((report) => {
       const status = report.status || "Unknown";
@@ -142,69 +253,78 @@ export default function CompanyDashboard() {
     });
     return Object.entries(statusCount).map(([name, value]) => ({ name, value }));
   };
-  console.log("asd", processStatusData(companyReports));
+const normalizeSeverity = (s?: string) =>
+  s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : "Unknown";
+
   // ---- 4. Process Severity ----
-  const processSeverityData = (data: any[]) => {
+  const processSeverityData = (data: CompanyReport[]) => {
     const severityCount: Record<string, number> = {};
     data.forEach((report) => {
-      const severity = report.severity.toLowerCase() || "Unknown";
+      const severity = normalizeSeverity(report.severity) || "Unknown";
       severityCount[severity] = (severityCount[severity] || 0) + 1;
     });
     return Object.entries(severityCount).map(([severity, count]) => ({ severity, count }));
   };
 
   // ---- 5. Process Dashboard Program Summary ----
-  const processProgramStats = (reportsData: any[], recentPrograms: any[]) => {
-    const programStats: Record<
-      string,
-      {
-        programId: string;
-        programName: string;
-        reports: number;
-        rewardPoints: number;
-        status: string;
-        createdAt: string;
-      }
-    > = {};
+ const processProgramStats = (
+  reportsData: CompanyReport[],
+  recentPrograms: RecentProgram[]
+) => {
+  const programStats: Record<
+    string,
+    {
+      programId: string;
+      programName: string;
+      reports: number;
+      rewardPoints: number;
+      status: string;
+      createdAt: string;
+    }
+  > = {};
 
-    // Step 1: Initialize all programs (even without reports)
-    recentPrograms.forEach((prog) => {
-      const { id, programName, status, createdAt } = prog;
-      programStats[programName] = {
-        programId: id || prog.programId,
-        programName,
+  // Step 1: Initialize using programId as key
+  recentPrograms.forEach((prog) => {
+    programStats[prog.id] = {
+      programId: prog.id,
+      programName: prog.programName,
+      reports: 0,
+      rewardPoints: 0,
+      status: prog.status,
+      createdAt: new Date(prog.createdAt._seconds * 1000)
+        .toISOString()
+        .split("T")[0],
+    };
+  });
+
+  // Step 2: Add reports
+  reportsData.forEach((report) => {
+    const { programId, rewardPoints = 0 } = report;
+
+    if (!programId) return;
+
+    // If report belongs to program not in recentPrograms
+    if (!programStats[programId]) {
+      programStats[programId] = {
+        programId,
+        programName: report.programName,
         reports: 0,
         rewardPoints: 0,
-        status,
-        createdAt: typeof createdAt === "string"
-          ? createdAt
-          : new Date(createdAt._seconds * 1000).toISOString().split("T")[0],
+        status: report.status || "Unknown",
+        createdAt: report.createdAt
+          ? new Date(report.createdAt._seconds * 1000)
+              .toISOString()
+              .split("T")[0]
+          : "N/A",
       };
-    });
+    }
 
-    // Step 2: Add report data where applicable
-    reportsData.forEach((report) => {
-      const { programId, programName, rewardPoints = 0 } = report;
+    programStats[programId].reports += 1;
+    programStats[programId].rewardPoints += Number(rewardPoints);
+  });
 
-      if (!programStats[programName]) {
-        // In case some report is for an older program not in recentPrograms
-        programStats[programName] = {
-          programId,
-          programName,
-          reports: 0,
-          rewardPoints: 0,
-          status: report.status || "Unknown",
-          createdAt: new Date(report.createdAt._seconds * 1000).toISOString().split("T")[0],
-        };
-      }
-
-      programStats[programName].reports += 1;
-      programStats[programName].rewardPoints += Number(rewardPoints || 0);
-    });
-
-    return Object.values(programStats);
-  };
-
+  return Object.values(programStats);
+};
   useEffect(() => {
     const reports = companyReports || [];
     const programs = companyData?.dashboarddata?.recentPrograms || [];
@@ -228,7 +348,6 @@ export default function CompanyDashboard() {
         const res = await fetch('/api/report/viewReport/viewCompanyReports');
         const data = await res.json();
         setCompanyReports(data);
-        console.log(data);
         console.log("Company Reports:", data);
         setTopVulnerabilities(processBugTypes(data));
         setStatusData(processStatusData(data));
@@ -243,7 +362,7 @@ export default function CompanyDashboard() {
 
   const resolvedStatuses = ["Accepted", "Resolved"];
 
-  const resolvedReports = companyReports.filter(report => resolvedStatuses.includes(report.status));
+  const resolvedReports = companyReports.filter(report => resolvedStatuses.includes(report.status ?? "Pending"));
   const resolvedReportCounts = resolvedReports.reduce((acc, report) => {
     const status = report.status || "Unknown";
     acc[status] = (acc[status] || 0) + 1;
@@ -256,16 +375,19 @@ export default function CompanyDashboard() {
   const successRate = totalResolved ? Math.round((resolvedReportCounts["Resolved"] / companyReports.length) * 100) : 0;
 
 
+// const successRate = totalResolved
+//   ? Math.round((resolvedCount / totalResolved) * 100)
+//   : 0;
 
   console.log(1)
   const router = useRouter();
 
-  const [sortConfig, setSortConfig] = useState<{ key: keyof Program; direction: "asc" | "desc" } | null>(null);
+  const [sortConfig, setSortConfig] = useState<{ key: keyof DashboardProgram; direction: "asc" | "desc" } | null>(null);
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
   const pageSize = 10;
 
-  const requestSort = (key: keyof Program) => {
+  const requestSort = (key: keyof DashboardProgram) => {
     let direction: "asc" | "desc" = "asc";
     if (sortConfig && sortConfig.key === key && sortConfig.direction === "asc") {
       direction = "desc";
@@ -273,7 +395,7 @@ export default function CompanyDashboard() {
     setSortConfig({ key, direction });
   };
 
-  const renderHeader = (label: string, key: keyof Program, sortable = false) => (
+  const renderHeader = (label: string, key: keyof DashboardProgram, sortable = false) => (
     <TableHead
       className={sortable ? "cursor-pointer select-none" : ""}
       onClick={sortable ? () => requestSort(key) : undefined}
@@ -285,19 +407,21 @@ export default function CompanyDashboard() {
     </TableHead>
   );
 
-  const sortedPrograms = [...dashboardPrograms].sort((a, b) => {
+const sortedPrograms = [...dashboardPrograms].sort((a, b) => {
+  if (!sortConfig) return 0;
 
-    if (!sortConfig) return 0;
+  const { key, direction } = sortConfig;
+  const order = direction === "asc" ? 1 : -1;
 
-    const { key, direction } = sortConfig;
-    const order = direction === "asc" ? 1 : -1;
-    const valA = String(a[key]).toLowerCase();
-    const valB = String(b[key]).toLowerCase();
+  const valA = a[key];
+  const valB = b[key];
 
-    if (valA < valB) return -1 * order;
-    if (valA > valB) return 1 * order;
-    return 0;
-  });
+  if (typeof valA === "number" && typeof valB === "number") {
+    return (valA - valB) * order;
+  }
+
+  return String(valA).localeCompare(String(valB)) * order;
+});
   // Filter programs based on search term
   const filteredPrograms = sortedPrograms.filter((prog) =>
     prog.programName?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -393,7 +517,7 @@ export default function CompanyDashboard() {
                       data={topVulnerabilities}
                       margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
                     >
-                      <XAxis dataKey="type" />
+                      <XAxis dataKey="bugType" />
                       <YAxis />
                       <Tooltip
                         contentStyle={{
@@ -459,7 +583,7 @@ export default function CompanyDashboard() {
                       <Pie
                         data={statusData}
                         dataKey="value"
-                        nameKey="status"
+                        nameKey="name"
                         cx="50%"
                         cy="50%"
                         outerRadius="90%"
@@ -509,7 +633,7 @@ export default function CompanyDashboard() {
                           borderRadius: "6px",
                           fontSize: "12px",
                         }}
-                        itemStyle={{ color: "var(--primary)", fontWeight: 500 }} 
+                        itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
 
                       />
                     </PieChart>

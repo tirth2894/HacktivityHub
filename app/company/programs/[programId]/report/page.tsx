@@ -1,16 +1,52 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation"
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowUpDown, ChevronLeft, ChevronRight, Ghost } from "lucide-react";
+import { Timestamp } from "firebase/firestore";
 
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @typescript-eslint/no-explicit-any */
+interface Report {
+    id: string;
+
+    programId: string;
+    programName: string;
+    companyName: string;
+
+    title: string;
+    description: string;
+
+    bugType: string;
+    severity: "Low" | "Medium" | "High" | "Critical";
+    status: "Open" | "In Review" | "Resolved" | "Rejected" | string;
+
+    affectedEndpoints: string[];
+    stepsToReproduce: string;
+
+    evidence: string[]; // Cloudinary URLs
+
+    hackerIds: string[];
+    hackerName: string;
+
+    handledBy: string[];
+
+    rewardPoints: number;
+    reputationChange: number;
+
+    isPublic: boolean;
+
+    createdAt: {
+        _seconds: number;
+        _nanoseconds: number;
+    };
+    updatedAt: Date;  // ISO string
+
+}
+
 export default function ProgramReportPage() {
 
     const [search, setSearch] = useState("");
@@ -18,7 +54,7 @@ export default function ProgramReportPage() {
     const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
     const [page, setPage] = useState(1);
-    const [reports, setReports] = useState<any[]>([]);
+    const [reports, setReports] = useState<Report[]>([]);
 
     const [loading, setLoading] = useState(true);
     const params = useParams()
@@ -37,25 +73,9 @@ export default function ProgramReportPage() {
                 }
                 const data = await res.json();
                 console.log(data)
-                const convertedReports = (data.reports || []).map((report: any) => ({
-                    ...report,
 
-                    createdAt: report.createdAt?._seconds
-                        ? new Date(report.createdAt._seconds * 1000).toISOString()
-                        : null,
-
-                    updatedAt: report.updatedAt?._seconds
-                        ? new Date(report.updatedAt._seconds * 1000).toISOString()
-                        : null,
-
-                    closedAt: report.closedAt?._seconds
-                        ? new Date(report.closedAt._seconds * 1000).toISOString()
-                        : null,
-                }));
-
-
-                setReports(convertedReports);
-                console.log("Loaded program:", convertedReports);
+                setReports(data.reports || []);
+                console.log("Loaded program:", data);
             } catch (error) {
                 console.error("Error loading program:", error);
             } finally {
@@ -68,37 +88,61 @@ export default function ProgramReportPage() {
     const itemsPerPage = 5;
 
 
+const handleSort = (field: string) => {
+    setPage(1);
 
-    const handleSort = (field: string) => {
-        if (sortField === field) {
-            setSortOrder(sortOrder === "asc" ? "desc" : "asc");
-        } else {
-            setSortField(field);
-            setSortOrder("asc");
-        }
-    };
+    if (sortField === field) {
+        setSortOrder(prev =>
+            prev === "asc" ? "desc" : "asc"
+        );
+    } else {
+        setSortField(field);
+        setSortOrder("asc");
+    }
+};
 
-    const filteredData = reports
-        .filter((item) =>
-            item?.title.toLowerCase().includes(search.toLowerCase())
-            // item.programTitle.toLowerCase().includes(search.toLowerCase())
-        )
-        .sort((a: any, b: any) => {
-            if (!sortField) return 0;
-            const x = a[sortField];
-            const y = b[sortField];
+   const filteredData = useMemo(() => {
+    return reports.filter((item) =>
+        item.title.toLowerCase().includes(search.toLowerCase())
+    );
+}, [reports, search]);
 
-            if (typeof x === "number" && typeof y === "number") {
-                return sortOrder === "asc" ? x - y : y - x;
-            }
+const sortedData = useMemo(() => {
+    if (!sortField) return filteredData;
+
+    return [...filteredData].sort((a, b) => {
+        if (sortField === "createdAt") {
+            const dateA = a.createdAt?._seconds * 1000 || 0;
+            const dateB = b.createdAt?._seconds * 1000 || 0;
 
             return sortOrder === "asc"
-                ? String(x).localeCompare(String(y))
-                : String(y).localeCompare(String(x));
-        });
+                ? dateA - dateB
+                : dateB - dateA;
+        }
 
-    const totalPages = Math.ceil(filteredData.length / itemsPerPage);
-    const paginatedData = filteredData.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+        const x = a[sortField as keyof Report];
+        const y = b[sortField as keyof Report];
+
+        if (typeof x === "number" && typeof y === "number") {
+            return sortOrder === "asc" ? x - y : y - x;
+        }
+
+        return sortOrder === "asc"
+            ? String(x).localeCompare(String(y))
+            : String(y).localeCompare(String(x));
+    });
+}, [filteredData, sortField, sortOrder]);
+
+const totalPages = Math.ceil(sortedData.length / itemsPerPage);
+
+const paginatedData = useMemo(() => {
+    return sortedData.slice(
+        (page - 1) * itemsPerPage,
+        page * itemsPerPage
+    );
+}, [sortedData, page]);
+
+    
 
     const goToPage = (newPage: number) => {
         if (newPage >= 1 && newPage <= totalPages) setPage(newPage);
@@ -192,7 +236,7 @@ export default function ProgramReportPage() {
                                 </TableRow>
                             ) : (
                                 paginatedData?.map((row, index) => (
-                                    <TableRow key={index} className="hover:bg-muted/50">
+                                    <TableRow key={row.id} className="hover:bg-muted/50">
                                         <TableCell className="font-semibold whitespace-nowrap text-xs sm:text-sm">
                                             <div className="max-w-[200px] truncate">
                                                 {row.title}
@@ -220,7 +264,7 @@ export default function ProgramReportPage() {
                                             </div>
                                         </TableCell>
                                         <TableCell className="text-xs sm:text-sm whitespace-nowrap text-center">
-                                            {row.createdAt}
+                                            {new Date(row.createdAt._seconds * 1000).toLocaleDateString()}
                                         </TableCell>
 
                                         <TableCell>

@@ -1,6 +1,5 @@
 "use client"
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Mail, ShieldCheck, Award, FileText, Clock } from "lucide-react"

@@ -1,6 +1,5 @@
 "use client"
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useState, useEffect } from "react"
 import {
   Card,
@@ -36,15 +35,68 @@ import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 
 
+export interface TeamMember {
+  id: string;
+  username: string;
+  email: string;
+
+  role: "evaluator" | string;
+  accountStatus: "active" | "inactive" | string;
+
+  reportsAssigned: number;
+  reportsHandled: number;
+  reportsResolved: number;
+  rewardedReports: number;
+
+  totalRewardPoints: number;
+}
+
+export interface CompanyReport {
+  id: string;
+
+  programId: string;
+  programName?: string;
+  companyName?: string;
+
+  title: string;
+  description: string;
+  bugType: string;
+  severity: "Low" | "Medium" | "High" | "Critical" | string;
+  status: string;
+
+  stepsToReproduce: string;
+
+  affectedEndpoints: string[];
+  evidence: string[];
+
+  hackerIds: string[];
+  hackerName?: string;
+
+  handledBy: string[];
+
+  rewardPoints: number;
+  reputationChange: number;
+
+  isPublic: boolean;
+
+  createdAt: {
+        _seconds: number;
+        _nanoseconds: number;
+    };
+  updatedAt: {
+        _seconds: number;
+        _nanoseconds: number;
+    };
+}
 
 export default function TeamPage() {
   // const [team, setTeam] = useState(initialTeam)
   // const [reports] = useState(initialReports)
   const [search, setSearch] = useState("")
-  const [sortConfig, setSortConfig] = useState<{
-    key: keyof any
-    direction: "asc" | "desc"
-  } | null>(null);
+ const [sortConfig, setSortConfig] = useState<{
+  key: keyof TeamMember
+  direction: "asc" | "desc"
+} | null>(null);
 
   const [newMember, setNewMember] = useState({
     name: "",
@@ -55,11 +107,11 @@ export default function TeamPage() {
 
   // Assign reports dialog state
   const [assignDialogOpen, setAssignDialogOpen] = useState(false)
-  const [selectedMember, setSelectedMember] = useState<number | null>(null)
+  const [selectedMember, setSelectedMember] = useState<string | null>(null)
   const [selectedReports, setSelectedReports] = useState<string[]>([])
-  const [members, setMembers] = useState<any[]>([])
+  const [members, setMembers] = useState<TeamMember[]>([])
   const [loading, setLoading] = useState(true)
-  const [reports, setReports] = useState<any[]>([])
+  const [reports, setReports] = useState<CompanyReport[]>([])
   const [addDialogOpen, setAddDialogOpen] = useState(false)
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -178,19 +230,23 @@ export default function TeamPage() {
     const { key, direction } = sortConfig;
     const order = direction === "asc" ? 1 : -1;
 
-    const valA = a[key] ?? 0;
-    const valB = b[key] ?? 0;
+  const valA = a[key];
+const valB = b[key];
 
-    // Convert numeric strings to numbers for sorting
-    const aNum = isNaN(Number(valA)) ? valA : Number(valA);
-    const bNum = isNaN(Number(valB)) ? valB : Number(valB);
+if (typeof valA === "number" && typeof valB === "number") {
+  return direction === "asc" ? valA - valB : valB - valA;
+}
 
-    if (aNum < bNum) return -1 * order;
-    if (aNum > bNum) return 1 * order;
-    return 0;
+if (typeof valA === "string" && typeof valB === "string") {
+  return direction === "asc"
+    ? valA.localeCompare(valB)
+    : valB.localeCompare(valA);
+}
+
+return 0;
   });
 
-  const requestSort = (key: keyof typeof members[0]) => {
+ const requestSort = (key: keyof TeamMember) => {
     let direction: "asc" | "desc" = "asc"
     if (
       sortConfig &&
@@ -202,7 +258,7 @@ export default function TeamPage() {
     setSortConfig({ key, direction })
   }
 
-  const renderHeader = (label: string, key?: keyof typeof members[0]) => (
+ const renderHeader = (label: string, key?: keyof TeamMember)  => (
     <th
       className={`p-2 ${key ? "cursor-pointer select-none" : ""}`}
       onClick={key ? () => requestSort(key) : undefined}
