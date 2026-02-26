@@ -28,6 +28,7 @@ interface FormData {
   reproSteps: string;
   affectedUrls: string;
   evidence: File[]; // Multiple files
+  collaborators: string[];
 }
 
 
@@ -47,10 +48,12 @@ export default function ReportBugPage() {
     reproSteps: '1. \n2. \n3. ',
     affectedUrls: '',
     evidence: [],
+    collaborators: [],
   });
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [collaboratorInput, setCollaboratorInput] = useState('');
 
 
   if (!companyId) {
@@ -91,17 +94,17 @@ export default function ReportBugPage() {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitError(null);
-     setSubmitting(true);
+    setSubmitting(true);
     // if (!validate()) {
     //    setSubmitting(false);
     //   console.log('Form has validation errors.');
     //   return;
     // }
- if (!isValidUrl(formData.affectedUrls)) {
-    setSubmitError('Please enter a valid URL.');
-    setSubmitting(false);
-    return;
-  }
+    if (!isValidUrl(formData.affectedUrls)) {
+      setSubmitError('Please enter a valid URL.');
+      setSubmitting(false);
+      return;
+    }
     try {
       const formPayload = new FormData();
 
@@ -116,7 +119,7 @@ export default function ReportBugPage() {
         description: formData.description,
         stepsToReproduce: formData.reproSteps,
         affectedEndpoints: formData.affectedUrls,
-
+        collaborators: formData.collaborators,
         isPublic: false,
       });
 
@@ -133,7 +136,18 @@ export default function ReportBugPage() {
       });
 
       if (!response.ok) {
-        setSubmitError('Failed to submit report.');
+        let errorMessage = 'Failed to submit report. Please try again.';
+
+        try {
+          const errorData = await response.json();
+          if (errorData?.message) {
+            errorMessage = errorData.message;
+          }
+        } catch (err) {
+          console.log("Error parsing error response:", err);
+        }
+
+        setSubmitError(errorMessage);
         return;
       }
 
@@ -145,18 +159,44 @@ export default function ReportBugPage() {
         reproSteps: '1. \n2. \n3. ',
         affectedUrls: '',
         evidence: [],
+        collaborators: [],
       });
-   
+
 
       router.push(`/hacker/activity`);
 
     } catch (error) {
-      console.error('Submission error:', error);
+      console.log('Submission error:', error);
       setSubmitError('An unexpected error occurred. Please try again.');
     } finally {
       setSubmitting(false); // 🔓 re-enable button
     }
   };
+  const handleAddCollaborator = () => {
+    const username = collaboratorInput.trim().toLowerCase();
+
+    if (!username) return;
+
+    if (formData.collaborators.includes(username)) {
+      setCollaboratorInput('');
+      return;
+    }
+
+    setFormData(prev => ({
+      ...prev,
+      collaborators: [...prev.collaborators, username],
+    }));
+
+    setCollaboratorInput('');
+  };
+
+  const handleRemoveCollaborator = (username: string) => {
+    setFormData(prev => ({
+      ...prev,
+      collaborators: prev.collaborators.filter(u => u !== username),
+    }));
+  };
+
 
 
   return (
@@ -228,6 +268,46 @@ export default function ReportBugPage() {
               <Textarea id="affectedUrls" rows={2} placeholder='https://google.com' value={formData.affectedUrls} onChange={handleChange} required />
             </div>
 
+            {/* Collaborators */}
+            <div className="space-y-2">
+              <Label>Add Collaborator (by Username)</Label>
+
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Enter username"
+                  value={collaboratorInput}
+                  onChange={(e) => setCollaboratorInput(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={handleAddCollaborator}
+                >
+                  Add
+                </Button>
+              </div>
+
+              {/* Display Added Collaborators */}
+              {formData.collaborators.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {formData.collaborators.map((user) => (
+                    <div
+                      key={user}
+                      className="flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm"
+                    >
+                      {user}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCollaborator(user)}
+                        className="text-xs hover:text-destructive"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
             {/* Evidence */}
             <div className="space-y-2">
               <Label htmlFor="evidence">Evidence (Screenshots or Videos less than 10MB)</Label>

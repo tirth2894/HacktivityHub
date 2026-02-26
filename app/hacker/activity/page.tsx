@@ -22,7 +22,10 @@ import { fetchMessages, ChatMessage } from "@/lib/fetchMessages";
 export interface Report {
   id: string;
   title: string;
-  hackerName: string;
+  hackerIds: string[];
+  hackerNames: string[];
+  currentHackerId: string;
+  currentHackerName: string;
   programName: string;
   rewardPoints: number;
   severity: "Low" | "Medium" | "High" | "Critical";
@@ -248,7 +251,7 @@ export default function ActivityPage() {
                   (report.description && report.description.toLowerCase().includes(term)) ||
                   report.status.toLowerCase().includes(term) ||
                   report.companyName.toLowerCase().includes(term) ||
-                  report.hackerName.toLowerCase().includes(term)
+                  report.hackerNames.some(name => name.toLowerCase().includes(term))
                 );
               });
 
@@ -345,6 +348,23 @@ export default function ActivityPage() {
                         Program Name
                       </h4>
                       <p className="text-sm sm:text-base text-foreground break-words">{selectedReport.programName}</p>
+                    </div>
+                  )}
+                  {selectedReport.hackerNames && selectedReport.hackerNames.length > 1 && (
+                    <div>
+                      <h4 className="font-medium text-xs sm:text-sm text-muted-foreground mb-1">
+                        Collaborators
+                      </h4>
+                      <p className="text-sm sm:text-base text-foreground break-words">{
+  selectedReport.hackerIds
+    ?.map((id, index) => ({
+      id,
+      name: selectedReport.hackerNames[index],
+    }))
+    .filter(user => user.id !== selectedReport.currentHackerId)
+    .map(user => user.name)
+    .join(', ') || 'None'
+}</p>
                     </div>
                   )}
                   {selectedReport.bugType && (

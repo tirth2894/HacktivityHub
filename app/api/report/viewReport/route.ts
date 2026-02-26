@@ -68,22 +68,31 @@ export async function GET(req: NextRequest) {
       }
 
       // 5. Fetch reporter usernames (multiple hackerIds)
-      const hackerIds: string[] = reportData.hackerIds || []; // default to empty array
+     
+      const hackerIds: string[] = reportData.hackerIds || [];
       const usernames: string[] = [];
+      const hackerNames: string[] = [];
 
       for (const hackerId of hackerIds) {
         try {
           const userDoc = await db.collection('Users').doc(hackerId).get();
+
           if (userDoc.exists) {
             const userData = userDoc.data() as User;
-            usernames.push(userData?.username || 'Unknown User');
+
+            const name = userData?.username || 'Unknown User';
+
+            usernames.push(name);      // existing field
+            hackerNames.push(name);    // new field (same logic)
           } else {
             usernames.push('Unknown User');
+            hackerNames.push('Unknown User');
           }
+
         } catch (err) {
-          console.log(err)
-          console.warn(`Failed to fetch user for ID ${hackerId}`);
+          console.log(err);
           usernames.push('Unknown User');
+          hackerNames.push('Unknown User');
         }
       }
 
@@ -94,6 +103,7 @@ export async function GET(req: NextRequest) {
         programTitle,
         companyName,
         usernames, // ✅ list of hacker usernames
+        hackerNames,
       });
     }
 

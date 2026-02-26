@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { fetchMessages, ChatMessage } from "@/lib/fetchMessages";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { boolean } from "zod";
 
 interface FirestoreTimestamp {
   _seconds: number;
@@ -55,7 +56,7 @@ interface ReportPayload {
   programName: string;
 
   hackerIds: string[];
-  hackerName: string;
+  hackerNames: string[];
 
   bugType: string;
   affectedEndpoints: string[];
@@ -263,7 +264,7 @@ export default function ActivityPage() {
     if (!selectedReport) return;
 
     const updated = {
-      ...selectedReport,
+      id: selectedReport.id,
       severity: value,
     };
 
@@ -300,48 +301,12 @@ export default function ActivityPage() {
   const handleVisibilityChange = async (value: string) => {
     if (!selectedReport) return;
 
-    let updated = { ...selectedReport };
+    const updated = {
+      id: selectedReport.id,
+      isPublic: value === "Public",
+    };
 
-    if (value === "Public") {
-      updated = {
-        ...updated,
-        isPublic: true,
-      };
-    }
-    else if (value === "Private") {
-      updated = {
-        ...updated,
-        isPublic: false,
-      };
-    }
     const res = await updateReport(updated);
-
-    if (res.ok) {
-
-      try {
-        // Create FormData
-        const formData = new FormData();
-        formData.append("reportId", selectedReport.id);
-        formData.append("type", "system");
-        formData.append("message", "Changed visibility to " + value + " by " + user?.username + ".");
-
-        // Send request
-        const res = await fetch("/api/chat/createChat", {
-          method: "POST",
-          body: formData,
-        });
-
-        if (!res.ok) {
-          const err = await res.json();
-          console.error("Failed to send message:", err);
-        } else {
-          setNewMessage("");
-        }
-      } catch (error) {
-        console.error("Error sending message:", error);
-      }
-    }
-
   };
 
   const handleMarkAs = async (value: string) => {
@@ -349,7 +314,7 @@ export default function ActivityPage() {
     if (!selectedReport) return;
     console.log("Selected Report:", selectedReport);
     const updated = {
-      ...selectedReport,
+      id: selectedReport.id,
       status: value,
     };
     const res = await updateReport(updated);
@@ -383,76 +348,40 @@ export default function ActivityPage() {
 
   // Common update function
 
-  const updateReport = async (data: ReportPayload) => {
+  const updateReport = async (data: Partial<ReportPayload>) => {
     try {
       if (!data.id) throw new Error("Report ID is missing");
 
-      const payload = {} as Partial<ReportPayload>;
+      const { id, ...payload } = data;
+      // remove id from body (we send it in URL)
 
-      const fields: (keyof ReportPayload)[] = [
-        "id",
-        "title",
-        "description",
-        "stepsToReproduce",
-        "evidence",
-        "affectedEndpoints",
-        "rewardPoints",
-        "reputationChange",
-        "severity",
-        "status",
-        "isPublic",
-        "bugType",
-        "handledBy",
-        "duplicateOf",
-        "hackerIds",
-        "programId",
-        "companyName",
-        "programName",
-        "hackerName",
-        "createdAt",
-        "updatedAt"
-      ];
+      console.log(payload);
 
-      (fields).forEach((field) => {
-        const value = data[field];
-        if (value !== undefined) {
-          (payload as any)[field] = value;
-        }
-      });
-
-
-      console.log(payload)
-      const res = await fetch(`/api/report/updateReport/${data.id}`, {
+      const res = await fetch(`/api/report/updateReport/${id}`, {
         method: "PUT",
-        credentials: "include",   // <- REQUIRED so cookies / JWT are sent
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-
 
       if (!res.ok) {
         const error = await res.json();
         console.error("Update failed:", error);
         throw new Error(error.message || "Failed to update report");
       }
-      else {
-        const updatedData = payload;
 
-        setReports((prev) => {
-          const updatedReports = prev.map((r) =>
-            r.id === data.id ? { ...r, ...updatedData } : r
-          );
+      // update frontend state
+      setReports((prev) =>
+        prev.map((r) =>
+          r.id === id ? { ...r, ...payload } : r
+        )
+      );
 
-          // keep selected report synced
-          setSelectedReport((prevSelected) =>
-            prevSelected?.id === data.id
-              ? { ...prevSelected, ...updatedData }
-              : prevSelected
-          );
-
-          return updatedReports;
-        });
-      }
+      setSelectedReport((prevSelected) =>
+        prevSelected?.id === id
+          ? { ...prevSelected, ...payload }
+          : prevSelected
+      );
 
       return res;
 
@@ -519,7 +448,7 @@ export default function ActivityPage() {
                   (report.description && report.description.toLowerCase().includes(term)) ||
                   report.status.toLowerCase().includes(term) ||
                   report.companyName.toLowerCase().includes(term) ||
-                  report.hackerName.toLowerCase().includes(term)
+                  report.hackerNames.some(name => name.toLowerCase().includes(term))
                 );
               });
 
@@ -621,27 +550,28 @@ export default function ActivityPage() {
                             </DropdownMenuSub>
 
                             {/* Mark As */}
-                            <DropdownMenuSub>
-                              <DropdownMenuSubTrigger>Mark As</DropdownMenuSubTrigger>
-                              <DropdownMenuPortal>
-                                <DropdownMenuSubContent>
-                                  <DropdownMenuItem onClick={() => handleMarkAs("Duplicate")}>Duplicate</DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => handleMarkAs("Not Applicable")}>Not Applicable</DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => handleMarkAs("Informative")}>Informative</DropdownMenuItem>
-                                  <DropdownMenuItem
-                                    onClick={() => {
-                                      setPendingStatus("Resolved");
-                                      setIsResolveDialogOpen(true);
-                                    }}
-                                  >
-                                    Resolved
-                                  </DropdownMenuItem>
+                            {selectedReport.status.toLowerCase() === "open" &&
+                              <DropdownMenuSub>
+                                <DropdownMenuSubTrigger>Mark As</DropdownMenuSubTrigger>
+                                <DropdownMenuPortal>
+                                  <DropdownMenuSubContent>
+                                    <DropdownMenuItem onClick={() => handleMarkAs("Duplicate")}>Duplicate</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleMarkAs("Not Applicable")}>Not Applicable</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleMarkAs("Informative")}>Informative</DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      onClick={() => {
+                                        setPendingStatus("Resolved");
+                                        setIsResolveDialogOpen(true);
+                                      }}
+                                    >
+                                      Resolved
+                                    </DropdownMenuItem>
 
 
-                                </DropdownMenuSubContent>
-                              </DropdownMenuPortal>
-                            </DropdownMenuSub>
-
+                                  </DropdownMenuSubContent>
+                                </DropdownMenuPortal>
+                              </DropdownMenuSub>
+                            }
                           </DropdownMenuGroup>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -687,8 +617,8 @@ export default function ActivityPage() {
                               try {
                                 setResolving(true);
 
-                                const updated: ReportPayload = {
-                                  ...selectedReport,
+                                const updated = {
+                                  id: selectedReport.id,
                                   status: pendingStatus,
                                   rewardPoints: points,
                                 };
@@ -738,7 +668,7 @@ export default function ActivityPage() {
                 <div className="flex flex-col gap-1">
                   <div className="text-xs sm:text-sm text-muted-foreground">
                     Reported by{" "}
-                    <span className="font-semibold text-foreground">{selectedReport.hackerName}</span>{" "}
+                    <span className="font-semibold text-foreground">{selectedReport.hackerNames?.join(', ') || 'None'}</span>{" "}
                     {/* On {selectedReport.date} */}
                   </div>
 

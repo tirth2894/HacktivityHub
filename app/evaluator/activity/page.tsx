@@ -53,7 +53,7 @@ interface ReportPayload {
   programId: string;
   companyName: string;
   programName: string;
-  hackerName: string;
+  hackerNames: string[];
   createdAt: {
     _seconds: number;
     _nanoseconds: number;
@@ -412,7 +412,7 @@ export default function ActivityPage() {
         "programId",
         "companyName",
         "programName",
-        "hackerName",
+        "hackerNames",
         "createdAt",
         "updatedAt"
       ];
@@ -519,7 +519,7 @@ export default function ActivityPage() {
                   (report.description && report.description.toLowerCase().includes(term)) ||
                   report.status.toLowerCase().includes(term) ||
                   report.companyName.toLowerCase().includes(term) ||
-                  report.hackerName.toLowerCase().includes(term)
+                  report.hackerNames.some(name => name.toLowerCase().includes(term))
                 );
               });
 
@@ -621,6 +621,7 @@ export default function ActivityPage() {
                             </DropdownMenuSub>
 
                             {/* Mark As */}
+                            {selectedReport.status.toLowerCase() === "open" &&
                             <DropdownMenuSub>
                               <DropdownMenuSubTrigger>Mark As</DropdownMenuSubTrigger>
                               <DropdownMenuPortal>
@@ -641,7 +642,7 @@ export default function ActivityPage() {
                                 </DropdownMenuSubContent>
                               </DropdownMenuPortal>
                             </DropdownMenuSub>
-
+}
                           </DropdownMenuGroup>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -738,7 +739,7 @@ export default function ActivityPage() {
                 <div className="flex flex-col gap-1">
                   <div className="text-xs sm:text-sm text-muted-foreground">
                     Reported by{" "}
-                    <span className="font-semibold text-foreground">{selectedReport.hackerName}</span>{" "}
+                    <span className="font-semibold text-foreground">{selectedReport.hackerNames?.join(', ') || 'None'}</span>{" "}
                     {/* On {selectedReport.date} */}
                   </div>
 

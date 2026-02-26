@@ -93,16 +93,21 @@ export async function GET(req: NextRequest) {
 
     // --- Enrich each report with hacker, program, and company info ---
     const enrichedReports = reports.map((report) => {
-      const hackerId =
-        report.hackerId || (Array.isArray(report.hackerIds) ? report.hackerIds[0] : null);
-      const hackerName = hackerId ? hackerIdToName[hackerId] || 'Unknown Hacker' : 'Unknown Hacker';
+      const hackerNames = Array.isArray(report.hackerIds)
+        ? report.hackerIds.map((id: string) =>
+          hackerIdToName[id] || 'Unknown Hacker'
+        )
+        : report.hackerId
+          ? [hackerIdToName[report.hackerId] || 'Unknown Hacker']
+          : [];
+
 
       const programData = report.programId ? programIdToData[report.programId] : null;
       const programName = programData?.name || 'Unknown Program';
 
       return {
         ...report,
-        hackerName,
+        hackerNames,
         programName,
         companyName:  companyData.username || 'Unknown Company',
       };

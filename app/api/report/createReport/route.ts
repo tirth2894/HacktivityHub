@@ -34,6 +34,7 @@ export async function POST(req: NextRequest) {
   if (!token) {
     return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
   }
+  const userId = token.id as string;
 
   try {
     const formData = await req.formData();
@@ -57,8 +58,9 @@ export async function POST(req: NextRequest) {
       stepsToReproduce,
       affectedEndpoints,
       isPublic,
+      collaborators
     } = reportData;
-
+    console.log(collaborators)
     if (
       !programId ||
       !title ||
@@ -70,6 +72,8 @@ export async function POST(req: NextRequest) {
     ) {
       return NextResponse.json({ message: 'Missing required fields' }, { status: 400 });
     }
+
+
 
     // Normalize affectedEndpoints (string or array)
     let affectedEndpointsArray: string[] = [];
@@ -83,7 +87,6 @@ export async function POST(req: NextRequest) {
     }
 
     // Get user info
-    const userId = token.id as string;
     const userDocRef = db.collection('Users').doc(userId);
     const userDocSnap = await userDocRef.get();
 
@@ -104,6 +107,65 @@ export async function POST(req: NextRequest) {
     if (userData.role !== 'hacker') {
       return NextResponse.json({ message: 'Access denied. Only hackers can create reports.' }, { status: 403 });
     }
+    // Validate and convert collaborators (usernames -> userIds)
+    let collaboratorIds: string[] = [];
+
+    if (Array.isArray(collaborators) && collaborators.length > 0) {
+      for (const username of collaborators) {
+
+        // Query Firestore by username
+        const snapshot = await db
+          .collection("Users")
+          .where("username", "==", username)
+          .limit(1)
+          .get();
+
+        if (snapshot.empty) {
+          return NextResponse.json(
+            { message: `Collaborator username '${username}' does not exist` },
+            { status: 400 }
+          );
+        }
+
+        const collaboratorDoc = snapshot.docs[0];
+        const collaboratorData = collaboratorDoc.data() as User;
+
+        // Optional: prevent adding banned/deleted users
+        if (
+          collaboratorData.accountStatus === "inactive" ||
+          collaboratorData.accountStatus === "banned" ||
+          collaboratorData.accountStatus === "deleted"
+        ) {
+          return NextResponse.json(
+            { message: `User '${username}' cannot be added as collaborator. Account is inactive, banned, or deleted.` },
+            { status: 400 }
+          );
+        }
+        // Ensure collaborator is a hacker
+        if (collaboratorData.role !== "hacker") {
+          return NextResponse.json(
+            { message: `User '${username}'  cannot be added as collaborator.` },
+            { status: 400 }
+          );
+        }
+
+        // Prevent adding yourself
+        if (collaboratorDoc.id === userId) {
+          return NextResponse.json(
+            { message: "You cannot add yourself as collaborator" },
+            { status: 400 }
+          );
+        }
+
+        collaboratorIds.push(collaboratorDoc.id);
+      }
+
+      // Remove duplicates
+      collaboratorIds = [...new Set(collaboratorIds)];
+
+    }
+    // Ensure creator is always first
+    const hackerIds = [userId, ...collaboratorIds];
 
     // Handle evidence files (could be multiple)
     const evidenceUrls: string[] = [];
@@ -120,7 +182,7 @@ export async function POST(req: NextRequest) {
     // Create report document
     const newReport: Partial<Report> = {
       programId,
-      hackerIds: [userId],
+      hackerIds,
       title,
       description,
       stepsToReproduce,

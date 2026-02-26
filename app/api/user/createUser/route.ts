@@ -19,6 +19,19 @@ export async function POST(request: Request) {
     if (!email || !username || !role || !password) {
       return NextResponse.json({ message: 'Missing required fields' }, { status: 400 });
     }
+    
+    const usernameSnapshot = await db
+      .collection("Users")
+      .where("username", "==", username)
+      .limit(1)
+      .get();
+    console.log(usernameSnapshot)
+    if (!usernameSnapshot.empty) {
+      return NextResponse.json(
+        { message: "Username already taken" },
+        { status: 409 }
+      );
+    }
     const hashedPassword = await hash(password, 10);
 
     if (role !== 'hacker' && role !== 'company') {
@@ -31,7 +44,7 @@ export async function POST(request: Request) {
       displayName: username,
     });
 
-     
+
 
     const userId = userRecord.uid;
 
@@ -75,7 +88,7 @@ export async function POST(request: Request) {
     console.error('Create user error:', error);
 
     if (error && typeof error === 'object' && 'code' in error) {
-      if (error.code === 'auth/email-already-in-use') {
+      if (error.code === 'auth/email-already-exists') {
         return NextResponse.json({ message: 'The provided email is already in use.' }, { status: 409 });
       }
     }

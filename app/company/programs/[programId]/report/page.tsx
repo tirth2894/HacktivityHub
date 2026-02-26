@@ -30,7 +30,7 @@ interface Report {
     evidence: string[]; // Cloudinary URLs
 
     hackerIds: string[];
-    hackerName: string;
+    hackerNames: string[];
 
     handledBy: string[];
 
@@ -252,7 +252,7 @@ const paginatedData = useMemo(() => {
                                         </TableCell>
                                         <TableCell className="text-xs sm:text-sm text-center">
                                             <div className="max-w-[150px] truncate">
-                                                {row.hackerName}
+                                                {row.hackerNames.join(", ")}
                                             </div>
                                         </TableCell>
                                         <TableCell className="text-xs sm:text-sm whitespace-nowrap text-center">

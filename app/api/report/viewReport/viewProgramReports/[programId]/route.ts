@@ -10,7 +10,7 @@ export async function GET(
   context: { params: Promise<{ programId: string }> }
 ) {
   try {
-    const {programId} =  await context.params;
+    const { programId } = await context.params;
     if (!programId) {
       return NextResponse.json(
         { message: "Program ID missing" },
@@ -29,7 +29,7 @@ export async function GET(
       );
     }
 
-   const program = { id: programSnap.id, ...(programSnap.data() as Program) };
+    const program = { id: programSnap.id, ...(programSnap.data() as Program) };
 
     // --- Fetch Reports For This Program ---
     const reportsSnap = await db
@@ -52,16 +52,15 @@ export async function GET(
     // --- Get Hacker IDs ---
     const hackerIds = Array.from(
       new Set(
-        reports
-          .map((r) => {
-            if (r.hackerId) return r.hackerId;
-            if (r.hackerIds) return r.hackerIds[0];
-            return null;
-          })
-          .filter(Boolean)
+        reports.flatMap((r) => {
+          if (Array.isArray(r.hackerIds)) return r.hackerIds;
+          if (r.hackerId) return [r.hackerId];
+          return [];
+        })
       )
     );
 
+    console.log("id", hackerIds);
     // --- Fetch Hacker Details ---
     const hackerSnaps = await Promise.all(
       hackerIds.map((id) => db.collection("Users").doc(id).get())
@@ -85,13 +84,15 @@ export async function GET(
 
     // --- Build Response ---
     const enrichedReports = reports.map((report) => {
-      const hackerId =
-        report.hackerId ||
-        (Array.isArray(report.hackerIds) ? report.hackerIds[0] : null);
-
+      const hackerNames = Array.isArray(report.hackerIds)
+        ? report.hackerIds.map((id: string) => hackerMap[id] || "Unknown Hacker")
+        : report.hackerId
+          ? [hackerMap[report.hackerId] || "Unknown Hacker"]
+          : [];
+      console.log("hname", hackerNames);
       return {
         ...report,
-        hackerName: hackerId ? hackerMap[hackerId] : "Unknown Hacker",
+        hackerNames,
         programName: program.title,
         companyName,
       };

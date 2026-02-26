@@ -34,7 +34,7 @@ type Severity = "Low" | "Medium" | "High" | "Critical";
 type Report = {
   id: string;
   title: string;
-  usernames: string[];
+  hackerNames: string[];
   createdAt: Date;
   bugType: string;
   companyName: string;
@@ -95,7 +95,7 @@ export default function Page() {
   const filteredReports = currentReports.filter(
     (r) =>
       r.title.toLowerCase().includes(search.toLowerCase()) ||
-      r.usernames.some((name) =>
+      r.hackerNames.some((name) =>
         name.toLowerCase().includes(search.toLowerCase())
       ) ||
       r.bugType.toLowerCase().includes(search.toLowerCase()) ||
@@ -203,7 +203,7 @@ if (loading) return <Loader />
         <div className="flex items-center gap-6 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <User className="h-4 w-4" />
-            <span>{report.usernames.join(", ")}</span>
+            <span>{report?.hackerNames?.join(", ") || "Unknown"}</span>
           </div>
           <div className="flex items-center gap-1">
             <Shield className="w-4 h-4" /> {report.companyName}

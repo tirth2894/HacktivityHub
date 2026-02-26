@@ -50,8 +50,8 @@ export interface Report {
   programId: string;
   programName?: string;
 
-  hackerName?: string[];
-  hackerIds?: string[];
+  hackerNames: string[];
+  hackerIds: string[];
 
   affectedEndpoints?: string[];
   evidence?: string[];
@@ -169,11 +169,11 @@ export default function Page() {
     fetchReports();
   }, []);
   function getReporterName(report: Report): string {
-    if (Array.isArray(report.hackerName)) {
-      return report.hackerName.join(', ');
+    if (Array.isArray(report.hackerNames) && report.hackerNames.length > 0) {
+      return report.hackerNames.join(', ');
     }
-    if (typeof report.hackerName === 'string') {
-      return report.hackerName;
+    if (typeof report.hackerNames === 'string') {
+      return report.hackerNames;
     }
     return 'Unknown';
   }
@@ -184,8 +184,8 @@ export default function Page() {
     r.title?.toLowerCase().includes(search.toLowerCase()) ||
     r.bugType?.toLowerCase().includes(search.toLowerCase()) ||
     r.companyName?.toLowerCase().includes(search.toLowerCase()) ||
-    (Array.isArray(r.hackerName) &&
-      r.hackerName.some((name) =>
+    (Array.isArray(r.hackerNames) &&
+      r.hackerNames.some((name) =>
         name?.toLowerCase().includes(search.toLowerCase())
       ))
   );
@@ -374,7 +374,7 @@ export default function Page() {
                   <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm text-muted-foreground">
                     <div className="flex items-center gap-1 sm:gap-2">
                       <User className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-                      <span className="truncate max-w-[100px] sm:max-w-none">{report.hackerName}</span>
+                      <span className="truncate max-w-[100px] sm:max-w-none">{getReporterName(report)}</span>
                     </div>
                     <div className="flex items-center gap-1">
                       <Shield className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />

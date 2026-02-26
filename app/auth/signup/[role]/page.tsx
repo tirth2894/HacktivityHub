@@ -84,10 +84,11 @@ export default function SignupForm() {
         }
 
       } else {
-        console.error("Signup failed:", data.message);
+        // console.error("Signup failed:", data.message);
+        setMessage(data.message || "Signup failed. Please try again.");
       }
     } catch (error) {
-      console.error("An unexpected error occurred:", error);
+      console.log("An unexpected error occurred:", error);
       setMessage("An unexpected error occurred. Please try again.");
     } finally {
       setIsLoading(false);
@@ -145,7 +146,7 @@ useEffect(() => {
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
+              <Label htmlFor="name">Username</Label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
                 <Input

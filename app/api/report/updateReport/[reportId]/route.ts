@@ -17,7 +17,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ reportI
 
     const { reportId } = await context.params;
     const body = await req.json();
-
+    console.log("Received update for report ID:", reportId, "with body:", body);
     //-----------------------------------------------
     // UTIL 1: Convert timestamp objects
     //-----------------------------------------------
@@ -65,72 +65,97 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ reportI
     delete data.id;
 
 
-    //-----------------------------------------------
-    // Reputation change based on status
-    //-----------------------------------------------
-    let reputationDelta = 0;
-
-    if (data.status.toLowerCase() === "resolved" && data.severity.toLowerCase() === "critical") {
-      reputationDelta = 40;
-    }
-    else if (data.status.toLowerCase() === "resolved" && data.severity.toLowerCase() === "high") {
-      reputationDelta = 30;
-    }
-    else if (data.status.toLowerCase() === "resolved" && data.severity.toLowerCase() === "medium") {
-      reputationDelta = 20;
-    }
-    else if (data.status.toLowerCase() === "resolved" && data.severity.toLowerCase() === "low") {
-      reputationDelta = 10;
-    }
-    else if (data.status.toLowerCase() === "not applicable") {
-      reputationDelta = -5;
-    }
-
-    // Apply to report
-    if (reputationDelta !== 0) {
-      data.reputationChange = reputationDelta;
-    }
 
     //-----------------------------------------------
     // Firestore update
     //-----------------------------------------------
-    const ref = db.collection("reports").doc(reportId);
-    await ref.set(data, { merge: true });
+
+    // const ref = db.collection("reports").doc(reportId);
+    // await ref.set(data, { merge: true });
+
+    //-----------------------------------------------
+    // Fetch existing report from DB
+    //-----------------------------------------------
+    const reportRef = db.collection("reports").doc(reportId);
+    const reportSnap = await reportRef.get();
+
+    if (!reportSnap.exists) {
+      return new Response(JSON.stringify({ error: "Report not found" }), { status: 404 });
+    }
+
+    const existingReport = reportSnap.data();
+
+    console.log("Existing Report Data:", existingReport);
+
+    //-----------------------------------------------
+    // Reputation change based on status
+    //-----------------------------------------------
+    const oldStatus = existingReport?.status?.toLowerCase();
+    const newStatus = data.status?.toLowerCase();
+    console.log("Old Status:", oldStatus, "New Status:", newStatus)
+
+    let reputationDelta = 0;
+
+    // Case 1: Becoming Resolved
+    if (oldStatus !== "resolved" && newStatus === "resolved") {
+
+      const severity = existingReport?.severity?.toLowerCase();
+      const Severity = existingReport?.Severity?.toLowerCase();
+
+      if (severity === "critical" || Severity === "critical") reputationDelta = 40;
+      else if (severity === "high" || Severity === "high") reputationDelta = 30;
+      else if (severity === "medium" || Severity === "medium") reputationDelta = 20;
+      else if (severity === "low" || Severity === "low") reputationDelta = 10;
+    }
+    // Case 2: Becoming Not Applicable
+    if (oldStatus !== "not applicable" && newStatus === "not applicable") {
+      reputationDelta = -5;
+    }
 
     //-----------------------------------------------
     // Update hacker reward & reputation points
     //-----------------------------------------------
-    if (
-      Array.isArray(data.hackerIds) &&
-      data.hackerIds.length > 0
-    ) {
-      const hackerId = data.hackerIds[0];
-      const hackerRef = db.collection("Hackers").doc(hackerId);
 
-      const hackerUpdate: any = {
-        updatedAt: Timestamp.now(),
-      };
+    if (reputationDelta !== 0 && Array.isArray(existingReport?.hackerIds)) {
 
-      // Reward points (only if present)
-      if (data.rewardPoints) {
-        hackerUpdate.rewardPoints = FieldValue.increment(Number(data.rewardPoints));
-      }
+      const hackerIds = existingReport.hackerIds;
+      const totalHackers = hackerIds.length;
 
-      // Reputation change (Resolved / Not Applicable)
-      if (reputationDelta !== 0) {
-        hackerUpdate.reputationPoints = FieldValue.increment(reputationDelta);
-      }
+      const totalReward = Number(data.rewardPoints) || 0;
+      const rewardPerHacker = totalHackers > 0
+        ? Math.floor(totalReward / totalHackers)
+        : 0;
 
-      // Only write if something actually changes
-      if (Object.keys(hackerUpdate).length > 1) {
-        await hackerRef.set(hackerUpdate, { merge: true });
-      }
+      const batch = db.batch();
+
+      hackerIds.forEach((hackerId: string) => {
+
+        const hackerRef = db.collection("Hackers").doc(hackerId);
+
+        const hackerUpdate: any = {
+          updatedAt: Timestamp.now(),
+        };
+
+        if (rewardPerHacker > 0) {
+          hackerUpdate.rewardPoints = FieldValue.increment(rewardPerHacker);
+        }
+
+        if (reputationDelta !== 0) {
+          hackerUpdate.reputationPoints = FieldValue.increment(reputationDelta);
+        }
+
+        batch.set(hackerRef, hackerUpdate, { merge: true });
+
+      });
+
+      await batch.commit();
     }
+
     //-----------------------------------------------
     // Update global rank based on rewardPoints
     // ONLY when rewardPoints > 0
     //-----------------------------------------------
-    if (data.status.toLowerCase() === "resolved") {
+    if (oldStatus !== "resolved" && newStatus === "resolved" && Number(data.rewardPoints) > 0) {
 
       if (Number(data.rewardPoints) > 0) {
         const hackersSnap = await db
@@ -155,6 +180,10 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ reportI
 
     }
 
+    if (reputationDelta !== 0) {
+      data.reputationChange = reputationDelta;
+    }
+    await reportRef.set(data, { merge: true });
 
 
     return new Response(JSON.stringify({ success: true, id: reportId }), { status: 200 });
