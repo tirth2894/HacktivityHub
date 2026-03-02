@@ -35,6 +35,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 import { format } from 'date-fns';
+import { useSession } from "next-auth/react"
+import { useParams } from "next/navigation"
+
 type Report = {
   id: number;
   title: string;
@@ -69,11 +72,34 @@ export default function HackerDashboard() {
   const [hackerReports, setHackerReports] = useState<Report[]>([]);
   const [recentReports, setRecentReports] = useState<Report[]>([]);
 
+  const { data: session, status } = useSession()
 
+  const id = session?.user?.id as string
+
+  console.log("Viewing profile:", session?.user?.id)
+  const isOwner = session?.user?.id === id
+
+  useEffect(() => {
+    if (status === "loading") return;
+
+    // Not logged in
+    if (!session) {
+      router.replace("/auth/login");
+      return;
+    }
+
+    // Logged in but trying to access someone else's dashboard
+    if (session.user.id !== id) {
+      router.replace("/auth/login");
+      return;
+    }
+
+  }, [session, status, id, router]);
+  
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const res = await fetch("/api/hacker/viewHacker");
+        const res = await fetch(`/api/hacker/viewHacker/${id}`);
         if (!res.ok) throw new Error("Failed to fetch profile");
         const data = await res.json();
         setProfile(data);
@@ -89,7 +115,7 @@ export default function HackerDashboard() {
   useEffect(() => {
     const fetchReports = async () => {
       try {
-        const res = await fetch('/api/report/viewReport/viewHackerReports');
+        const res = await fetch(`/api/report/viewReport/viewHackerReports/${id}`);
         const data = await res.json();
         setHackerReports(data);
         console.log(data);
@@ -315,10 +341,10 @@ export default function HackerDashboard() {
                           <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <XAxis 
-                        dataKey="month" 
+                      <XAxis
+                        dataKey="month"
                       />
-                      <YAxis 
+                      <YAxis
                       />
                       <Tooltip
                         contentStyle={{
@@ -397,14 +423,14 @@ export default function HackerDashboard() {
                         />
                       </Pie>
 
-                      <Tooltip 
-                        contentStyle={{ 
-                          backgroundColor: "var(--card)", 
-                          border: "1px solid var(--foreground)", 
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--card)",
+                          border: "1px solid var(--foreground)",
                           borderRadius: "6px",
-                          fontSize:"12px"
-                        }} 
-                        itemStyle={{ color: "var(--primary)", fontWeight: 500 }} 
+                          fontSize: "12px"
+                        }}
+                        itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
                       />
                     </PieChart>
                   </ResponsiveContainer>
@@ -417,26 +443,26 @@ export default function HackerDashboard() {
                   <EmptyChartState message="Not enough data to display vulnerabilities" />
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart 
-                      layout="horizontal" 
-                      data={topVulnerabilities} 
+                    <BarChart
+                      layout="horizontal"
+                      data={topVulnerabilities}
                       margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
                     >
-                      <XAxis 
-                        dataKey="title" 
+                      <XAxis
+                        dataKey="title"
                       />
-                      <YAxis 
-                        
+                      <YAxis
+
                       />
-                      <Tooltip 
-                        contentStyle={{ 
-                          backgroundColor: "var(--card)", 
-                          border: "1px solid var(--foreground)", 
-                          padding: "6px 10px", 
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--card)",
+                          border: "1px solid var(--foreground)",
+                          padding: "6px 10px",
                           fontSize: "12px",
                           borderRadius: "6px"
-                        }} 
-                        itemStyle={{ color: "var(--primary)", fontWeight: 500 }} 
+                        }}
+                        itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
                       />
                       <Bar dataKey="count" fill="var(--primary)" radius={[6, 6, 0, 0]} />
                     </BarChart>
@@ -450,27 +476,27 @@ export default function HackerDashboard() {
                   <EmptyChartState message="Not enough data to display severity distribution" />
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart 
-                      layout="vertical" 
-                      data={vulnerabilitySeverityArray} 
+                    <BarChart
+                      layout="vertical"
+                      data={vulnerabilitySeverityArray}
                       margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
                     >
-                      <XAxis 
-                        type="number" 
+                      <XAxis
+                        type="number"
                       />
-                      <YAxis 
-                        dataKey="severity" 
-                        type="category" 
+                      <YAxis
+                        dataKey="severity"
+                        type="category"
                       />
-                      <Tooltip 
-                        contentStyle={{ 
-                          backgroundColor: "var(--card)", 
-                          border: "1px solid var(--foreground)", 
-                          padding: "6px 10px", 
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--card)",
+                          border: "1px solid var(--foreground)",
+                          padding: "6px 10px",
                           fontSize: "12px",
                           borderRadius: "6px"
-                        }} 
-                        itemStyle={{ color: "var(--primary)", fontWeight: 500 }} 
+                        }}
+                        itemStyle={{ color: "var(--primary)", fontWeight: 500 }}
                       />
                       <Bar dataKey="count" fill="var(--primary)" radius={[0, 6, 6, 0]} />
                     </BarChart>
@@ -518,11 +544,11 @@ export default function HackerDashboard() {
                   </TableHeader>
                   <TableBody>
                     {paginatedReports.map((report, i) => (
-                      <TableRow 
-                        key={report.id} 
+                      <TableRow
+                        key={report.id}
                         onClick={() => {
                           router.push(`/hacker/report/${report.id}`)
-                        }} 
+                        }}
                         className="hover:bg-accent cursor-pointer"
                       >
                         <TableCell className="text-xs sm:text-sm whitespace-nowrap">
@@ -538,40 +564,38 @@ export default function HackerDashboard() {
                         </TableCell>
                         <TableCell>
                           <span
-                            className={`text-xs sm:text-sm font-medium flex items-center gap-1 whitespace-nowrap ${
-                              report.rewardPoints > 0 
-                                ? "text-green-600" 
-                                : report.rewardPoints < 0 
-                                ? "text-red-600" 
-                                : "text-muted-foreground"
-                            }`}
+                            className={`text-xs sm:text-sm font-medium flex items-center gap-1 whitespace-nowrap ${report.rewardPoints > 0
+                                ? "text-green-600"
+                                : report.rewardPoints < 0
+                                  ? "text-red-600"
+                                  : "text-muted-foreground"
+                              }`}
                           >
-                            {report.rewardPoints > 0 
-                              ? `+${report.rewardPoints}` 
-                              : report.rewardPoints < 0 
-                              ? `${report.rewardPoints}` 
-                              : "0"}
+                            {report.rewardPoints > 0
+                              ? `+${report.rewardPoints}`
+                              : report.rewardPoints < 0
+                                ? `${report.rewardPoints}`
+                                : "0"}
                           </span>
                         </TableCell>
                         <TableCell className="flex items-center gap-1">
                           <span
-                            className={`text-xs sm:text-sm font-medium flex items-center gap-1 whitespace-nowrap ${
-                              report.reputationChange > 0 
-                                ? "text-green-600" 
-                                : report.reputationChange < 0 
-                                ? "text-red-600" 
-                                : "text-muted-foreground"
-                            }`}
+                            className={`text-xs sm:text-sm font-medium flex items-center gap-1 whitespace-nowrap ${report.reputationChange > 0
+                                ? "text-green-600"
+                                : report.reputationChange < 0
+                                  ? "text-red-600"
+                                  : "text-muted-foreground"
+                              }`}
                           >
-                            {report.reputationChange > 0 
-                              ? `+${report.reputationChange}` 
-                              : report.reputationChange < 0 
-                              ? `${report.reputationChange}` 
-                              : "0"}
+                            {report.reputationChange > 0
+                              ? `+${report.reputationChange}`
+                              : report.reputationChange < 0
+                                ? `${report.reputationChange}`
+                                : "0"}
                           </span>
                         </TableCell>
                         <TableCell className="text-xs sm:text-sm whitespace-nowrap">
-                          {report.updatedAt 
+                          {report.updatedAt
                             ? new Date(report.updatedAt._seconds * 1000)?.toLocaleDateString()
                             : 'N/A'}
                         </TableCell>
@@ -589,11 +613,11 @@ export default function HackerDashboard() {
             {/* Pagination */}
             {filteredReports.length > 0 && (
               <div className="flex items-center justify-center gap-3 sm:gap-4 pt-4">
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  disabled={page === 1} 
-                  onClick={() => setPage((p) => p - 1)} 
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  disabled={page === 1}
+                  onClick={() => setPage((p) => p - 1)}
                   className="h-8 w-8"
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -601,11 +625,11 @@ export default function HackerDashboard() {
                 <span className="text-xs sm:text-sm">
                   Page {page} of {totalPages}
                 </span>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  disabled={page === totalPages} 
-                  onClick={() => setPage((p) => p + 1)} 
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  disabled={page === totalPages}
+                  onClick={() => setPage((p) => p + 1)}
                   className="h-8 w-8"
                 >
                   <ChevronRight className="h-4 w-4" />

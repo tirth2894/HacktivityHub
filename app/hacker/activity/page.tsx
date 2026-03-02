@@ -15,7 +15,8 @@ import Image from "next/image";
 import { ArrowDown, ExternalLink, Plus, Send } from "lucide-react";
 import { Timestamp } from "firebase-admin/firestore";
 import { fetchMessages, ChatMessage } from "@/lib/fetchMessages";
-
+import { useSession } from "next-auth/react"
+import { useParams } from "next/navigation"
 
 
 // Report type
@@ -55,6 +56,14 @@ export interface Report {
 };
 
 export default function ActivityPage() {
+
+ const { data: session, status } = useSession()
+
+  const id = session?.user?.id as string
+
+  console.log("Viewing profile:", session?.user?.id)
+  const isOwner = session?.user?.id === id
+
   function parseTimestamp(timestamp: any): string {
     if (
       typeof timestamp === 'object' &&
@@ -153,7 +162,7 @@ export default function ActivityPage() {
   useEffect(() => {
     const fetchReports = async () => {
       try {
-        const res = await fetch('/api/report/viewReport/viewHackerReports');
+        const res = await fetch(`/api/report/viewReport/viewHackerReports/${id}`);
 
         if (!res.ok) {
           throw new Error(`Error ${res.status}: ${await res.text()}`);

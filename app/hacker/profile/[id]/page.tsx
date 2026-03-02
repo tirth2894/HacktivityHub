@@ -18,6 +18,8 @@ import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { useEffect, useState } from "react";
 import { Timestamp } from "firebase-admin/firestore";
+import { useSession } from "next-auth/react"
+import { useParams } from "next/navigation"
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 type HackerProfile = {
@@ -33,6 +35,7 @@ type HackerProfile = {
   rewardPoints: number;
   badges: string[];
   rank: number;
+  isOwner?: boolean;
 };
 
 type Report = {
@@ -44,6 +47,7 @@ type Report = {
   programName?: string; // optional to map program/company names
 };
 export default function HackerProfile() {
+  
   const [hacker, setHacker] = useState<HackerProfile | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [loading, setLoading] = useState(true);
@@ -61,6 +65,20 @@ export default function HackerProfile() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
 
+  const { data: session } = useSession()
+  // const { username } = useParams()
+
+  // const currentUserId = session?.user?.id
+  // const isOwner = currentUserId === id
+
+  // console.log("Viewing:", id)
+  // console.log("Logged in as:", currentUserId)
+  // console.log("Is Owner:", isOwner)
+   const params = useParams()
+  const id = params?.id as string
+
+  console.log("Viewing profile:", id)
+  const isOwner = session?.user?.id === id
 
   const handleChangePassword = async () => {
     if (changingPassword) return;
@@ -116,7 +134,7 @@ export default function HackerProfile() {
   useEffect(() => {
     const fetchHackerProfile = async () => {
       try {
-        const res = await fetch(`/api/hacker/viewHacker`);
+       const res = await fetch(`/api/hacker/viewHacker/${id}`);
         if (!res.ok) throw new Error("Failed to fetch hacker profile");
 
         const data = await res.json();
@@ -136,7 +154,7 @@ export default function HackerProfile() {
   useEffect(() => {
     const fetchReports = async () => {
       try {
-        const res = await fetch(`/api/report/viewReport/viewHackerReports`);
+        const res = await fetch(`/api/report/viewReport/viewHackerReports/${id}`);
         if (!res.ok) throw new Error("Failed to fetch reports");
 
         const allReports: Report[] = await res.json();
@@ -245,8 +263,8 @@ export default function HackerProfile() {
               {hacker?.username || "Anonymous"}
             </h2>
             <p className="text-muted-foreground flex items-center gap-2 text-xs sm:text-sm break-all text-center max-w-full px-2">
-              <Mail className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" /> 
-              <span className="truncate">{hacker?.email || "No email"}</span>
+               {hacker?.isOwner && <Mail className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" /> }
+              {hacker?.isOwner && <span className="truncate">{hacker?.email || "No email"}</span>}
             </p>
 
             <Separator className="my-3 sm:my-4 w-full" />
@@ -262,7 +280,7 @@ export default function HackerProfile() {
             </div>
           </div>
           <div className="flex flex-col gap-3 sm:gap-4 mt-auto w-full">
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+             {hacker?.isOwner && <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="w-full py-3 sm:py-4 gap-2 text-sm sm:text-base">
                   Edit Profile
@@ -297,8 +315,8 @@ export default function HackerProfile() {
                   </Button>
                 </DialogFooter>
               </DialogContent>
-            </Dialog>
-            <Dialog open={isChangePasswordDialogOpen} onOpenChange={setIsChangePasswordDialogOpen}>
+            </Dialog>}
+             {hacker?.isOwner && <Dialog open={isChangePasswordDialogOpen} onOpenChange={setIsChangePasswordDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="w-full py-3 sm:py-4 gap-2 text-sm sm:text-base">
                   Change Password
@@ -340,7 +358,7 @@ export default function HackerProfile() {
                   </Button>
                 </DialogFooter>
               </DialogContent>
-            </Dialog>
+            </Dialog>}
             <Button variant="destructive" size="sm" className="w-full py-3 sm:py-4 gap-2 text-sm sm:text-base" onClick={() => signOut({ callbackUrl: "/" })} >
               Log out
             </Button>
@@ -390,7 +408,7 @@ export default function HackerProfile() {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs sm:text-sm text-muted-foreground">No special thanks to display yet. Participate in more programs to earn rewards!</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">No special thanks received yet. </p>
               )}
             </div>
           </Card>

@@ -4,21 +4,26 @@ import { getToken } from 'next-auth/jwt';
 import { User } from '@/models/user';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-export async function GET(req: NextRequest) {
+export async function GET(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+
   try {
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
     console.log(token);
     if (!token) {
       return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
     }
-
-    const userId = token.id || token.sub;
-    if (!userId) {
+    const params = await context.params;
+    const { id } = params;
+    // const userId = token.id || token.sub;
+    if (!id) {
       return NextResponse.json({ message: 'User ID not found in token' }, { status: 401 });
     }
 
     // Validate requesting user
-    const userSnap = await db.collection('Users').doc(userId).get();
+    const userSnap = await db.collection('Users').doc(id).get();
     if (!userSnap.exists) {
       return NextResponse.json({ message: 'User not found' }, { status: 404 });
     }
@@ -35,8 +40,8 @@ export async function GET(req: NextRequest) {
     // Query reports where hackerId == userId or hackerIds contains userId
     const reportsRef = db.collection('reports');
     const [snap1, snap2] = await Promise.all([
-      reportsRef.where('hackerId', '==', userId).get(),
-      reportsRef.where('hackerIds', 'array-contains', userId).get()
+      reportsRef.where('hackerId', '==', id).get(),
+      reportsRef.where('hackerIds', 'array-contains', id).get()
     ]);
 
     const reportsMap = new Map<string, any>();
@@ -115,7 +120,7 @@ export async function GET(req: NextRequest) {
 
     // --- Attach hackerName, programName, and companyName to each report ---
     const enrichedReports = reports.map((report) => {
-      const currentHackerId = userId;
+      const currentHackerId = id;
       const currentHackerName =
         hackerIdToName[currentHackerId] || 'Unknown Hacker';
       const hackerNames = Array.isArray(report.hackerIds)
@@ -136,7 +141,7 @@ export async function GET(req: NextRequest) {
         hackerNames,
         programName,
         companyName,
-        currentHackerId,      
+        currentHackerId,
         currentHackerName,
       };
     });

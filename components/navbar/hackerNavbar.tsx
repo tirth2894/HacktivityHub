@@ -10,22 +10,29 @@ import {
   LayoutDashboard,
   User,
   X,
-  FileText 
+  FileText
 } from "lucide-react"; // updated icons
 import Link from "next/link";
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
-
+  const { data: session } = useSession();
   const navItems = [
-    { name: "Profile", href: "/hacker/profile", icon: User },
+    {
+      name: "Profile",
+      href: session?.user?.id
+        ? `/hacker/profile/${session.user.id}`
+        : "/auth/login",
+      icon: User
+    },
     { name: "Dashboard", href: "/hacker/dashboard", icon: LayoutDashboard },
     { name: "Programs", href: "/hacker/program", icon: Building2 },
     { name: "Activity", href: "/hacker/activity", icon: Activity },
-    { name: "Reports", href: "/hacker/report", icon: FileText  },
+    { name: "Reports", href: "/hacker/report", icon: FileText },
     { name: "LeaderBoard", href: "/hacker/leaderboard", icon: Trophy },
   ];
 
@@ -45,7 +52,7 @@ export default function Navbar() {
                     className={cn(
                       "text-foreground hover:bg-primary/20 hover:text-primary transition-all duration-300 flex items-center gap-2 px-4 py-2",
                       isActive &&
-                        "bg-primary/20 text-primary"
+                      "bg-primary/20 text-primary"
                     )}
                   >
                     <item.icon className="h-5 w-5" />

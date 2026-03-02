@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider"
+import Providers from "./providers"
 
 export const metadata: Metadata = {
   title: "Create Next App",
@@ -10,14 +11,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
-    <>
-      <html lang="en" suppressHydrationWarning>
-        <head />
-        <body>
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        <Providers>
           <ThemeProvider
             attribute="class"
             defaultTheme="system"
@@ -26,8 +26,8 @@ export default function RootLayout({
           >
             {children}
           </ThemeProvider>
-        </body>
-      </html>
-    </>
+        </Providers>
+      </body>
+    </html>
   );
 }

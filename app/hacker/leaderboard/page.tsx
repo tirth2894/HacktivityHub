@@ -18,6 +18,8 @@ import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { cn } from "@/lib/utils"
 import { ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react"
+import { useRouter } from "next/navigation";
+
 
 type Hacker = {
   id: string
@@ -56,6 +58,7 @@ export default function LeaderboardPage() {
   const filteredData = leaderboard.filter((hacker) =>
     hacker.username.toLowerCase().includes(search.toLowerCase())
   )
+const router = useRouter();
 
 
   useEffect(() => {
@@ -87,6 +90,7 @@ export default function LeaderboardPage() {
     }
   }
 
+ 
   return (
     <div className="p-3 sm:p-4 lg:p-6 max-w-7xl mx-auto space-y-4 sm:space-y-6 lg:space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
@@ -149,9 +153,10 @@ export default function LeaderboardPage() {
                       </Avatar>
                       <span
                         className={cn(
-                          "font-medium",
-                          hacker.isCurrentUser && "text-primary font-semibold"
+                          "font-medium cursor-pointer",
+                          hacker.isCurrentUser && "text-primary font-semibold cursor-pointer"
                         )}
+                         onClick={() => router.push(`/hacker/profile/${hacker.id}`)}
                       >
                         {hacker.username}
                       </span>
@@ -222,7 +227,8 @@ export default function LeaderboardPage() {
                         </AvatarFallback>
                       </Avatar>
 
-                      <span className="font-semibold text-primary">
+                      <span className="font-semibold text-primary cursor-pointer"
+                      onClick={() => router.push(`/hacker/profile/${currentUser.id}`)}>
                         {currentUser.username}
                       </span>
                     </div>

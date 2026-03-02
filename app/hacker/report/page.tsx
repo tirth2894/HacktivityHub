@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Timestamp } from "firebase-admin/firestore";
+import { useSession } from "next-auth/react"
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 type FirestoreTimestamp = {
@@ -92,6 +93,13 @@ export default function Page() {
 
   //   return 'Not resolved yet';
   // }
+
+   const { data: session, status } = useSession()
+  
+    const id = session?.user?.id as string
+  
+    console.log("Viewing profile:", session?.user?.id)
+    const isOwner = session?.user?.id === id
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState("date"); // default sorting
@@ -107,7 +115,7 @@ export default function Page() {
   useEffect(() => {
     const fetchReports = async () => {
       try {
-        const res = await fetch('/api/report/viewReport/viewHackerReports');
+        const res = await fetch(`/api/report/viewReport/viewHackerReports/${id}`);
 
         if (!res.ok) {
           throw new Error(`Error ${res.status}: ${await res.text()}`);
