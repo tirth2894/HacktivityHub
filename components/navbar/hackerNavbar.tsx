@@ -20,7 +20,10 @@ import { usePathname } from "next/navigation";
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
-  const { data: session } = useSession();
+  const { data: session,status } = useSession();
+  if  (status === "loading") {
+    return null; 
+  }
   const navItems = [
     {
       name: "Profile",
