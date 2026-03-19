@@ -72,7 +72,7 @@ export async function GET(
   if (!token) {
     return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
   }
-
+  const role = token.role;
   // 2. Extract programId
   const { programId } = await context.params;
   if (typeof programId !== 'string' || !programId) {
@@ -115,13 +115,50 @@ export async function GET(
       }
     });
 
+    let privateHackers: { userId: string; username: string }[] = [];
+    if (role === 'company') {
+      const privateSnap = await db
+        .collection('privateProgram')
+        .where('programId', '==', programId)
+        .get();
+
+      if (!privateSnap.empty) {
+        const privateData = privateSnap.docs[0].data();
+
+        const hackerIds: string[] = privateData.hackerIds || [];
+
+        // Fetch hacker details
+        const hackerPromises = hackerIds.map(async (id) => {
+          const userDoc = await db.collection('Users').doc(id).get();
+
+          if (userDoc.exists) {
+            const userData = userDoc.data() as User;
+            return {
+              userId: id,
+              username: userData.username || 'Unknown',
+            };
+          }
+
+          return null;
+        });
+
+        const hackers = await Promise.all(hackerPromises);
+
+        // Remove null values
+        privateHackers = hackers.filter(Boolean) as {
+          userId: string;
+          username: string;
+        }[];
+      }
+    }
     // 6. Return combined result
     return NextResponse.json({
       ...programData,
       programId,
       companyName,
       rewardsPaid,
-     
+      privateHackers
+
     });
   } catch (error) {
     console.error('Error fetching program:', error);

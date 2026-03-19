@@ -19,6 +19,9 @@ import {
   ChevronLeft,
   Users,
   AlertTriangle,
+  Globe,
+  Target,
+  Zap,
 } from "lucide-react"
 import Link from "next/link"
 import { Award } from "lucide-react"
@@ -44,7 +47,7 @@ type RewardSummary = {
   low: RewardRange;
 };
 // Program type
-type Program = {
+interface Program {
   id: string
   title: string
   visibility: "Public" | "Private" | "VDP"
@@ -58,6 +61,10 @@ type Program = {
   focusAreas: string
   rules: string
   rewardSummary: RewardSummary;
+  privateHackers?: {
+    userId: string
+    username: string
+  }[]
 }
 
 
@@ -227,7 +234,7 @@ export default function ProgramDetailPage() {
 
           <section>
             <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-2">
-              <Users className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500 flex-shrink-0" /> Scope
+              <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500 flex-shrink-0" />Scope
             </h3>
             <ul className="list-disc pl-4 sm:pl-6 space-y-1 text-xs sm:text-sm text-muted-foreground">
               {program.scope
@@ -241,7 +248,7 @@ export default function ProgramDetailPage() {
 
           <section>
             <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-2">
-              <Users className="w-4 h-4 sm:w-5 sm:h-5 text-purple-500 flex-shrink-0" /> Focus Areas
+              <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-purple-500 flex-shrink-0" />Focus Areas
             </h3>
             <ul className="list-disc pl-4 sm:pl-6 space-y-1 text-xs sm:text-sm text-muted-foreground">
               {program.focusAreas
@@ -270,6 +277,27 @@ export default function ProgramDetailPage() {
               </pre>
             </div>
           </section>
+          {program.visibility.toLocaleLowerCase() === "private" && (program.privateHackers?.length ?? 0) > 0 && (
+            <section>
+              <h3 className="text-base sm:text-lg font-semibold flex items-center gap-2 mb-2">
+                <Users className="w-4 h-4 sm:w-5 sm:h-5 text-green-700 flex-shrink-0" />
+                Hackers
+              </h3>
+
+              <ul className="list-disc pl-4 sm:pl-6 space-y-1 text-xs sm:text-sm text-muted-foreground">
+                {program?.privateHackers?.map((hacker, i) => (
+                  <li key={i}>
+                    <Link
+                      href={`/hacker/profile/${hacker.userId}`}
+                      className="inline-block px-3 py-1  text-green-700 text-xs sm:text-sm font-medium hover:text-green-900 rounded-md transition-colors duration-200"
+                    >
+                      {hacker.username}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </CardContent>
       </Card>
     </div>

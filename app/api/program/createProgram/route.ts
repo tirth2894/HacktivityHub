@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
     }
     const companyId = token.id;
     const body = await req.json();
-    const { title, description, scope, rules, critical, high, medium, low, visibility, status, focusAreas, website } = body;
+    const { title, description, scope, rules, critical, high, medium, low, visibility, status, focusAreas, website, invitedHackers = [] } = body;
 
     // Basic validation for required fields
     if (
@@ -116,7 +116,13 @@ export async function POST(req: NextRequest) {
 
     // Add the new program to the 'program' collection
     await db.collection('program').doc(newProgram.programId).set(newProgram);
-
+    if (visibility.toLowerCase() === "private") {
+      await db.collection("privateProgram").doc(newProgram.programId).set({
+        programId: newProgram.programId,
+        hackerIds: invitedHackers,
+        createdAt: Timestamp.now(),
+      });
+    }
     return NextResponse.json({ program: newProgram }, { status: 201 });
   } catch (error) {
     console.error('Error creating program:', error);

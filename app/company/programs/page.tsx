@@ -92,6 +92,14 @@ interface Program {
   updatedAt?: Date;
 }
 
+interface Hacker {
+  id: string
+  username: string
+  rewardPoints: number
+  reportsCount: number
+  isCurrentUser: boolean
+  rank: number
+}
 export default function ProgramsPage() {
 
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -137,6 +145,9 @@ export default function ProgramsPage() {
   const [addingProgram, setAddingProgram] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [hackers, setHackers] = useState<Hacker[]>([])
+  const [isHackerDialogOpen, setIsHackerDialogOpen] = useState(false);
+  const [selectedHackers, setSelectedHackers] = useState<Hacker[]>([]);
 
 
 
@@ -179,6 +190,8 @@ export default function ProgramsPage() {
     if (addingProgram) return;
 
     setAddingProgram(true);
+   const hackerIds = selectedHackers?.map((h) => h.id) ?? [];
+    console.log("Selected hackers to invite:", hackerIds);
     try {
       // Prepare payload
       const payload = {
@@ -194,6 +207,7 @@ export default function ProgramsPage() {
         low: addForm.lowReward,
         visibility: addForm.visibility,
         status: addForm.status,
+        invitedHackers: hackerIds
       };
 
       const res = await fetch("/api/program/createProgram", {
@@ -396,8 +410,16 @@ export default function ProgramsPage() {
 
   // if (loading) return <p className="text-center">Loading programs...</p>;
   // if (error) return <p className="text-center text-red-500">{error}</p>;
+  const handleAddHackers = async () => {
+    const res = await fetch('/api/hacker/viewHacker/viewAllHackers');
+    const data = await res.json();
+    setHackers(Array.isArray(data.leaderboard) ? data.leaderboard : []);
+    console.log(data);
+    setIsHackerDialogOpen(true);
+  };
+
   return (
-   <div className="container p-3 sm:p-4 lg:p-6 max-w-5xl mx-auto space-y-4 sm:space-y-6">
+    <div className="container p-3 sm:p-4 lg:p-6 max-w-5xl mx-auto space-y-4 sm:space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6 space-y-3 sm:space-y-0">
         <h1 className="text-2xl sm:text-3xl text-primary font-bold">Programs</h1>
@@ -604,29 +626,146 @@ export default function ProgramsPage() {
                   </div>
                   <div>
                     <Label className="mb-1 block text-sm">Visibility</Label>
-                    <Select
-                      value={addForm.visibility}
-                      onValueChange={(value) =>
-                        setAddForm((prev) => ({ ...prev, visibility: value }))
-                      }
-                    >
-                      <SelectTrigger className="text-sm">
-                        <SelectValue placeholder="Select Visibility" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Public">Public</SelectItem>
-                        <SelectItem value="Private">Private</SelectItem>
-                      </SelectContent>
-                    </Select>
+
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1">
+                        <Select
+                          value={addForm.visibility}
+                          onValueChange={(value) =>
+                            setAddForm((prev) => ({ ...prev, visibility: value }))
+                          }
+                        >
+                          <SelectTrigger className="text-sm w-full">
+                            <SelectValue placeholder="Select Visibility" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Public">Public</SelectItem>
+                            <SelectItem value="Private">Private</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Reserve space for button */}
+                      <div className="w-[120px]">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleAddHackers}
+                          className={`text-xs sm:text-sm w-full ${addForm.visibility === "Private" ? "visible" : "invisible"
+                            }`}
+                        >
+                          Add Hackers
+                        </Button>
+                      </div>
+                    </div>
                   </div>
                 </div>
+                {selectedHackers.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-4">
+                    {selectedHackers.map((hacker) => (
+                      <div
+                        key={hacker.id}
+                        className="flex items-center gap-2 bg-primary/20 text-primary  px-4 py-2 rounded-md text-sm"
+                      >
+                        {hacker.username}
 
+                        <button
+
+                          onClick={() =>
+                            setSelectedHackers((prev) =>
+                              prev.filter((h) => h.id !== hacker.id)
+                            )
+                          }
+                          className="text-primary font-bold hover:opacity-70"                    >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <Button
                   onClick={handleAddProgram}
                   disabled={addingProgram}
                   className="w-full bg-primary hover:bg-primary/90 text-white mt-4 text-sm"
                 >
                   {addingProgram ? "Adding..." : "Add Program"}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={isHackerDialogOpen} onOpenChange={setIsHackerDialogOpen}>
+            <DialogContent className="max-w-3xl bg-card text-foreground">
+              <DialogHeader>
+                <DialogTitle>Select Hackers</DialogTitle>
+              </DialogHeader>
+
+              <div className="max-h-[400px] overflow-y-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b">
+                      <th className="text-left py-2">Select</th>
+                      <th className="text-left py-2">Hacker</th>
+                      <th className="text-left py-2">Rank</th>
+                      <th className="text-left py-2">Points</th>
+                      <th className="text-left py-2">Reports</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {hackers.map((hacker) => (
+                      <tr
+                        key={hacker.id}
+                        className="border-b cursor-pointer hover:bg-muted/50"
+                        onClick={() => {
+                          const exists = selectedHackers.some((h) => h.id === hacker.id);
+
+                          if (exists) {
+                            setSelectedHackers((prev) => prev.filter((h) => h.id !== hacker.id));
+                          } else {
+                            setSelectedHackers((prev) => [...prev, hacker]);
+                          }
+                        }}
+                      >
+                        <td className="py-2">
+                          <input
+                            type="checkbox"
+                            checked={selectedHackers.some((h) => h.id === hacker.id)}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedHackers((prev) => {
+                                  if (prev.some((h) => h.id === hacker.id)) return prev;
+                                  return [...prev, hacker];
+                                });
+                              } else {
+                                setSelectedHackers((prev) =>
+                                  prev.filter((h) => h.id !== hacker.id)
+                                );
+                              }
+                            }}
+                          />
+                        </td>
+
+                        <td className="py-2">{hacker.username}</td>
+
+                        <td className="py-2">{hacker.rank}</td>
+
+                        <td className="py-2">{hacker.rewardPoints}</td>
+
+                        <td className="py-2">{hacker.reportsCount}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex justify-end gap-2 mt-4">
+                <Button variant="outline" onClick={() => setIsHackerDialogOpen(false)}>
+                  Cancel
+                </Button>
+
+                <Button onClick={() => setIsHackerDialogOpen(false)}>
+                  Add Selected
                 </Button>
               </div>
             </DialogContent>
