@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Card,
   CardContent,
@@ -41,7 +42,8 @@ export default function ProgramsPage() {
   const [programs, setPrograms] = useState<Program[]>([]);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [error, setError] = useState('');
-  
+  const [activeTab, setActiveTab] = useState("public");
+
   useEffect(() => {
     const fetchPrograms = async () => {
       try {
@@ -71,11 +73,29 @@ export default function ProgramsPage() {
       program.companyName.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const totalPages = Math.ceil(filteredPrograms.length / ITEMS_PER_PAGE);
+  const publicPrograms = filteredPrograms.filter(
+    (p) => p.visibility === "Public"
+  );
+
+  const privatePrograms = filteredPrograms.filter(
+    (p) => p.visibility === "Private"
+  );
+  const activePrograms =
+    activeTab === "private" ? privatePrograms : publicPrograms;
+
+  // const totalPages = Math.ceil(filteredPrograms.length / ITEMS_PER_PAGE);
+  // const startIndex = (page - 1) * ITEMS_PER_PAGE;
+  // const endIndex = startIndex + ITEMS_PER_PAGE;
+  // const currentPrograms = filteredPrograms.slice(startIndex, endIndex);
+
+  const totalPages = Math.ceil(activePrograms.length / ITEMS_PER_PAGE);
+
   const startIndex = (page - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
-  const currentPrograms = filteredPrograms.slice(startIndex, endIndex);
 
+  const currentPrograms = activePrograms.slice(startIndex, endIndex);
+
+ 
 
   return (
     <div className="p-3 sm:p-4 lg:p-6 max-w-7xl mx-auto space-y-4 sm:space-y-6 lg:space-y-8">
@@ -96,52 +116,112 @@ export default function ProgramsPage() {
       </div>
 
       {/* Programs Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
-        {currentPrograms.length > 0 ? (
-          currentPrograms.map((program) => (
-            <Link
-              href={`program/${program.programId}`}
-              key={program.programId}
-              className="h-full"
-            >
-              <Card className="h-full flex flex-col bg-card hover:text-primary text-card-foreground border-border transition-all cursor-pointer">
+      <Tabs
+        value={activeTab}
+        onValueChange={(val) => {
+          setActiveTab(val);
+          setPage(1); // reset page
+        }}
+      >
+        <TabsList className="mb-4 w-[300px]">
+          <TabsTrigger value="public">Public Programs</TabsTrigger>
+          <TabsTrigger value="private">Private Programs</TabsTrigger>
+        </TabsList>
 
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-xl font-semibold line-clamp-1">
-                    {program.title}
-                  </CardTitle>
-                  <p className="text-sm text-muted-foreground">
-                    by {program.companyName}
-                  </p>
-                </CardHeader>
+        {/* PUBLIC TAB */}
+        <TabsContent value="public">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+            {currentPrograms.length > 0 ? (
+              currentPrograms.map((program) => (
+                <Link
+                  href={`program/${program.programId}`}
+                  key={program.programId}
+                  className="h-full"
+                >
+                  <Card className="h-full flex flex-col bg-card hover:text-primary text-card-foreground border-border transition-all cursor-pointer hover:shadow-md">
 
-                <CardContent className="flex flex-col justify-between flex-grow">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-xl font-semibold line-clamp-1">
+                        {program.title}
+                      </CardTitle>
+                      <p className="text-sm text-muted-foreground">
+                        by {program.companyName}
+                      </p>
+                    </CardHeader>
 
-                  {/* Description */}
-                  <p className="text-foreground mb-4 line-clamp-2">
-                    {program.description}
-                  </p>
+                    <CardContent className="flex flex-col justify-between flex-grow">
+                      <p className="text-foreground mb-4 line-clamp-2">
+                        {program.description}
+                      </p>
 
-                  {/* Focus Areas */}
-                  <ul className="list-disc pl-6 text-muted-foreground space-y-1 line-clamp-3 overflow-hidden">
-                    {program.focusAreas
-                      ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
-                      .filter(Boolean)
-                      .map((item, i) => (
-                        <li key={i}>{item.trim()}</li>
-                      ))}
-                  </ul>
+                      <ul className="list-disc pl-6 text-muted-foreground space-y-1 line-clamp-3 overflow-hidden">
+                        {program.focusAreas
+                          ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
+                          .filter(Boolean)
+                          .map((item, i) => (
+                            <li key={i}>{item.trim()}</li>
+                          ))}
+                      </ul>
+                    </CardContent>
 
-                </CardContent>
-              </Card>
-            </Link>
-          ))
-        ) : (
-          <div className="col-span-full text-center py-10 text-muted-foreground">
-            No programs found.
+                  </Card>
+                </Link>
+              ))
+            ) : (
+              <div className="col-span-full text-center py-10 text-muted-foreground">
+                No public programs found.
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </TabsContent>
+
+        {/* PRIVATE TAB */}
+        <TabsContent value="private">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+            {currentPrograms.length > 0 ? (
+              currentPrograms.map((program) => (
+                <Link
+                  href={`program/${program.programId}`}
+                  key={program.programId}
+                  className="h-full"
+                >
+                  <Card className="h-full flex flex-col bg-card hover:text-primary text-card-foreground border-border transition-all cursor-pointer hover:shadow-md">
+
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-xl font-semibold line-clamp-1">
+                        {program.title}
+                      </CardTitle>
+                      <p className="text-sm text-muted-foreground">
+                        by {program.companyName}
+                      </p>
+                    </CardHeader>
+
+                    <CardContent className="flex flex-col justify-between flex-grow">
+                      <p className="text-foreground mb-4 line-clamp-2">
+                        {program.description}
+                      </p>
+
+                      <ul className="list-disc pl-6 text-muted-foreground space-y-1 line-clamp-3 overflow-hidden">
+                        {program.focusAreas
+                          ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
+                          .filter(Boolean)
+                          .map((item, i) => (
+                            <li key={i}>{item.trim()}</li>
+                          ))}
+                      </ul>
+                    </CardContent>
+
+                  </Card>
+                </Link>
+              ))
+            ) : (
+              <div className="col-span-full text-center py-10 text-muted-foreground">
+                No private programs found.
+              </div>
+            )}
+          </div>
+        </TabsContent>
+      </Tabs>
 
 
       {/* Simple Pagination Controls */}

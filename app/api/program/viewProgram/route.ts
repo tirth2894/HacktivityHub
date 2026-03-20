@@ -44,17 +44,64 @@ export async function GET(req: NextRequest) {
         .collection('program')
         .where('companyId', '==', userId)
         .get();
-    } else if (userData.role === 'hacker') {
-      // Hacker: only public programs
-      programsSnapshot = await db
+    }
+    else if (userData.role === 'hacker') {
+      // 1. Fetch all PUBLIC programs
+      const publicProgramsSnap = await db
         .collection('program')
         .where('visibility', 'in', ['public', 'Public', 'PUBLIC'])
         .get();
-      console.log(
-        'Fetched public programs for hacker:',
-        programsSnapshot.docs.map((doc) => doc.id)
+
+      // 2. Fetch private program access where this hacker is allowed
+      const privateAccessSnap = await db
+        .collection('privateProgram')
+        .where('hackerIds', 'array-contains', userId)
+        .get();
+
+      // 3. Extract allowed program IDs
+      const allowedProgramIds = privateAccessSnap.docs.map(
+        (doc) => doc.data().programId
       );
-    } else if (userData.role === 'admin') {
+
+      // 4. Fetch those programs from main program collection
+      let privateProgramsDocs: FirebaseFirestore.QueryDocumentSnapshot[] = [];
+
+      if (allowedProgramIds.length > 0) {
+        // ⚠️ Firestore 'in' supports max 10 IDs
+        const chunkSize = 10;
+        const chunks = [];
+
+        for (let i = 0; i < allowedProgramIds.length; i += chunkSize) {
+          chunks.push(allowedProgramIds.slice(i, i + chunkSize));
+        }
+
+        for (const chunk of chunks) {
+          const snap = await db
+            .collection('program')
+            .where('__name__', 'in', chunk) // docId = programId
+            .get();
+
+          privateProgramsDocs.push(...snap.docs);
+        }
+      }
+
+      // 5. Merge public + private programs
+      const allProgramsDocs = [
+        ...publicProgramsSnap.docs,
+        ...privateProgramsDocs,
+      ];
+
+      // 6. Assign to programsSnapshot (IMPORTANT)
+      programsSnapshot = {
+        docs: allProgramsDocs,
+      } as FirebaseFirestore.QuerySnapshot;
+
+      console.log(
+        "Programs visible to hacker:",
+        allProgramsDocs.map((doc) => doc.id)
+      );
+    }
+    else if (userData.role === 'admin') {
       // Admin: all programs
       programsSnapshot = await db.collection('program').get();
       console.log(
@@ -138,12 +185,52 @@ export async function GET(req: NextRequest) {
       // Get report count
       const reportCount = reportCountMap[programId] || 0;
 
-      allPrograms.push({
+      let privateHackers: { userId: string; username: string }[] = [];
+
+      if (
+        userData.role === "company" && // 🔥 IMPORTANT CHECK
+        programData.visibility?.toLowerCase() === "private"
+      ) {
+        const privateSnap = await db
+          .collection("privateProgram")
+          .where("programId", "==", programId)
+          .get();
+
+        if (!privateSnap.empty) {
+          const hackerIds: string[] = privateSnap.docs[0].data().hackerIds || [];
+
+          const hackerDocs = await Promise.all(
+            hackerIds.map(async (id) => {
+              const userDoc = await db.collection("Users").doc(id).get();
+              if (userDoc.exists) {
+                const user = userDoc.data() as User;
+                return {
+                  userId: id,
+                  username: user.username,
+                };
+              }
+              return null;
+            })
+          );
+
+          privateHackers = hackerDocs.filter(Boolean) as {
+            userId: string;
+            username: string;
+          }[];
+        }
+      }
+      
+      const responseProgram: any = {
         ...programData,
         programId,
         companyName,
         reportCount,
-      });
+      };
+      if (userData.role === "company") {
+        responseProgram.privateHackers = privateHackers;
+      }
+
+      allPrograms.push(responseProgram);
     }
 
     return NextResponse.json(allPrograms, { status: 200 });

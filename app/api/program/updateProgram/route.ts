@@ -36,6 +36,7 @@ export async function PUT(req: NextRequest) {
       visibility,
       status,
       avgResponseTime,
+      hackerIds
     } = body;
 
     if (!programId) {
@@ -121,7 +122,23 @@ export async function PUT(req: NextRequest) {
 
     // 6️⃣ Update Firestore
     await programRef.update(updatedFields);
+    // 7️⃣ Handle private program hackers
+    if (visibility?.toLowerCase() === "private") {
+      const privateProgramRef = db.collection("privateProgram").doc(programId);
 
+      // overwrite hackerIds
+      await privateProgramRef.set(
+        {
+          programId,
+          hackerIds: hackerIds || [], // from frontend
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true } // keep doc, overwrite fields
+      );
+    } else {
+      // If changed to PUBLIC → remove private access
+      await db.collection("privateProgram").doc(programId).delete().catch(() => { });
+    }
     return NextResponse.json(
       { message: "Program updated successfully" },
       { status: 200 }

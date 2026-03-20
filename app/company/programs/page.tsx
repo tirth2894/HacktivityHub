@@ -90,6 +90,10 @@ interface Program {
 
   createdAt: Date;
   updatedAt?: Date;
+  privateHackers?: {
+    userId: string
+    username: string
+  }[]
 }
 
 interface Hacker {
@@ -190,7 +194,7 @@ export default function ProgramsPage() {
     if (addingProgram) return;
 
     setAddingProgram(true);
-   const hackerIds = selectedHackers?.map((h) => h.id) ?? [];
+    const hackerIds = selectedHackers?.map((h) => h.id) ?? [];
     console.log("Selected hackers to invite:", hackerIds);
     try {
       // Prepare payload
@@ -298,6 +302,22 @@ export default function ProgramsPage() {
   const handleEditClick = (program: Program) => {
     setSelectedProgram(program);
     console.log("Editing program:", program);
+    if (program.privateHackers) {
+      setSelectedHackers(
+        program.privateHackers.map((h) => ({
+          id: h.userId,
+          username: h.username,
+          rewardPoints: 0,
+          reportsCount: 0,
+          isCurrentUser: false,
+          rank: 0,
+        }))
+      );
+    } else {
+      setSelectedHackers([]);
+    }
+    console.log(selectedHackers)
+
     setEditForm({
       name: program.title,
       description: program.description,
@@ -317,6 +337,7 @@ export default function ProgramsPage() {
       mediumReward: `${program.rewardSummary.medium.min} - ${program.rewardSummary.medium.max}`,
       lowReward: `${program.rewardSummary.low.min} - ${program.rewardSummary.low.max}`,
     });
+    // setSelectedHackers(program.privateHackers ?? []);
     setIsDialogOpen(true);
   };
 
@@ -340,6 +361,7 @@ export default function ProgramsPage() {
         high: editForm.highReward,
         medium: editForm.mediumReward,
         low: editForm.lowReward,
+        hackerIds: selectedHackers.map(h => h.id)
       };
 
       const res = await fetch("/api/program/updateProgram", {
@@ -408,13 +430,24 @@ export default function ProgramsPage() {
     }
   };
 
-  // if (loading) return <p className="text-center">Loading programs...</p>;
-  // if (error) return <p className="text-center text-red-500">{error}</p>;
   const handleAddHackers = async () => {
     const res = await fetch('/api/hacker/viewHacker/viewAllHackers');
     const data = await res.json();
     setHackers(Array.isArray(data.leaderboard) ? data.leaderboard : []);
     console.log(data);
+    setIsHackerDialogOpen(true);
+  };
+
+  const handleEditHackers = async () => {
+    console.log('edit')
+    if (!selectedProgram) return;
+
+    console.log("Editing hackers for program:", selectedProgram.programId);
+
+    const res = await fetch('/api/hacker/viewHacker/viewAllHackers');
+    const data = await res.json();
+
+    setHackers(Array.isArray(data.leaderboard) ? data.leaderboard : []);
     setIsHackerDialogOpen(true);
   };
 
@@ -1108,6 +1141,43 @@ export default function ProgramsPage() {
                     </Select>
                   </div>
                 </div>
+                {/* Only show Add Hackers button if visibility is Private */}
+                {editForm.visibility.toLowerCase() === "private" && (
+                  <div className="mb-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleEditHackers}
+                      className="text-xs sm:text-sm w-full"
+                    >
+                      Edit Hackers
+                    </Button>
+                  </div>
+                )}
+
+                {/* Show selected hackers */}
+                {selectedHackers.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {selectedHackers.map((hacker) => (
+                      <div
+                        key={hacker.id}
+                        className="flex items-center gap-2 bg-primary/20 text-primary px-4 py-2 rounded-md text-sm"
+                      >
+                        {hacker.username}
+                        <button
+                          onClick={() =>
+                            setSelectedHackers((prev) =>
+                              prev.filter((h) => h.id !== hacker.id)
+                            )
+                          }
+                          className="text-primary font-bold hover:opacity-70"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
