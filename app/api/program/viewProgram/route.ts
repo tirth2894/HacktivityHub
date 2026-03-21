@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
       );
 
       // 4. Fetch those programs from main program collection
-      let privateProgramsDocs: FirebaseFirestore.QueryDocumentSnapshot[] = [];
+      const privateProgramsDocs: FirebaseFirestore.QueryDocumentSnapshot[] = [];
 
       if (allowedProgramIds.length > 0) {
         // ⚠️ Firestore 'in' supports max 10 IDs

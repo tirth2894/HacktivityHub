@@ -25,22 +25,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { fetchMessages, ChatMessage } from "@/lib/fetchMessages";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { boolean } from "zod";
 
 interface FirestoreTimestamp {
   _seconds: number;
   _nanoseconds: number;
-}
-
-interface CompanyProfile {
-  userId: string;
-  username: string;
-  email: string;
-  role: string;
-  accountStatus: string;
-  profilePic: string;
-  createdAt: FirestoreTimestamp;
-  updatedAt: FirestoreTimestamp;
 }
 
 
@@ -89,7 +77,6 @@ interface UserProfile {
 
 export default function ActivityPage() {
   const [reports, setReports] = useState<ReportPayload[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedReport, setSelectedReport] = useState<ReportPayload | null>(null);
   const [filter, setFilter] = useState<"All" | "Open" | "Closed" | "In Review" | "Resolved">("All");
@@ -114,7 +101,6 @@ export default function ActivityPage() {
 
         if (!res.ok) {
           console.error("Error:", await res.json());
-          setLoading(false);
           return;
         }
 
@@ -124,9 +110,7 @@ export default function ActivityPage() {
         setUser(data);
       } catch (err) {
         console.error("Fetch failed:", err);
-      } finally {
-        setLoading(false);
-      }
+      } 
     }
 
     fetchUser();
@@ -217,8 +201,6 @@ export default function ActivityPage() {
       setReports(data);
     } catch (error) {
       console.error('Error fetching company reports:', error);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -306,7 +288,6 @@ export default function ActivityPage() {
       isPublic: value === "Public",
     };
 
-    const res = await updateReport(updated);
   };
 
   const handleMarkAs = async (value: string) => {
@@ -1008,7 +989,6 @@ export default function ActivityPage() {
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (!file) return;
-                        const url = URL.createObjectURL(file);
                         if (file.type.startsWith("image/")) {
                           sendMessage({ image: file });
                         }

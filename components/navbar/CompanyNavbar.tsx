@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
+import { FiUsers } from "react-icons/fi";
 
 export default function CompanyNavbar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -25,6 +26,7 @@ export default function CompanyNavbar() {
     { name: "Activity", href: "/company/activity", icon: Activity },
     { name: "Team", href: "/company/team", icon: Users },
     { name: "Programs", href: "/company/programs", icon: FolderKanban },
+    { name: "Community", href: "/company/community", icon: FiUsers },
   ];
 
   return (

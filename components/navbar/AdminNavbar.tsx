@@ -15,23 +15,21 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
+import { FiUsers } from "react-icons/fi";
 
-interface NavItem {
-  name: string;
-  href: string;
-  icon: LucideIcon;
-}
+
 
 export default function AdminNavbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
 
-  const navItems: NavItem[] = [
+  const navItems = [
     { name: "Profile", href: "/admin/profile", icon: User },
     { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
     { name: "Users", href: "/admin/user", icon: Users },
     { name: "Programs", href: "/admin/programs", icon: Flag },
     { name: "Reports", href: "/admin/report", icon: FileText },
+    { name: "Community", href: "/admin/community", icon: FiUsers },
   ];
 
   return (

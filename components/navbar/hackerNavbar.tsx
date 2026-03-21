@@ -12,6 +12,9 @@ import {
   X,
   FileText
 } from "lucide-react"; // updated icons
+// import GoIcon // new icon for Community
+import { FiUsers } from "react-icons/fi"; // using react-icons for Community
+
 import Link from "next/link";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
@@ -36,6 +39,7 @@ export default function Navbar() {
     { name: "Programs", href: "/hacker/program", icon: Building2 },
     { name: "Activity", href: "/hacker/activity", icon: Activity },
     { name: "Reports", href: "/hacker/report", icon: FileText },
+    { name: "Community", href: "/hacker/community", icon: FiUsers },
     { name: "LeaderBoard", href: "/hacker/leaderboard", icon: Trophy },
   ];
 

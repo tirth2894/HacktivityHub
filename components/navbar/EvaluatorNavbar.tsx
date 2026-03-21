@@ -6,22 +6,20 @@ import { LayoutDashboard, User, Menu, X, LucideIcon, Activity, FolderKanban } fr
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
+import { FiUsers } from "react-icons/fi";
 
-interface NavItem {
-  name: string;
-  href: string;
-  icon: LucideIcon;
-}
 
 export default function EvaluatorNavbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
 
-  const navItems: NavItem[] = [
+  const navItems = [
     { name: "Profile", href: "/evaluator/profile", icon: User },
     { name: "Dashboard", href: "/evaluator/dashboard", icon: LayoutDashboard },
     { name: "Activity", href: "/evaluator/activity", icon: Activity },
     { name: "Programs", href: "/evaluator/programs", icon: FolderKanban },
+    { name: "Community", href: "/evaluator/community", icon: FiUsers },
+  
   ];
 
   return (
