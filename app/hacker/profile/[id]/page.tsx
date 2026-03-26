@@ -359,9 +359,11 @@ export default function HackerProfile() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>}
-            <Button variant="destructive" size="sm" className="w-full py-3 sm:py-4 gap-2 text-sm sm:text-base" onClick={() => signOut({ callbackUrl: "/" })} >
-              Log out
-            </Button>
+             {hacker?.isOwner && (
+              <Button variant="destructive" size="sm" className="w-full py-3 sm:py-4 gap-2 text-sm sm:text-base" onClick={() => signOut({ callbackUrl: "/" })} >
+                Log out
+              </Button>
+            )}
           </div>
         </Card>
 

@@ -79,24 +79,18 @@ export default function HackerDashboard() {
   console.log("Viewing profile:", session?.user?.id)
   const isOwner = session?.user?.id === id
 
+ 
   useEffect(() => {
-    if (status === "loading") return;
+  if (status === "loading") return;
 
-    // Not logged in
-    if (!session) {
-      router.replace("/auth/login");
-      return;
-    }
+  if (!session) {
+    router.replace("/auth/login");
+    return;
+  }
 
-    // Logged in but trying to access someone else's dashboard
-    if (session.user.id !== id) {
-      router.replace("/auth/login");
-      return;
-    }
-
-  }, [session, status, id, router]);
-  
+}, [session, status]);
   useEffect(() => {
+     if (!id) return;
     const fetchProfile = async () => {
       try {
         const res = await fetch(`/api/hacker/viewHacker/${id}`);
@@ -110,10 +104,11 @@ export default function HackerDashboard() {
     };
 
     fetchProfile();
-  }, []);
+  }, [id]);
 
   useEffect(() => {
     const fetchReports = async () => {
+        if (!id) return;
       try {
         const res = await fetch(`/api/report/viewReport/viewHackerReports/${id}`);
         const data = await res.json();
@@ -136,7 +131,7 @@ export default function HackerDashboard() {
     };
 
     fetchReports();
-  }, []);
+  }, [id]);
 
 
 
