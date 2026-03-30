@@ -15,10 +15,10 @@ cloudinary.config({
 // Post type permissions per role
 const ROLE_ALLOWED_TYPES: Record<string, string[]> = {
   hacker: ['achievement', 'discussion'],
-  company: ['announcement', 'discussion'],
-  evaluator: ['discussion'],
+  company: ['announcement', 'general'],
+  evaluator: ['achievement','discussion','general'],
   teamMember: ['discussion'],
-  admin: ['announcement', 'achievement', 'discussion'],
+  admin: ['announcement', 'achievement', 'discussion','general'],
 };
 
 async function uploadBufferToCloudinary(buffer: Buffer, filename: string): Promise<string> {
@@ -55,15 +55,21 @@ export async function POST(req: NextRequest) {
         description: formData.get('description'),
         type: formData.get('type'),
         tags: formData.get('tags'),
+        referenceId: formData.get('referenceId'),
+        referenceType: formData.get('referenceType'),
+        
       };
     }
 
-    const { title, description, type } = postData;
+    const { title, description, type, referenceId, referenceType } = postData;
     let { tags } = postData;
 
-    if (!title || !description || !type) {
+    if (!title || !description || !type || !referenceType) {
       return NextResponse.json({ message: 'Missing required fields' }, { status: 400 });
     }
+    if ((type === "announcement" || type === "achievement") && !referenceId) {
+  return NextResponse.json({ message: 'Program reference required' }, { status: 400 });
+}
 
     // Fetch user from Firestore
     const userDocSnap = await db.collection('Users').doc(userId).get();
@@ -105,22 +111,26 @@ export async function POST(req: NextRequest) {
     // Handle images
     const imageUrls: string[] = [];
     const imageFormData = formData.getAll('images');
-    for (const fileItem of imageFormData) {
-      if (fileItem instanceof File) {
-        const buffer = Buffer.from(await fileItem.arrayBuffer());
-        const url = await uploadBufferToCloudinary(buffer, fileItem.name);
-        imageUrls.push(url);
+    if (imageFormData && imageFormData.length > 0) {
+      for (const fileItem of imageFormData) {
+        if (fileItem instanceof File) {
+          const buffer = Buffer.from(await fileItem.arrayBuffer());
+          const url = await uploadBufferToCloudinary(buffer, fileItem.name);
+          imageUrls.push(url);
+        }
       }
     }
-
     const newPost: Partial<Post> = {
       userId,
+      userName: token.name || 'Anonymous',
       title,
       description,
       type,
       tags,
       images: imageUrls,
       likedBy: [],
+      referenceId,
+      referenceType,
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
     };

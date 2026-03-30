@@ -5,14 +5,18 @@ import {
   ThumbsUp, Share2, MoreHorizontal, Plus, Search, Shield,
   CheckCircle2, Clock, Lock, ChevronDown, X, Tag, Link2,
   Flame, Bug, Trophy, Rocket, DollarSign, Target,
-  SlidersHorizontal, MessageSquare, Send,
+  SlidersHorizontal, MessageSquare, Send, Megaphone
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback } from "react";
+import { useSession } from "next-auth/react"
+
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type BannerType = "critical" | "high" | "hall_of_fame" | "milestone" | "program";
-type PostType   = "achievement" | "announcement";
-type UserRole   = "hacker" | "company" | "evaluator" | "admin";
+type BannerType = "announcement" | "general" | "milestone";
+type PostType = "achievement" | "announcement" | "general";
+type UserRole = "hacker" | "company" | "evaluator" | "admin";
 
 interface Author {
   name: string;
@@ -22,7 +26,7 @@ interface Author {
 }
 
 interface Comment {
-  id: number;
+  id: string;
   author: string;
   avatar: string;
   text: string;
@@ -32,7 +36,7 @@ interface Comment {
 }
 
 interface Post {
-  id: number;
+  id: string;
   author: Author;
   type: PostType;
   banner: BannerType;
@@ -46,15 +50,31 @@ interface Post {
   liked: boolean;
   saved: boolean;
   comments: Comment[];
+  images:string[]
 }
 
 interface ResolvedReport {
   id: string;
   title: string;
-  severity: "Critical" | "High" | "Medium" | "Low";
+  severity: string;
   program: string;
   reward: string;
 }
+
+
+
+const mapPostTypeToBanner = (type: PostType): BannerType => {
+  switch (type) {
+    case "announcement":
+      return "announcement";
+    case "general":
+      return "general";
+    case "achievement":
+      return "milestone";
+    default:
+      return "general";
+  }
+};
 
 // ─── Banner config ────────────────────────────────────────────────────────────
 
@@ -65,13 +85,32 @@ type BannerMeta = {
 };
 
 const BANNER_META: Record<BannerType, BannerMeta> = {
-  critical:     { label: "Critical Finding", pattern: "dots",    Icon: Flame  },
-  high:         { label: "High Severity",    pattern: "grid",    Icon: Bug    },
-  hall_of_fame: { label: "Hall of Fame",     pattern: "hex",     Icon: Trophy },
-  milestone:    { label: "Milestone",        pattern: "circuit", Icon: Target },
-  program:      { label: "New Program",      pattern: "wave",    Icon: Rocket },
+  announcement: { label: "Announcement", pattern: "hex", Icon: Megaphone },
+  general:      { label: "Community Update", pattern: "wave", Icon: MessageSquare },
+  milestone:    { label: "Milestone", pattern: "circuit", Icon: Trophy },
 };
 
+type Report = {
+  id: string;
+  title: string;
+  companyName: string;
+  programName: string;
+  rewardPoints: number;
+  reputationChange: number;
+  date: string;
+  severity: string;
+  bugType: string;
+  status: string;
+  isPublic: boolean;
+  createdAt: {
+    _seconds: number;
+    _nanoseconds: number;
+  };
+  updatedAt: {
+    _seconds: number;
+    _nanoseconds: number;
+  };
+};
 // ─── Pattern overlay ──────────────────────────────────────────────────────────
 
 function PatternOverlay({ type }: { type: BannerType }) {
@@ -174,7 +213,7 @@ function AchievementBanner({ type, title, reward, severity }: {
 
 // ─── Comment Item ─────────────────────────────────────────────────────────────
 
-function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: number) => void }) {
+function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: string) => void }) {
   return (
     <div className="flex gap-2.5">
       <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center text-sm font-bold text-primary shrink-0 mt-0.5">
@@ -188,18 +227,17 @@ function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: numbe
           </div>
           <p className="text-foreground text-sm leading-relaxed">{comment.text}</p>
         </div>
-        <div className="flex items-center gap-3 mt-1 pl-1">
+        {/* <div className="flex items-center gap-3 mt-1 pl-1">
           <button
             onClick={() => onLike(comment.id)}
-            className={`flex items-center gap-1 text-xs font-semibold transition-colors ${
-              comment.liked ? "text-primary" : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={`flex items-center gap-1 text-xs font-semibold transition-colors ${comment.liked ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              }`}
           >
             <ThumbsUp className={`w-3 h-3 ${comment.liked ? "fill-primary" : ""}`} />
             {comment.likes > 0 && <span>{comment.likes}</span>}
             <span className="ml-0.5">Like</span>
           </button>
-        </div>
+        </div> */}
       </div>
     </div>
   );
@@ -208,13 +246,13 @@ function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: numbe
 // ─── Comment Section ──────────────────────────────────────────────────────────
 
 function CommentSection({ postId, comments, onAddComment, onLikeComment }: {
-  postId: number;
+  postId: string;
   comments: Comment[];
-  onAddComment: (postId: number, text: string) => void;
-  onLikeComment: (postId: number, commentId: number) => void;
+  onAddComment: (postId: string, text: string) => void;
+  onLikeComment: (postId: string, commentId: string) => void;
 }) {
   const [text, setText] = useState("");
-  const scrollRef       = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -277,15 +315,12 @@ function CommentSection({ postId, comments, onAddComment, onLikeComment }: {
 
 // ─── Static data ──────────────────────────────────────────────────────────────
 
-const SEV_TO_BANNER: Record<string, BannerType> = {
-  Critical: "critical", High: "high", Medium: "milestone", Low: "milestone",
-};
 
 const RESOLVED_REPORTS: ResolvedReport[] = [
-  { id: "r1", title: "Reflected XSS in Search Function",         severity: "High",     program: "Google Web App Security", reward: "$3,200"  },
-  { id: "r2", title: "Open Redirect in Login Redirect URL",      severity: "Medium",   program: "Google App Security",     reward: "$800"    },
-  { id: "r3", title: "Unauthorized Access to AI Model Metadata", severity: "Critical", program: "Google AI Security",      reward: "$12,000" },
-  { id: "r4", title: "Info Disclosure on Web Page",              severity: "Low",      program: "api research",            reward: "$200"    },
+  { id: "r1", title: "Reflected XSS in Search Function", severity: "High", program: "Google Web App Security", reward: "$3,200" },
+  { id: "r2", title: "Open Redirect in Login Redirect URL", severity: "Medium", program: "Google App Security", reward: "$800" },
+  { id: "r3", title: "Unauthorized Access to AI Model Metadata", severity: "Critical", program: "Google AI Security", reward: "$12,000" },
+  { id: "r4", title: "Info Disclosure on Web Page", severity: "Low", program: "api research", reward: "$200" },
 ];
 
 const POST_RULES = [
@@ -295,77 +330,16 @@ const POST_RULES = [
   "No duplicate or spam posts",
 ];
 
-const INITIAL_POSTS: Post[] = [
-  {
-    id: 1,
-    author: { name: "0xNihal", avatar: "N", role: "hacker", rank: 1 },
-    type: "achievement", banner: "critical",
-    title: "Unauthorized Access to AI Model Metadata via Public API",
-    content: "After weeks of research, found that the public API exposed internal model metadata without authentication. Chaining it with SSRF gave full read access to internal model configs. Rewarded $12,000.",
-    tags: ["SSRF", "AI Security", "Google"],
-    reward: "$12,000", severity: "Critical",
-    likes: 142, time: "2h ago", liked: false, saved: false,
-    comments: [
-      { id: 1, author: "sec_phantom", avatar: "S", text: "Insane chain! Did you use Burp Suite to catch the SSRF endpoint or manual testing?", time: "1h ago",  likes: 4, liked: false },
-      { id: 2, author: "r4nk_z3ro",   avatar: "R", text: "SSRF + metadata exposure is a classic combo. Well executed!",                        time: "45m ago", likes: 2, liked: false },
-      { id: 3, author: "vuln_artist",  avatar: "V", text: "Which cloud provider? AWS IMDSv1 or something else?",                                 time: "30m ago", likes: 1, liked: false },
-      { id: 4, author: "h4x_turtle",  avatar: "H", text: "Congrats! $12k is massive for this type of bug.",                                     time: "15m ago", likes: 3, liked: false },
-    ],
-  },
-  {
-    id: 2,
-    author: { name: "Google Security", avatar: "G", role: "company" },
-    type: "announcement", banner: "program",
-    title: "New Program: Google AI Security Research",
-    content: "Launching a dedicated bug bounty for AI/ML infrastructure. Scope includes model endpoints, training pipelines and AI APIs. Rewards up to $50,000 for critical findings.",
-    tags: ["AI Security", "New Program"],
-    reward: "Up to $50,000",
-    likes: 234, time: "1d ago", liked: false, saved: true,
-    comments: [
-      { id: 1, author: "0xNihal",     avatar: "N", text: "Already signed up. AI security is the next frontier.",   time: "22h ago", likes: 8, liked: true  },
-      { id: 2, author: "sec_phantom", avatar: "S", text: "Is model extraction in scope? Would love clarification.", time: "20h ago", likes: 5, liked: false },
-    ],
-  },
-  {
-    id: 3,
-    author: { name: "r4nk_z3ro", avatar: "R", role: "hacker", rank: 7 },
-    type: "achievement", banner: "hall_of_fame",
-    title: "Added to Microsoft Hall of Fame",
-    content: "Stored XSS in Azure DevOps affecting thousands of enterprise teams. 6 months of persistence — hall of fame entry made it worth every hour.",
-    tags: ["XSS", "Azure", "Hall of Fame"],
-    likes: 198, time: "2d ago", liked: false, saved: false,
-    comments: [
-      { id: 1, author: "vuln_artist", avatar: "V", text: "6 months! That's the grind right there. Respect.",  time: "1d ago",  likes: 6, liked: false },
-      { id: 2, author: "0xNihal",     avatar: "N", text: "Stored XSS in DevOps is wild — pipeline poisoning?", time: "22h ago", likes: 3, liked: false },
-      { id: 3, author: "h4x_turtle",  avatar: "H", text: "Well deserved! HoF entries are badges of honour.",   time: "18h ago", likes: 2, liked: false },
-    ],
-  },
-  {
-    id: 4,
-    author: { name: "vuln_artist", avatar: "V", role: "hacker", rank: 12 },
-    type: "achievement", banner: "milestone",
-    title: "100 Resolved Reports — 18 Months In",
-    content: "Started from zero. 18 months, 23 programs, 100 resolved reports. If you're just getting started — the curve is brutal but real. AMA in comments.",
-    tags: ["Milestone", "Community"],
-    likes: 312, time: "3d ago", liked: true, saved: true,
-    comments: [
-      { id: 1, author: "0xNihal",    avatar: "N", text: "What was your hardest program to crack?",                time: "2d ago",  likes: 9, liked: false },
-      { id: 2, author: "r4nk_z3ro",  avatar: "R", text: "This is so motivating. Currently at 12 reports myself.", time: "2d ago",  likes: 7, liked: false },
-      { id: 3, author: "sec_phantom", avatar: "S", text: "How long before your first valid report?",              time: "1d ago",  likes: 5, liked: false },
-      { id: 4, author: "h4x_turtle",  avatar: "H", text: "Any tips for beginners on choosing a program?",         time: "1d ago",  likes: 4, liked: false },
-      { id: 5, author: "byte_bandit", avatar: "B", text: "100 reports in 18 months is insane pace. Congrats!",    time: "20h ago", likes: 3, liked: false },
-    ],
-  },
-];
+
 
 // ─── Severity badge ───────────────────────────────────────────────────────────
 
 function SeverityBadge({ severity }: { severity: string }) {
   const cls =
     severity === "Critical" ? "bg-red-500/10 text-red-400" :
-    severity === "High"     ? "bg-orange-500/10 text-orange-400" :
-    severity === "Medium"   ? "bg-yellow-500/10 text-yellow-400" :
-                              "bg-muted text-muted-foreground";
+      severity === "High" ? "bg-orange-500/10 text-orange-400" :
+        severity === "Medium" ? "bg-yellow-500/10 text-yellow-400" :
+          "bg-muted text-muted-foreground";
   return (
     <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${cls}`}>
       {severity}
@@ -379,10 +353,10 @@ function PostCard({
   post, onLike, onAddComment, onLikeComment, onToggleComments, showComments,
 }: {
   post: Post;
-  onLike: (id: number) => void;
-  onAddComment: (postId: number, text: string) => void;
-  onLikeComment: (postId: number, commentId: number) => void;
-  onToggleComments: (id: number) => void;
+  onLike: (id: string) => void;
+  onAddComment: (postId: string, text: string) => void;
+  onLikeComment: (postId: string, commentId: string) => void;
+  onToggleComments: (id: string) => void;
   showComments: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -420,7 +394,15 @@ function PostCard({
       <div className="px-4 pb-3">
         <AchievementBanner type={post.banner} title={post.title} reward={post.reward} severity={post.severity} />
       </div>
-
+{post.images && post.images.length > 0 && (
+        <div className="px-4 pb-3">
+          <img
+            src={post.images[0]}
+            alt="post"
+            className="rounded-xl border border-border w-full object-cover max-h-80"
+          />
+        </div>
+      )}
       {/* Content */}
       <div className="px-4 pb-3">
         <p className="text-muted-foreground leading-relaxed">
@@ -489,87 +471,156 @@ function PostCard({
 
 // ─── Create Post Modal ────────────────────────────────────────────────────────
 
-function CreatePostModal({ onClose }: { onClose: () => void }) {
+function CreatePostModal({ onClose, reports, onPostCreated }: { onClose: () => void; reports: Report[]; onPostCreated: () => void; }) {
   const [selectedReport, setSelectedReport] = useState<ResolvedReport | null>(null);
   const [content, setContent] = useState("");
-  const [open, setOpen]       = useState(false);
-  const bannerType: BannerType = selectedReport ? SEV_TO_BANNER[selectedReport.severity] : "milestone";
+  const [open, setOpen] = useState(false);
+ const bannerType: BannerType = "general";
+  const [title, setTitle] = useState("");
+    const [reward, setReward] = useState("");
+    const [visibility, setVisibility] = useState<"public" | "private">("public");
+    const [tagsInput, setTagsInput] = useState("");
+    const [selectedProgram, setSelectedProgram] = useState("");
+    const [file, setFile] = useState<File | null>(null);
+  const previewTitle = title.trim() || "Your announcement title will appear here…";
+  
+    const { data: session } = useSession();
+  
+  const handleCreatePost = async () => {
+    try {
+      const postData = {
+        title,
+        description: content,
+        type: "general",
+        tags: tagsInput.split(",").map(t => t.trim()).filter(t => t.length > 0),
+        referenceId: null,
+        referenceType: "evaluator_post",
+      };
 
+      const formData = new FormData();
+
+      // ✅ send JSON as string
+      formData.append("post", JSON.stringify(postData));
+
+      // ✅ send file (if exists)
+      if (file) {
+        formData.append("images", file);
+      }
+
+      const res = await fetch("/api/post/createPost", {
+        method: "POST",
+        body: formData, // ⚠️ NO headers here
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to create post");
+      }
+
+      console.log("Post created:", data);
+
+      onPostCreated();
+      onClose();
+
+    } catch (err) {
+      console.error("Error creating post:", err);
+    }
+  };
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-background/80 backdrop-blur-sm"
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div className="w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-border bg-card max-h-[90vh] flex flex-col">
-        <div className="flex justify-center pt-3 pb-1 sm:hidden">
-          <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
-        </div>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
-          <h3 className="text-foreground font-bold text-base">Share Achievement</h3>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors" aria-label="Close">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="p-5 space-y-4 overflow-y-auto">
-          <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
-              Select Resolved Report <span className="text-primary">*</span>
-            </label>
-            <button
-              onClick={() => setOpen(!open)}
-              className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-border bg-background hover:border-primary/40 transition-colors text-sm"
-            >
-              {selectedReport
-                ? <span className="text-foreground font-medium truncate mr-2">{selectedReport.title}</span>
-                : <span className="text-muted-foreground">Pick a resolved report…</span>}
-              <ChevronDown className={`w-4 h-4 text-muted-foreground shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
-            </button>
-            {open && (
-              <div className="mt-1 rounded-xl border border-border bg-card overflow-hidden shadow-lg">
-                {RESOLVED_REPORTS.map(r => (
-                  <button
-                    key={r.id}
-                    onClick={() => { setSelectedReport(r); setOpen(false); }}
-                    className="w-full flex items-center justify-between px-3 py-3 hover:bg-muted transition-colors border-b border-border last:border-0 text-left gap-3"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-foreground text-sm font-medium truncate">{r.title}</p>
-                      <p className="text-muted-foreground text-xs mt-0.5">{r.program}</p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-xs font-bold text-primary">{r.reward}</span>
-                      <SeverityBadge severity={r.severity} />
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          {selectedReport && (
-            <AchievementBanner type={bannerType} title={selectedReport.title} reward={selectedReport.reward} severity={selectedReport.severity} />
-          )}
-          <textarea
-            value={content}
-            onChange={e => setContent(e.target.value)}
-            placeholder="Add a caption — share your approach, what you learned…"
-            rows={3}
-            className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:border-primary/50 transition-colors"
-          />
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex gap-1">
-              {([<Tag className="w-4 h-4" />, <Link2 className="w-4 h-4" />] as React.ReactNode[]).map((icon, i) => (
-                <button key={i} className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">{icon}</button>
-              ))}
-            </div>
-            <div className="flex items-center gap-2">
-              <button onClick={onClose} className="px-4 py-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
-              <button disabled={!selectedReport} className="px-5 py-2 rounded-xl text-sm font-bold bg-primary text-primary-foreground disabled:opacity-40 transition-opacity">Post</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+     <div
+       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-background/80 backdrop-blur-sm"
+       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+     >
+       <div className="w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-border bg-card max-h-[92vh] flex flex-col">
+         <div className="flex justify-center pt-3 pb-1 sm:hidden">
+           <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
+         </div>
+ 
+         {/* Header */}
+         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
+           <div className="flex items-center gap-2">
+             <Megaphone className="w-4 h-4 text-primary" />
+             <h3 className="text-foreground font-bold text-base">New Announcement</h3>
+           </div>
+           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors" aria-label="Close">
+             <X className="w-4 h-4" />
+           </button>
+         </div>
+ 
+         <div className="p-5 space-y-4 overflow-y-auto">
+ 
+ 
+           {/* Title */}
+           <div>
+             <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
+               Title <span className="text-primary">*</span>
+             </label>
+             <input
+               value={title}
+               onChange={e => setTitle(e.target.value)}
+               placeholder={
+                 "e.g. General update for the community"
+               }
+               className="w-full bg-background border border-border rounded-xl px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 transition-colors"
+             />
+           </div>
+ 
+ 
+ 
+           {/* Live banner preview */}
+           <AchievementBanner type={bannerType} title={previewTitle} reward={reward || undefined} />
+ 
+           {/* Description */}
+           <div>
+             <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
+               Description <span className="text-primary">*</span>
+             </label>
+             <textarea
+               value={content}
+               onChange={e => setContent(e.target.value)}
+               placeholder="Describe the program scope, reward structure, or announcement details…"
+               rows={3}
+               className="w-full bg-background border border-border rounded-xl px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:border-primary/50 transition-colors"
+             />
+           </div>
+ 
+           {/* File */}
+           <div>
+             <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
+               Attachment
+             </label>
+ 
+             <input
+               type="file"
+               onChange={(e) => setFile(e.target.files?.[0] || null)}
+               className="w-full text-sm"
+             />
+           </div>
+ 
+           {/* Tags */}
+           <div>
+             <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Tags</label>
+             <div className="relative">
+               <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+               <input
+                 value={tagsInput}
+                 onChange={e => setTagsInput(e.target.value)}
+                 placeholder="e.g. XSS, API Security, Cloud (comma separated)"
+                 className="w-full bg-background border border-border rounded-xl pl-8 pr-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 transition-colors"
+               />
+             </div>
+           </div>
+ 
+           {/* Footer */}
+           <div className="flex items-center justify-end gap-2 pt-1">
+             <button onClick={onClose} className="px-4 py-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
+             <button onClick={handleCreatePost} className="px-5 py-2 rounded-xl text-sm font-bold bg-primary text-primary-foreground disabled:opacity-40 transition-opacity">Publish</button>
+           </div>
+         </div>
+       </div>
+     </div>
+   );
 }
 
 // ─── Rules drawer (mobile) ────────────────────────────────────────────────────
@@ -612,42 +663,213 @@ function RulesDrawer({ open, onClose }: { open: boolean; onClose: () => void }) 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function CommunityPage() {
-  const [posts, setPosts]               = useState<Post[]>(INITIAL_POSTS);
-  const [activeFilter, setFilter]       = useState("All");
-  const [showModal, setShowModal]       = useState(false);
-  const [showRules, setShowRules]       = useState(false);
-  const [search, setSearch]             = useState("");
-  const [openComments, setOpenComments] = useState<Set<number>>(new Set());
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [activeFilter, setFilter] = useState("All");
+  const [showModal, setShowModal] = useState(false);
+  const [showRules, setShowRules] = useState(false);
+  const [search, setSearch] = useState("");
+  const [openComments, setOpenComments] = useState<Set<string>>(new Set());
+  const [evaluatorReports, setEvaluatorReports] = useState<Report[]>([]);
 
-  const handleLike = (id: number) =>
-    setPosts(prev => prev.map(p =>
-      p.id === id ? { ...p, liked: !p.liked, likes: p.liked ? p.likes - 1 : p.likes + 1 } : p
-    ));
+  const formatTime = (timestamp: any) => {
+    if (!timestamp?._seconds) return "just now";
 
-  const handleToggleComments = (id: number) =>
+    const date = new Date(timestamp._seconds * 1000);
+    return date.toLocaleString(); // or custom
+  };
+  // ─── Session Id ────────────────────────────────────────────────────────────
+
+  const router = useRouter();
+  const { data: session, status } = useSession()
+
+  const id = session?.user?.id as string
+  const currentUserName = session?.user?.name;
+  console.log(currentUserName)
+  useEffect(() => {
+    if (status === "loading") return;
+
+    if (!session) {
+      router.replace("/auth/login");
+      return;
+    }
+
+  }, [session, status]);
+
+
+
+  const fetchPosts = async () => {
+    try {
+      const res = await fetch("/api/post/viewPosts");
+      const data = await res.json();
+      console.log(data)
+      if (!res.ok) throw new Error(data.message);
+
+      // map backend → frontend structure
+      const mappedPosts: Post[] = data.posts.map((p: any) => ({
+        id: p.postId || p.id,
+        author: {
+          name: p.userName || "Anonymous",
+          avatar: p.userName?.[0] || "A",
+          role: "hacker", // or from backend if stored
+        },
+        type: p.type,
+        banner: mapPostTypeToBanner(p.type),
+        title: p.title,
+        content: p.description,
+        tags: p.tags || [],
+        reward: p.reward,
+        severity: p.severity,
+        likes: p.likedBy?.length || 0,
+        time: formatTime(p.createdAt),
+        liked: id ? p.likedBy?.includes(id) : false,
+        saved: false,
+        comments: [], // add later from backend
+        images: p.images || [],
+        
+      }));
+      console.log(mappedPosts)
+      setPosts(mappedPosts);
+
+      fetchAllComments(mappedPosts);
+    } catch (err) {
+      console.error("Error fetching posts:", err);
+    }
+  };
+
+  useEffect(() => {
+    if (!id) return;
+    fetchPosts();
+  }, [id]);
+
+  const fetchAllComments = async (posts: Post[]) => {
+    try {
+      const res = await fetch("/api/post/getComments");
+      const data = await res.json();
+
+      if (!data.success) return;
+
+      const comments = data.comments;
+      console.log("Fetched comments:", comments);
+      // 🔥 group comments by postId
+      const commentsMap: Record<string, Comment[]> = {};
+
+      comments.forEach((c: any) => {
+        const formatted: Comment = {
+          id: c.id,
+          author: c.userName || "User",
+          avatar: c.userName?.charAt(0)?.toUpperCase() || "U",
+          text: c.text,
+          time: formatTime(c.createdAt),
+          likes: c.likes || 0,
+          liked: false,
+        };
+
+        if (!commentsMap[c.postId]) {
+          commentsMap[c.postId] = [];
+        }
+
+        commentsMap[c.postId].push(formatted);
+      });
+
+      // 🔥 inject into posts
+      const updatedPosts = posts.map(p => ({
+        ...p,
+        comments: commentsMap[p.id] || [],
+      }));
+      console.log("Posts with comments:", updatedPosts);
+      setPosts(updatedPosts);
+
+    } catch (err) {
+      console.error("Error fetching all comments:", err);
+    }
+  };
+
+  const handleLike = async (id: string) => {
+    // optimistic update
+    setPosts(prev =>
+      prev.map(p =>
+        p.id === id
+          ? {
+            ...p,
+            liked: !p.liked,
+            likes: p.liked ? p.likes - 1 : p.likes + 1,
+          }
+          : p
+      )
+    );
+
+    try {
+      await fetch("/api/post/like/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ postId: id }),
+      });
+    } catch (err) {
+      console.error("Like failed", err);
+
+      // rollback if API fails
+      setPosts(prev =>
+        prev.map(p =>
+          p.id === id
+            ? {
+              ...p,
+              liked: !p.liked,
+              likes: p.liked ? p.likes - 1 : p.likes + 1,
+            }
+            : p
+        )
+      );
+    }
+  };
+
+  const handleToggleComments = (id: string) =>
     setOpenComments(prev => {
       const next = new Set(prev);
       next.has(id) ? next.delete(id) : next.add(id);
       return next;
     });
 
-  const handleAddComment = (postId: number, text: string) => {
-    setPosts(prev => prev.map(p => {
-      if (p.id !== postId) return p;
+  const handleAddComment = async (postId: string, text: string) => {
+    try {
+      const res = await fetch("/api/post/createComment", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ postId, text }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message);
+
+      // ✅ Only update UI AFTER success
       const newComment: Comment = {
-        id: Date.now(),
-        author: "0xNihal",
-        avatar: "N",
+        id: data.commentId || Date.now().toString(), // if backend returns id
+        author: currentUserName || "You",
+        avatar: currentUserName?.[0] || "Y",
         text,
         time: "just now",
         likes: 0,
         liked: false,
       };
-      return { ...p, comments: [...p.comments, newComment] };
-    }));
+
+      setPosts(prev =>
+        prev.map(p =>
+          p.id === postId
+            ? { ...p, comments: [...p.comments, newComment] }
+            : p
+        )
+      );
+
+    } catch (err) {
+      console.error("Comment failed:", err);
+    }
   };
 
-  const handleLikeComment = (postId: number, commentId: number) => {
+
+  const handleLikeComment = (postId: string, commentId: string) => {
     setPosts(prev => prev.map(p => {
       if (p.id !== postId) return p;
       return {
@@ -662,11 +884,12 @@ export default function CommunityPage() {
   };
 
   const filtered = posts
-    .filter(p =>
-      activeFilter === "All"          ? true :
-      activeFilter === "Achievements" ? p.type === "achievement" :
-                                        p.type === "announcement"
-    )
+  .filter(p =>
+    activeFilter === "All" ? true :
+    activeFilter === "Achievements" ? p.type === "achievement" :
+    activeFilter === "Announcements" ? p.type === "announcement" :
+    p.type === "general"
+  )
     .filter(p =>
       !search ||
       p.title.toLowerCase().includes(search.toLowerCase()) ||
@@ -675,7 +898,12 @@ export default function CommunityPage() {
 
   return (
     <div className="container p-3 sm:p-4 lg:p-6 max-w-5xl mx-auto space-y-4 sm:space-y-6">
-      {showModal && <CreatePostModal onClose={() => setShowModal(false)} />}
+      {showModal &&
+        <CreatePostModal
+          onClose={() => setShowModal(false)}
+          reports={evaluatorReports}
+          onPostCreated={fetchPosts}
+        />}
       <RulesDrawer open={showRules} onClose={() => setShowRules(false)} />
 
       {/* Heading */}
@@ -692,7 +920,9 @@ export default function CommunityPage() {
             <SlidersHorizontal className="w-4 h-4" />
           </button>
           <button
-            onClick={() => setShowModal(true)}
+           onClick={async () => {
+              setShowModal(true);
+            }}
             className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-sm font-bold bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
           >
             <Plus className="w-4 h-4" />

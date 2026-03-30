@@ -8,12 +8,16 @@ import {
   SlidersHorizontal, MessageSquare, Send, Megaphone,
   Globe, Lock as LockIcon,
 } from "lucide-react";
+import { useSession } from "next-auth/react"
+import { useRouter } from "next/navigation";
+import { useCallback } from "react";
+
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type BannerType = "critical" | "high" | "hall_of_fame" | "milestone" | "program";
-type PostType   = "achievement" | "announcement";
-type UserRole   = "hacker" | "company" | "evaluator" | "admin";
+type BannerType = "announcement" | "general" | "milestone";
+type PostType = "achievement" | "announcement" | "general";
+type UserRole = "hacker" | "company" | "evaluator" | "admin";
 
 interface Author {
   name: string;
@@ -23,7 +27,7 @@ interface Author {
 }
 
 interface Comment {
-  id: number;
+  id: string;
   author: string;
   avatar: string;
   text: string;
@@ -33,7 +37,7 @@ interface Comment {
 }
 
 interface Post {
-  id: number;
+  id: string;
   author: Author;
   type: PostType;
   banner: BannerType;
@@ -47,22 +51,90 @@ interface Post {
   liked: boolean;
   saved: boolean;
   comments: Comment[];
+  images?: string[];
 }
 
+interface RewardRange {
+  min: number;
+  max: number;
+}
+interface RewardSummary {
+  critical: RewardRange;
+  high: RewardRange;
+  medium: RewardRange;
+  low: RewardRange;
+}
+interface Program {
+  programId: string;
+  companyId?: string;
+  companyName?: string;
+
+  title: string;
+  description: string;
+  scope: string;
+  rules: string;
+  focusAreas?: string;
+
+  website?: string;
+  visibility: string;
+  status: string;
+
+  reportCount?: number;
+  avgResponseTime?: string;
+
+  rewardSummary: RewardSummary;
+
+  createdAt: Date;
+  updatedAt?: Date;
+  privateHackers?: {
+    userId: string
+    username: string
+  }[]
+}
+
+
+
+const getPostStyle = (type: string) => {
+  switch (type) {
+    case "announcement":
+      return "bg-blue-100 text-blue-700";
+    case "general":
+      return "bg-gray-100 text-gray-700";
+    case "achievement":
+      return "bg-green-100 text-green-700";
+    default:
+      return "bg-gray-100 text-gray-700";
+  }
+};
+
+const mapPostTypeToBanner = (type: PostType): BannerType => {
+  switch (type) {
+    case "announcement":
+      return "announcement";
+
+    case "general":
+      return "general"; // this will show "Community Update"
+
+    case "achievement":
+      return "milestone";
+
+    default:
+      return "general";
+  }
+};
 // ─── Banner config ────────────────────────────────────────────────────────────
+
+
 
 type BannerMeta = {
   label: string;
   pattern: "dots" | "grid" | "hex" | "circuit" | "wave";
   Icon: React.FC<{ className?: string }>;
 };
-
 const BANNER_META: Record<BannerType, BannerMeta> = {
-  critical:     { label: "Critical Finding", pattern: "dots",    Icon: Flame  },
-  high:         { label: "High Severity",    pattern: "grid",    Icon: Bug    },
-  hall_of_fame: { label: "Hall of Fame",     pattern: "hex",     Icon: Trophy },
-  milestone:    { label: "Milestone",        pattern: "circuit", Icon: Target },
-  program:      { label: "New Program",      pattern: "wave",    Icon: Rocket },
+  announcement: { label: "Announcement", pattern: "hex", Icon: Megaphone },
+  general:      { label: "Community Update", pattern: "wave", Icon: MessageSquare },
+  milestone:    { label: "Milestone", pattern: "circuit", Icon: Trophy },
 };
 
 // ─── Pattern overlay ──────────────────────────────────────────────────────────
@@ -138,7 +210,7 @@ function AchievementBanner({ type, title, reward, severity }: {
 
 // ─── Comment Item ─────────────────────────────────────────────────────────────
 
-function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: number) => void }) {
+function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: string) => void }) {
   return (
     <div className="flex gap-2.5">
       <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center text-sm font-bold text-primary shrink-0 mt-0.5">
@@ -152,7 +224,7 @@ function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: numbe
           </div>
           <p className="text-foreground text-sm leading-relaxed">{comment.text}</p>
         </div>
-        <div className="flex items-center gap-3 mt-1 pl-1">
+        {/* <div className="flex items-center gap-3 mt-1 pl-1">
           <button
             onClick={() => onLike(comment.id)}
             className={`flex items-center gap-1 text-xs font-semibold transition-colors ${comment.liked ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}
@@ -161,7 +233,7 @@ function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: numbe
             {comment.likes > 0 && <span>{comment.likes}</span>}
             <span className="ml-0.5">Like</span>
           </button>
-        </div>
+        </div> */}
       </div>
     </div>
   );
@@ -170,10 +242,10 @@ function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: numbe
 // ─── Comment Section ──────────────────────────────────────────────────────────
 
 function CommentSection({ postId, comments, onAddComment, onLikeComment }: {
-  postId: number;
+  postId: string;
   comments: Comment[];
-  onAddComment: (postId: number, text: string) => void;
-  onLikeComment: (postId: number, commentId: number) => void;
+  onAddComment: (postId: string, text: string) => void;
+  onLikeComment: (postId: string, commentId: string) => void;
 }) {
   const [text, setText] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -222,60 +294,16 @@ const POST_RULES = [
   "No spam or duplicate program posts",
 ];
 
-const INITIAL_POSTS: Post[] = [
-  {
-    id: 1,
-    author: { name: "Google Security", avatar: "G", role: "company" },
-    type: "announcement", banner: "program",
-    title: "New Program: Google AI Security Research",
-    content: "Launching a dedicated bug bounty for AI/ML infrastructure. Scope includes model endpoints, training pipelines and AI APIs. Rewards up to $50,000 for critical findings. Join now and help us build safer AI.",
-    tags: ["AI Security", "New Program", "ML"],
-    reward: "Up to $50,000",
-    likes: 234, time: "1d ago", liked: false, saved: false,
-    comments: [
-      { id: 1, author: "0xNihal",     avatar: "N", text: "Already signed up. AI security is the next frontier.",    time: "22h ago", likes: 8, liked: false },
-      { id: 2, author: "sec_phantom", avatar: "S", text: "Is model extraction in scope? Would love clarification.", time: "20h ago", likes: 5, liked: false },
-      { id: 3, author: "vuln_artist", avatar: "V", text: "What's the response SLA for critical reports?",           time: "18h ago", likes: 3, liked: false },
-    ],
-  },
-  {
-    id: 2,
-    author: { name: "Google Security", avatar: "G", role: "company" },
-    type: "announcement", banner: "program",
-    title: "Scope Update: Google Cloud Security Research",
-    content: "We've expanded the scope of our Cloud Security program to include GKE, Cloud Run, and Vertex AI endpoints. New reward tiers have been added for infrastructure-level vulnerabilities. Check the program page for details.",
-    tags: ["Cloud Security", "Scope Update", "GKE"],
-    reward: "Up to $31,337",
-    likes: 187, time: "3d ago", liked: true, saved: false,
-    comments: [
-      { id: 1, author: "r4nk_z3ro",  avatar: "R", text: "The GKE addition is huge. Been waiting for this.",    time: "2d ago", likes: 6, liked: false },
-      { id: 2, author: "h4x_turtle", avatar: "H", text: "Are container escape bugs covered under this scope?", time: "2d ago", likes: 4, liked: false },
-    ],
-  },
-  {
-    id: 3,
-    author: { name: "Google Security", avatar: "G", role: "company" },
-    type: "announcement", banner: "milestone",
-    title: "Thank You — 500 Valid Reports Milestone",
-    content: "We've received and resolved our 500th valid vulnerability report. Thank you to every researcher who contributed to making Google's infrastructure safer. All valid reports in April get a 20% reward bump.",
-    tags: ["Milestone", "Community", "Bonus"],
-    likes: 412, time: "1w ago", liked: false, saved: true,
-    comments: [
-      { id: 1, author: "0xNihal",     avatar: "N", text: "This is an incredible milestone. Congrats to the team!", time: "6d ago", likes: 12, liked: false },
-      { id: 2, author: "vuln_artist", avatar: "V", text: "The 20% bonus is a great gesture. Really appreciated.",  time: "5d ago", likes: 9,  liked: false },
-      { id: 3, author: "byte_bandit", avatar: "B", text: "500 reports resolved — that's a lot of bugs squashed!", time: "4d ago", likes: 7,  liked: false },
-    ],
-  },
-];
+const INITIAL_POSTS: Post[] = [];
 
 // ─── Post Card ────────────────────────────────────────────────────────────────
 
 function PostCard({ post, onLike, onAddComment, onLikeComment, onToggleComments, showComments }: {
   post: Post;
-  onLike: (id: number) => void;
-  onAddComment: (postId: number, text: string) => void;
-  onLikeComment: (postId: number, commentId: number) => void;
-  onToggleComments: (id: number) => void;
+  onLike: (id: string) => void;
+  onAddComment: (postId: string, text: string) => void;
+  onLikeComment: (postId: string, commentId: string) => void;
+  onToggleComments: (id: string) => void;
   showComments: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -299,8 +327,24 @@ function PostCard({ post, onLike, onAddComment, onLikeComment, onToggleComments,
       </div>
 
       <div className="px-4 pb-3">
-        <AchievementBanner type={post.banner} title={post.title} reward={post.reward} severity={post.severity} />
+        <AchievementBanner
+          type={post.banner}  // 👈 for UI pattern
+          title={post.title}
+          reward={post.reward}
+          severity={post.severity}
+        />
       </div>
+
+
+      {post.images && post.images.length > 0 && (
+        <div className="px-4 pb-3">
+          <img
+            src={post.images[0]}
+            alt="post"
+            className="rounded-xl border border-border w-full object-cover max-h-80"
+          />
+        </div>
+      )}
 
       <div className="px-4 pb-3">
         <p className="text-muted-foreground leading-relaxed">
@@ -321,7 +365,6 @@ function PostCard({ post, onLike, onAddComment, onLikeComment, onToggleComments,
           </div>
         )}
       </div>
-
       <div className="px-4 py-2 border-t border-border flex items-center justify-between">
         <span className="text-muted-foreground text-sm">{post.likes} likes</span>
         <button onClick={() => onToggleComments(post.id)} className="text-muted-foreground text-sm hover:text-foreground transition-colors">
@@ -356,29 +399,95 @@ function PostCard({ post, onLike, onAddComment, onLikeComment, onToggleComments,
 
 // ─── Create Post Modal (Company) ──────────────────────────────────────────────
 
-type AnnouncementType = "new_program" | "scope_update" | "general";
+type AnnouncementType = "announcement" | "general";
 
 const ANNOUNCEMENT_TYPES: { id: AnnouncementType; label: string; description: string }[] = [
-  { id: "new_program",  label: "New Program",  description: "Launch a new bug bounty program"    },
-  { id: "scope_update", label: "Scope Update", description: "Update an existing program's scope" },
-  { id: "general",      label: "General",       description: "General announcement or milestone"  },
+  {
+    id: "general",
+    label: "General",
+    description: "Share general updates with attachments",
+  },
+  {
+    id: "announcement",
+    label: "Announcement",
+    description: "Announce program updates or launches",
+  }
 ];
 
-const TYPE_TO_BANNER: Record<AnnouncementType, BannerType> = {
-  new_program: "program", scope_update: "program", general: "milestone",
-};
+// const TYPE_TO_BANNER: Record<AnnouncementType, BannerType> = {
+//   announcement: "program",
+//   general: "milestone",
+// };
 
-function CreatePostModal({ onClose }: { onClose: () => void }) {
-  const [announcementType, setAnnouncementType] = useState<AnnouncementType>("new_program");
-  const [title, setTitle]         = useState("");
-  const [content, setContent]     = useState("");
-  const [reward, setReward]       = useState("");
+function CreatePostModal({ onClose, programs, fetchPrograms, onPostCreated }: { onClose: () => void; programs: Program[]; fetchPrograms: () => void; onPostCreated: () => void; }) {
+  const [announcementType, setAnnouncementType] = useState<AnnouncementType>("general");
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [reward, setReward] = useState("");
   const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [tagsInput, setTagsInput] = useState("");
+  const [selectedProgram, setSelectedProgram] = useState("");
+  const [file, setFile] = useState<File | null>(null);
 
-  const bannerType  = TYPE_TO_BANNER[announcementType];
-  const canPost     = title.trim().length > 0 && content.trim().length > 0;
+  const isGeneral = announcementType === "general";
+  const isAnnouncement = announcementType === "announcement";
+
+  // const bannerType = TYPE_TO_BANNER[announcementType];
+  const bannerType = mapPostTypeToBanner(announcementType);
+  const canPost =
+    title.trim().length > 0 &&
+    content.trim().length > 0 &&
+    (isGeneral || (isAnnouncement && selectedProgram !== ""));
+
   const previewTitle = title.trim() || "Your announcement title will appear here…";
+
+  useEffect(() => {
+    if (announcementType === "announcement" && programs.length === 0) {
+      fetchPrograms();
+    }
+  }, [announcementType]);
+
+  const handleCreatePost = async () => {
+    try {
+      const postData = {
+        title,
+        description: content,
+        type: announcementType,
+        tags: tagsInput.split(",").map(t => t.trim()).filter(t => t.length > 0),
+        referenceId: isAnnouncement ? selectedProgram : null,
+        referenceType: isAnnouncement ? "program" : "company_update",
+      };
+
+      const formData = new FormData();
+
+      // ✅ send JSON as string
+      formData.append("post", JSON.stringify(postData));
+
+      // ✅ send file (if exists)
+      if (file) {
+        formData.append("images", file);
+      }
+
+      const res = await fetch("/api/post/createPost", {
+        method: "POST",
+        body: formData, // ⚠️ NO headers here
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to create post");
+      }
+
+      console.log("Post created:", data);
+
+      onPostCreated();
+      onClose();
+
+    } catch (err) {
+      console.error("Error creating post:", err);
+    }
+  };
 
   return (
     <div
@@ -412,11 +521,10 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
                 <button
                   key={t.id}
                   onClick={() => setAnnouncementType(t.id)}
-                  className={`flex flex-col items-start px-3 py-2.5 rounded-xl border text-left transition-colors ${
-                    announcementType === t.id
-                      ? "border-primary/50 bg-primary/10"
-                      : "border-border hover:border-primary/30 hover:bg-muted/50"
-                  }`}
+                  className={`flex flex-col items-start px-3 py-2.5 rounded-xl border text-left transition-colors ${announcementType === t.id
+                    ? "border-primary/50 bg-primary/10"
+                    : "border-border hover:border-primary/30 hover:bg-muted/50"
+                    }`}
                 >
                   <span className={`text-xs font-bold ${announcementType === t.id ? "text-primary" : "text-foreground"}`}>{t.label}</span>
                   <span className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t.description}</span>
@@ -424,7 +532,32 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
               ))}
             </div>
           </div>
+          {isAnnouncement && (
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
+                Select Program <span className="text-primary">*</span>
+              </label>
 
+              <select
+                required={isAnnouncement}
+                value={selectedProgram}
+                onChange={(e) => setSelectedProgram(e.target.value)}
+                className="w-full bg-background border border-border rounded-xl px-3 py-2.5 text-sm"
+              >
+                <option value="">Choose program...</option>
+
+                {programs.length === 0 ? (
+                  <option disabled>Loading programs...</option>
+                ) : (
+                  programs.map((p) => (
+                    <option key={p.programId} value={p.programId}>
+                      {p.title}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+          )}
           {/* Title */}
           <div>
             <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
@@ -434,13 +567,15 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
               value={title}
               onChange={e => setTitle(e.target.value)}
               placeholder={
-                announcementType === "new_program"  ? "e.g. New Program: Google Web Security" :
-                announcementType === "scope_update" ? "e.g. Scope Update: Cloud Security Program" :
-                                                      "e.g. Thank You — 500 Reports Milestone"
+                announcementType === "announcement"
+                  ? "e.g. Important update regarding the program"
+                  : "e.g. General update for the community"
               }
               className="w-full bg-background border border-border rounded-xl px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 transition-colors"
             />
           </div>
+
+
 
           {/* Live banner preview */}
           <AchievementBanner type={bannerType} title={previewTitle} reward={reward || undefined} />
@@ -459,8 +594,21 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
             />
           </div>
 
+          {/* File */}
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
+              Attachment
+            </label>
+
+            <input
+              type="file"
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
+              className="w-full text-sm"
+            />
+          </div>
+
           {/* Reward + Visibility */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Reward Range</label>
               <div className="relative">
@@ -480,16 +628,15 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
                   <button
                     key={v}
                     onClick={() => setVisibility(v)}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-semibold transition-colors ${
-                      visibility === v ? "border-primary/50 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/30"
-                    }`}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-semibold transition-colors ${visibility === v ? "border-primary/50 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/30"
+                      }`}
                   >
                     {v === "public" ? <><Globe className="w-3 h-3" />Public</> : <><LockIcon className="w-3 h-3" />Private</>}
                   </button>
                 ))}
               </div>
             </div>
-          </div>
+          </div> */}
 
           {/* Tags */}
           <div>
@@ -508,7 +655,7 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
           {/* Footer */}
           <div className="flex items-center justify-end gap-2 pt-1">
             <button onClick={onClose} className="px-4 py-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
-            <button disabled={!canPost} className="px-5 py-2 rounded-xl text-sm font-bold bg-primary text-primary-foreground disabled:opacity-40 transition-opacity">Publish</button>
+            <button disabled={!canPost} onClick={handleCreatePost} className="px-5 py-2 rounded-xl text-sm font-bold bg-primary text-primary-foreground disabled:opacity-40 transition-opacity">Publish</button>
           </div>
         </div>
       </div>
@@ -549,27 +696,247 @@ function RulesDrawer({ open, onClose }: { open: boolean; onClose: () => void }) 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function CompanyCommunityPage() {
-  const [posts, setPosts]               = useState<Post[]>(INITIAL_POSTS);
-  const [activeFilter, setFilter]       = useState("All");
-  const [showModal, setShowModal]       = useState(false);
-  const [showRules, setShowRules]       = useState(false);
-  const [search, setSearch]             = useState("");
-  const [openComments, setOpenComments] = useState<Set<number>>(new Set());
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [activeFilter, setFilter] = useState("All");
+  const [showModal, setShowModal] = useState(false);
+  const [showRules, setShowRules] = useState(false);
+  const [search, setSearch] = useState("");
+  const [openComments, setOpenComments] = useState<Set<string>>(new Set());
+  const [programs, setPrograms] = useState<Program[]>([]);
 
-  const handleLike = (id: number) =>
-    setPosts(prev => prev.map(p => p.id === id ? { ...p, liked: !p.liked, likes: p.liked ? p.likes - 1 : p.likes + 1 } : p));
 
-  const handleToggleComments = (id: number) =>
-    setOpenComments(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
 
-  const handleAddComment = (postId: number, text: string) => {
-    setPosts(prev => prev.map(p => {
-      if (p.id !== postId) return p;
-      return { ...p, comments: [...p.comments, { id: Date.now(), author: "Google Security", avatar: "G", text, time: "just now", likes: 0, liked: false }] };
-    }));
+  const formatTime = (timestamp: any) => {
+    if (!timestamp?._seconds) return "just now";
+
+    const date = new Date(timestamp._seconds * 1000);
+    return date.toLocaleString(); // or custom
   };
 
-  const handleLikeComment = (postId: number, commentId: number) => {
+  // ─── Session Id ────────────────────────────────────────────────────────────
+
+  const router = useRouter();
+  const { data: session, status } = useSession()
+
+  const id = session?.user?.id as string
+  const currentUserName = session?.user?.name;
+  console.log(currentUserName)
+
+  useEffect(() => {
+    if (status === "loading") return;
+
+    if (!session) {
+      router.replace("/auth/login");
+      return;
+    }
+
+  }, [session, status]);
+
+  const fetchPosts = async () => {
+    try {
+      const res = await fetch("/api/post/viewPosts");
+      const data = await res.json();
+      console.log(data)
+      if (!res.ok) throw new Error(data.message);
+
+      // map backend → frontend structure
+      const mappedPosts: Post[] = data.posts.map((p: any) => ({
+        id: p.postId || p.id,
+        author: {
+          name: p.userName || "Anonymous",
+          avatar: p.userName?.[0] || "A",
+          role: "hacker", // or from backend if stored
+        },
+        type: p.type,
+        banner: mapPostTypeToBanner(p.type),
+        title: p.title,
+        content: p.description,
+        tags: p.tags || [],
+        reward: p.reward,
+        severity: p.severity,
+        likes: p.likedBy?.length || 0,
+        time: formatTime(p.createdAt),
+        liked: id ? p.likedBy?.includes(id) : false,
+        saved: false,
+        comments: [], // add later from backend
+        images: p.images || [],
+      }));
+      console.log(mappedPosts)
+      setPosts(mappedPosts);
+
+      fetchAllComments(mappedPosts);
+    } catch (err) {
+      console.error("Error fetching posts:", err);
+    }
+  };
+
+  useEffect(() => {
+    if (!id) return;
+    fetchPosts();
+  }, [id]);
+
+
+  const fetchPrograms = useCallback(async () => {
+    try {
+
+      const res = await fetch("/api/program/viewProgram/", {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || "Failed to fetch programs");
+      }
+
+      const data = await res.json();
+      console.log("Fetched company programs:", data);
+      const parsedPrograms: Program[] = data.map((program: Program) => ({
+        ...program,
+        createdAt: formatTime(program.createdAt),
+        updatedAt: formatTime(program.updatedAt ?? program.createdAt),
+      }));
+
+
+      setPrograms(parsedPrograms);
+    } catch (err: any) {
+      console.error("Error fetching programs:", err);
+    }
+  }, []);
+  // useEffect(() => {
+  //   fetchPrograms();
+  // }, [fetchPrograms]);
+
+  const fetchAllComments = async (posts: Post[]) => {
+    try {
+      const res = await fetch("/api/post/getComments");
+      const data = await res.json();
+
+      if (!data.success) return;
+
+      const comments = data.comments;
+      console.log("Fetched comments:", comments);
+      // 🔥 group comments by postId
+      const commentsMap: Record<string, Comment[]> = {};
+
+      comments.forEach((c: any) => {
+        const formatted: Comment = {
+          id: c.id,
+          author: c.userName || "User",
+          avatar: c.userName?.charAt(0)?.toUpperCase() || "U",
+          text: c.text,
+          time: formatTime(c.createdAt),
+          likes: c.likes || 0,
+          liked: false,
+        };
+
+        if (!commentsMap[c.postId]) {
+          commentsMap[c.postId] = [];
+        }
+
+        commentsMap[c.postId].push(formatted);
+      });
+
+      // 🔥 inject into posts
+      const updatedPosts = posts.map(p => ({
+        ...p,
+        comments: commentsMap[p.id] || [],
+      }));
+      console.log("Posts with comments:", updatedPosts);
+      setPosts(updatedPosts);
+
+    } catch (err) {
+      console.error("Error fetching all comments:", err);
+    }
+  };
+
+  const handleLike = async (id: string) => {
+    // optimistic update
+    setPosts(prev =>
+      prev.map(p =>
+        p.id === id
+          ? {
+            ...p,
+            liked: !p.liked,
+            likes: p.liked ? p.likes - 1 : p.likes + 1,
+          }
+          : p
+      )
+    );
+
+    try {
+      await fetch("/api/post/like/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ postId: id }),
+      });
+    } catch (err) {
+      console.error("Like failed", err);
+
+      // rollback if API fails
+      setPosts(prev =>
+        prev.map(p =>
+          p.id === id
+            ? {
+              ...p,
+              liked: !p.liked,
+              likes: p.liked ? p.likes - 1 : p.likes + 1,
+            }
+            : p
+        )
+      );
+    }
+  };
+
+  const handleToggleComments = async (id: string) => {
+    setOpenComments(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const handleAddComment = async (postId: string, text: string) => {
+    try {
+      const res = await fetch("/api/post/createComment", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ postId, text }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message);
+
+      // ✅ Only update UI AFTER success
+      const newComment: Comment = {
+        id: data.commentId || Date.now().toString(), // if backend returns id
+        author: currentUserName || "You",
+        avatar: currentUserName?.[0] || "Y",
+        text,
+        time: "just now",
+        likes: 0,
+        liked: false,
+      };
+
+      setPosts(prev =>
+        prev.map(p =>
+          p.id === postId
+            ? { ...p, comments: [...p.comments, newComment] }
+            : p
+        )
+      );
+
+    } catch (err) {
+      console.error("Comment failed:", err);
+    }
+  };
+
+  const handleLikeComment = (postId: string, commentId: string) => {
     setPosts(prev => prev.map(p => {
       if (p.id !== postId) return p;
       return { ...p, comments: p.comments.map(c => c.id === commentId ? { ...c, liked: !c.liked, likes: c.liked ? c.likes - 1 : c.likes + 1 } : c) };
@@ -578,15 +945,15 @@ export default function CompanyCommunityPage() {
 
   const filtered = posts
     .filter(p =>
-      activeFilter === "All"       ? true :
-      activeFilter === "Programs"  ? p.banner === "program" :
-                                     p.banner === "milestone"
+      activeFilter === "All" ? true :
+        activeFilter === "Programs" ? p.banner === "announcement":
+          p.banner === "milestone"
     )
     .filter(p => !search || p.title.toLowerCase().includes(search.toLowerCase()) || p.content.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <div className="container p-3 sm:p-4 lg:p-6 max-w-5xl mx-auto space-y-4 sm:space-y-6">
-      {showModal && <CreatePostModal onClose={() => setShowModal(false)} />}
+      {showModal && <CreatePostModal onClose={() => setShowModal(false)} programs={programs} fetchPrograms={fetchPrograms} onPostCreated={fetchPosts} />}
       <RulesDrawer open={showRules} onClose={() => setShowRules(false)} />
 
       <div className="flex items-start justify-between gap-3">
