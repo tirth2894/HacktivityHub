@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { firestore as db } from '@/lib/firebaseAdmin';
 import { getToken } from 'next-auth/jwt';

@@ -1,6 +1,6 @@
 "use client";
-
-
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { useState, useEffect } from "react";
 import {
   Card,
@@ -35,6 +35,7 @@ import { ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
+import { useCallback } from "react";
 
 
 
@@ -172,7 +173,6 @@ interface CompanyReport {
 export default function CompanyDashboard() {
 
   const [companyData, setCompanyData] = useState<CompanyDashboard | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [companyReports, setCompanyReports] = useState<CompanyReport[]>([]);
   const [topVulnerabilities, setTopVulnerabilities] = useState<BugTypeStat[]>([]);
@@ -186,7 +186,6 @@ export default function CompanyDashboard() {
   useEffect(() => {
     const fetchCompanyData = async () => {
       try {
-        setLoading(true);
         const res = await fetch("/api/company/viewCompany");
         if (!res.ok) throw new Error("Failed to fetch company data");
 
@@ -196,8 +195,6 @@ export default function CompanyDashboard() {
       } catch (err: any) {
         setError(err.message);
         console.log("Error fetching company data:", err.message);
-      } finally {
-        setLoading(false);
       }
     };
 
@@ -205,14 +202,14 @@ export default function CompanyDashboard() {
   }, []);
 
   // ---- 1. Process Bug Types (Bar Chart) ----
-  const processBugTypes = (data: CompanyReport[]): BugTypeStat[] => {
-    const bugTypeCount: Record<string, number> = {};
-    data.forEach((report) => {
-      const type = report.bugType || "Unknown";
-      bugTypeCount[type] = (bugTypeCount[type] || 0) + 1;
-    });
-    return Object.entries(bugTypeCount).map(([bugType, count]) => ({ bugType, count }));
-  };
+ const processBugTypes = useCallback((data: CompanyReport[]): BugTypeStat[] => {
+  const bugTypeCount: Record<string, number> = {};
+  data.forEach((report) => {
+    const type = report.bugType || "Unknown";
+    bugTypeCount[type] = (bugTypeCount[type] || 0) + 1;
+  });
+  return Object.entries(bugTypeCount).map(([bugType, count]) => ({ bugType, count }));
+}, []);
 
   // ---- Process Rewards Over Time ----
   const processRewardsOverTime = (data: CompanyReport[]) => {
@@ -245,86 +242,87 @@ export default function CompanyDashboard() {
   }, [companyReports]);
 
   // ---- 3. Process Status (Pie Chart) ----
-  const processStatusData = (data: CompanyReport[]) => {
+  const processStatusData = useCallback((data: CompanyReport[]) => {
     const statusCount: Record<string, number> = {};
     data.forEach((report) => {
       const status = report.status || "Unknown";
       statusCount[status] = (statusCount[status] || 0) + 1;
     });
     return Object.entries(statusCount).map(([name, value]) => ({ name, value }));
-  };
-const normalizeSeverity = (s?: string) =>
-  s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : "Unknown";
+  }, []);
+
+  const normalizeSeverity = (s?: string) =>
+    s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : "Unknown";
 
   // ---- 4. Process Severity ----
-  const processSeverityData = (data: CompanyReport[]) => {
+  const processSeverityData = useCallback((data: CompanyReport[]) => {
     const severityCount: Record<string, number> = {};
     data.forEach((report) => {
       const severity = normalizeSeverity(report.severity) || "Unknown";
       severityCount[severity] = (severityCount[severity] || 0) + 1;
     });
     return Object.entries(severityCount).map(([severity, count]) => ({ severity, count }));
-  };
+  }, []);
 
   // ---- 5. Process Dashboard Program Summary ----
- const processProgramStats = (
-  reportsData: CompanyReport[],
-  recentPrograms: RecentProgram[]
-) => {
-  const programStats: Record<
-    string,
-    {
-      programId: string;
-      programName: string;
-      reports: number;
-      rewardPoints: number;
-      status: string;
-      createdAt: string;
-    }
-  > = {};
+  const processProgramStats = (
+    reportsData: CompanyReport[],
+    recentPrograms: RecentProgram[]
+  ) => {
+    const programStats: Record<
+      string,
+      {
+        programId: string;
+        programName: string;
+        reports: number;
+        rewardPoints: number;
+        status: string;
+        createdAt: string;
+      }
+    > = {};
 
-  // Step 1: Initialize using programId as key
-  recentPrograms.forEach((prog) => {
-    programStats[prog.id] = {
-      programId: prog.id,
-      programName: prog.programName,
-      reports: 0,
-      rewardPoints: 0,
-      status: prog.status,
-      createdAt: new Date(prog.createdAt._seconds * 1000)
-        .toISOString()
-        .split("T")[0],
-    };
-  });
-
-  // Step 2: Add reports
-  reportsData.forEach((report) => {
-    const { programId, rewardPoints = 0 } = report;
-
-    if (!programId) return;
-
-    // If report belongs to program not in recentPrograms
-    if (!programStats[programId]) {
-      programStats[programId] = {
-        programId,
-        programName: report.programName,
+    // Step 1: Initialize using programId as key
+    recentPrograms.forEach((prog) => {
+      programStats[prog.id] = {
+        programId: prog.id,
+        programName: prog.programName,
         reports: 0,
         rewardPoints: 0,
-        status: report.status || "Unknown",
-        createdAt: report.createdAt
-          ? new Date(report.createdAt._seconds * 1000)
+        status: prog.status,
+        createdAt: new Date(prog.createdAt._seconds * 1000)
+          .toISOString()
+          .split("T")[0],
+      };
+    });
+
+    // Step 2: Add reports
+    reportsData.forEach((report) => {
+      const { programId, rewardPoints = 0 } = report;
+
+      if (!programId) return;
+
+      // If report belongs to program not in recentPrograms
+      if (!programStats[programId]) {
+        programStats[programId] = {
+          programId,
+          programName: report.programName,
+          reports: 0,
+          rewardPoints: 0,
+          status: report.status || "Unknown",
+          createdAt: report.createdAt
+            ? new Date(report.createdAt._seconds * 1000)
               .toISOString()
               .split("T")[0]
-          : "N/A",
-      };
-    }
+            : "N/A",
+        };
+      }
 
-    programStats[programId].reports += 1;
-    programStats[programId].rewardPoints += Number(rewardPoints);
-  });
+      programStats[programId].reports += 1;
+      programStats[programId].rewardPoints += Number(rewardPoints);
+    });
 
-  return Object.values(programStats);
-};
+    return Object.values(programStats);
+  };
   useEffect(() => {
     const reports = companyReports || [];
     const programs = companyData?.dashboarddata?.recentPrograms || [];
@@ -358,7 +356,7 @@ const normalizeSeverity = (s?: string) =>
     };
 
     fetchReports();
-  }, []);
+  }, [processBugTypes, processStatusData, processSeverityData]);
 
   const resolvedStatuses = ["Accepted", "Resolved"];
 
@@ -375,9 +373,9 @@ const normalizeSeverity = (s?: string) =>
   const successRate = totalResolved ? Math.round((resolvedReportCounts["Resolved"] / companyReports.length) * 100) : 0;
 
 
-// const successRate = totalResolved
-//   ? Math.round((resolvedCount / totalResolved) * 100)
-//   : 0;
+  // const successRate = totalResolved
+  //   ? Math.round((resolvedCount / totalResolved) * 100)
+  //   : 0;
 
   console.log(1)
   const router = useRouter();
@@ -407,21 +405,21 @@ const normalizeSeverity = (s?: string) =>
     </TableHead>
   );
 
-const sortedPrograms = [...dashboardPrograms].sort((a, b) => {
-  if (!sortConfig) return 0;
+  const sortedPrograms = [...dashboardPrograms].sort((a, b) => {
+    if (!sortConfig) return 0;
 
-  const { key, direction } = sortConfig;
-  const order = direction === "asc" ? 1 : -1;
+    const { key, direction } = sortConfig;
+    const order = direction === "asc" ? 1 : -1;
 
-  const valA = a[key];
-  const valB = b[key];
+    const valA = a[key];
+    const valB = b[key];
 
-  if (typeof valA === "number" && typeof valB === "number") {
-    return (valA - valB) * order;
-  }
+    if (typeof valA === "number" && typeof valB === "number") {
+      return (valA - valB) * order;
+    }
 
-  return String(valA).localeCompare(String(valB)) * order;
-});
+    return String(valA).localeCompare(String(valB)) * order;
+  });
   // Filter programs based on search term
   const filteredPrograms = sortedPrograms.filter((prog) =>
     prog.programName?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -439,14 +437,8 @@ const sortedPrograms = [...dashboardPrograms].sort((a, b) => {
     );
   }
 
-  const Loader = () => (
-    <div className="flex flex-col items-center justify-center py-20">
-      <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full"></div>
-      <p className="mt-4 text-muted-foreground text-lg">Loading Details...</p>
-    </div>
-  )
 
-  // if (loading) return <Loader />
+
 
 
   return (

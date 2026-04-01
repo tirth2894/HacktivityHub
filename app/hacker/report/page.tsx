@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @typescript-eslint/no-unused-vars */
 
 import { useState, useEffect } from "react";
 import {
@@ -25,7 +26,6 @@ import {
   Shield,
 } from "lucide-react";
 import Link from "next/link";
-import { Timestamp } from "firebase-admin/firestore";
 import { useSession } from "next-auth/react"
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -99,20 +99,18 @@ export default function Page() {
     const id = session?.user?.id as string
   
     console.log("Viewing profile:", session?.user?.id)
-    const isOwner = session?.user?.id === id
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState("date"); // default sorting
   const [activeTab, setActiveTab] = useState("public");
   const pageSize = 6;
   const [reports, setReports] = useState<Report[]>([]);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [loading, setLoading] = useState(true);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [error, setError] = useState('');
   const [hackerReports, setHackerReports] = useState<Report[]>([]);
 
   useEffect(() => {
+      if (!id) return;
     const fetchReports = async () => {
       try {
         const res = await fetch(`/api/report/viewReport/viewHackerReports/${id}`);
@@ -142,7 +140,7 @@ export default function Page() {
     };
 
     fetchReports();
-  }, []);
+  }, [id]);
 
   useEffect(() => {
     const fetchReports = async () => {

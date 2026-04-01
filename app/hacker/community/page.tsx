@@ -1,14 +1,17 @@
 "use client";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @next/next/no-img-element */
 
 import { useState, useRef, useEffect } from "react";
 import {
   ThumbsUp, Share2, MoreHorizontal, Plus, Search, Shield,
-  CheckCircle2, Clock, Lock, ChevronDown, X, Tag, Link2,
-  Flame, Bug, Trophy, Rocket, DollarSign, Target,
+  CheckCircle2, Lock, ChevronDown, X, Tag, Link2,
+  Trophy, DollarSign,
   SlidersHorizontal, MessageSquare, Send, Megaphone
 } from "lucide-react";
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation";
+import { useCallback } from "react";
 
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -83,8 +86,8 @@ type BannerMeta = {
 
 const BANNER_META: Record<BannerType, BannerMeta> = {
   announcement: { label: "Announcement", pattern: "hex", Icon: Megaphone },
-  general:      { label: "Community Update", pattern: "wave", Icon: MessageSquare },
-  milestone:    { label: "Milestone", pattern: "circuit", Icon: Trophy },
+  general: { label: "Community Update", pattern: "wave", Icon: MessageSquare },
+  milestone: { label: "Milestone", pattern: "circuit", Icon: Trophy },
 };
 // ─── type Reports ────────────────────────────────────────────────────────────
 
@@ -216,7 +219,7 @@ function AchievementBanner({ type, title, reward, severity }: {
 
 // ─── Comment Item ─────────────────────────────────────────────────────────────
 
-function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: string) => void }) {
+function CommentItem({ comment }: { comment: Comment; }) {
   return (
     <div className="flex gap-2.5">
       <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center text-sm font-bold text-primary shrink-0 mt-0.5">
@@ -248,11 +251,10 @@ function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: strin
 
 // ─── Comment Section ──────────────────────────────────────────────────────────
 
-function CommentSection({ postId, comments, onAddComment, onLikeComment }: {
+function CommentSection({ postId, comments, onAddComment }: {
   postId: string;
   comments: Comment[];
   onAddComment: (postId: string, text: string) => void;
-  onLikeComment: (postId: string, commentId: string) => void;
 }) {
   const [text, setText] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -286,7 +288,7 @@ function CommentSection({ postId, comments, onAddComment, onLikeComment }: {
         style={{ scrollbarWidth: "thin", scrollbarColor: "hsl(var(--border)) transparent" }}
       >
         {comments.map(c => (
-          <CommentItem key={c.id} comment={c} onLike={id => onLikeComment(postId, id)} />
+          <CommentItem key={c.id} comment={c} />
         ))}
       </div>
 
@@ -315,17 +317,6 @@ function CommentSection({ postId, comments, onAddComment, onLikeComment }: {
     </div>
   );
 }
-
-// ─── Static data ──────────────────────────────────────────────────────────────
-
-
-
-const RESOLVED_REPORTS: ResolvedReport[] = [
-  { id: "r1", title: "Reflected XSS in Search Function", severity: "High", program: "Google Web App Security", reward: "$3,200" },
-  { id: "r2", title: "Open Redirect in Login Redirect URL", severity: "Medium", program: "Google App Security", reward: "$800" },
-  { id: "r3", title: "Unauthorized Access to AI Model Metadata", severity: "Critical", program: "Google AI Security", reward: "$12,000" },
-  { id: "r4", title: "Info Disclosure on Web Page", severity: "Low", program: "api research", reward: "$200" },
-];
 
 
 
@@ -356,12 +347,11 @@ function SeverityBadge({ severity }: { severity: string }) {
 // ─── Post Card ────────────────────────────────────────────────────────────────
 
 function PostCard({
-  post, onLike, onAddComment, onLikeComment, onToggleComments, showComments,
+  post, onLike, onAddComment, onToggleComments, showComments,
 }: {
   post: Post;
   onLike: (id: string) => void;
   onAddComment: (postId: string, text: string) => void;
-  onLikeComment: (postId: string, commentId: string) => void;
   onToggleComments: (id: string) => void;
   showComments: boolean;
 }) {
@@ -400,7 +390,7 @@ function PostCard({
       <div className="px-4 pb-3">
         <AchievementBanner type={post.banner} title={post.title} reward={post.reward} severity={post.severity} />
       </div>
- {post.images && post.images.length > 0 && (
+      {post.images && post.images.length > 0 && (
         <div className="px-4 pb-3">
           <img
             src={post.images[0]}
@@ -469,7 +459,6 @@ function PostCard({
           postId={post.id}
           comments={post.comments}
           onAddComment={onAddComment}
-          onLikeComment={onLikeComment}
         />
       )}
     </article>
@@ -484,7 +473,7 @@ function CreatePostModal({ onClose, reports, onPostCreated }: { onClose: () => v
   const [open, setOpen] = useState(false);
 
 
-const bannerType: BannerType = "milestone";
+  const bannerType: BannerType = "milestone";
 
   const { data: session } = useSession();
 
@@ -595,8 +584,13 @@ const bannerType: BannerType = "milestone";
           />
           <div className="flex items-center justify-between gap-3">
             <div className="flex gap-1">
-              {([<Tag className="w-4 h-4" />, <Link2 className="w-4 h-4" />] as React.ReactNode[]).map((icon, i) => (
-                <button key={i} className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">{icon}</button>
+              {[Tag, Link2].map((Icon) => (
+                <button
+                  key={Icon.name} // ✅ better than index
+                  className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <Icon className="w-4 h-4" />
+                </button>
               ))}
             </div>
             <div className="flex items-center gap-2">
@@ -682,7 +676,7 @@ export default function CommunityPage() {
       return;
     }
 
-  }, [session, status]);
+  }, [session, status, router ]);
 
   const fetchReports = async () => {
     if (!id) return;
@@ -703,48 +697,93 @@ export default function CommunityPage() {
     }
   };
 
-  const fetchPosts = async () => {
-    try {
-      const res = await fetch("/api/post/viewPosts");
-      const data = await res.json();
-      console.log(data)
-      if (!res.ok) throw new Error(data.message);
+  const fetchAllComments = useCallback(async (posts: Post[]) => {
+  try {
+    const res = await fetch("/api/post/getComments");
+    const data = await res.json();
 
-      // map backend → frontend structure
-      const mappedPosts: Post[] = data.posts.map((p: any) => ({
-        id: p.postId || p.id,
-        author: {
-          name: p.userName || "Anonymous",
-          avatar: p.userName?.[0] || "A",
-          role: "hacker", // or from backend if stored
-        },
-        type: p.type,
-        banner: mapPostTypeToBanner(p.type),
-        title: p.title,
-        content: p.description,
-        tags: p.tags || [],
-        reward: p.reward,
-        severity: p.severity,
-        likes: p.likedBy?.length || 0,
-        time: formatTime(p.createdAt),
-        liked: id ? p.likedBy?.includes(id) : false,
-        saved: false,
-        comments: [], // add later from backend
-         images: p.images || [],
-      }));
-      console.log(mappedPosts)
-      setPosts(mappedPosts);
+    if (!data.success) return;
 
-      fetchAllComments(mappedPosts);
-    } catch (err) {
-      console.error("Error fetching posts:", err);
-    }
-  };
+    const comments = data.comments;
+    console.log("Fetched comments:", comments);
+
+    // Group comments by postId
+    const commentsMap: Record<string, Comment[]> = {};
+
+    comments.forEach((c: any) => {
+      const formatted: Comment = {
+        id: c.id,
+        author: c.userName || "User",
+        avatar: c.userName?.charAt(0)?.toUpperCase() || "U",
+        text: c.text,
+        time: formatTime(c.createdAt),
+        likes: c.likes || 0,
+        liked: false,
+      };
+
+      if (!commentsMap[c.postId]) {
+        commentsMap[c.postId] = [];
+      }
+
+      commentsMap[c.postId].push(formatted);
+    });
+
+    // Inject comments into posts
+    const updatedPosts = posts.map(p => ({
+      ...p,
+      comments: commentsMap[p.id] || [],
+    }));
+
+    console.log("Posts with comments:", updatedPosts);
+    setPosts(updatedPosts);
+
+  } catch (err) {
+    console.error("Error fetching all comments:", err);
+  }
+}, []); // ✅ empty dependency array if setPosts is stable
+
+
+
+  const fetchPosts = useCallback(async () => {
+  try {
+    const res = await fetch("/api/post/viewPosts");
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message);
+
+    const mappedPosts: Post[] = data.posts.map((p: any) => ({
+      id: p.postId || p.id,
+      author: {
+        name: p.userName || "Anonymous",
+        avatar: p.userName?.[0] || "A",
+        role: "hacker",
+      },
+      type: p.type,
+      banner: mapPostTypeToBanner(p.type),
+      title: p.title,
+      content: p.description,
+      tags: p.tags || [],
+      reward: p.reward,
+      severity: p.severity,
+      likes: p.likedBy?.length || 0,
+      time: formatTime(p.createdAt),
+      liked: id ? p.likedBy?.includes(id) : false,
+      saved: false,
+      comments: [],
+      images: p.images || [],
+    }));
+
+    setPosts(mappedPosts);
+
+    fetchAllComments(mappedPosts);
+  } catch (err) {
+    console.error("Error fetching posts:", err);
+  }
+}, [id, fetchAllComments]); // include any dependency that the function uses
 
   useEffect(() => {
-    if (!id) return;
-    fetchPosts();
-  }, [id]);
+  if (!id) return;
+  fetchPosts();
+}, [id, fetchPosts]);
 
 
   const handleLike = async (id: string) => {
@@ -787,13 +826,19 @@ export default function CommunityPage() {
     }
   };
 
-  const handleToggleComments = async (id: string) => {
-    setOpenComments(prev => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  };
+  const handleToggleComments = (id: string) => {
+  setOpenComments(prev => {
+    const next = new Set(prev);
+
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+
+    return next;
+  });
+};
 
   const handleAddComment = async (postId: string, text: string) => {
     try {
@@ -832,62 +877,8 @@ export default function CommunityPage() {
     }
   };
 
-  const fetchAllComments = async (posts: Post[]) => {
-    try {
-      const res = await fetch("/api/post/getComments");
-      const data = await res.json();
 
-      if (!data.success) return;
 
-      const comments = data.comments;
-      console.log("Fetched comments:", comments);
-      // 🔥 group comments by postId
-      const commentsMap: Record<string, Comment[]> = {};
-
-      comments.forEach((c: any) => {
-        const formatted: Comment = {
-          id: c.id,
-          author: c.userName || "User",
-          avatar: c.userName?.charAt(0)?.toUpperCase() || "U",
-          text: c.text,
-          time: formatTime(c.createdAt),
-          likes: c.likes || 0,
-          liked: false,
-        };
-
-        if (!commentsMap[c.postId]) {
-          commentsMap[c.postId] = [];
-        }
-
-        commentsMap[c.postId].push(formatted);
-      });
-
-      // 🔥 inject into posts
-      const updatedPosts = posts.map(p => ({
-        ...p,
-        comments: commentsMap[p.id] || [],
-      }));
-      console.log("Posts with comments:", updatedPosts);
-      setPosts(updatedPosts);
-
-    } catch (err) {
-      console.error("Error fetching all comments:", err);
-    }
-  };
-
-  const handleLikeComment = (postId: string, commentId: string) => {
-    setPosts(prev => prev.map(p => {
-      if (p.id !== postId) return p;
-      return {
-        ...p,
-        comments: p.comments.map(c =>
-          c.id === commentId
-            ? { ...c, liked: !c.liked, likes: c.liked ? c.likes - 1 : c.likes + 1 }
-            : c
-        ),
-      };
-    }));
-  };
 
   const currentUser = session?.user?.name;
 
@@ -982,7 +973,6 @@ export default function CommunityPage() {
                   post={post}
                   onLike={handleLike}
                   onAddComment={handleAddComment}
-                  onLikeComment={handleLikeComment}
                   onToggleComments={handleToggleComments}
                   showComments={openComments.has(post.id)}
                 />

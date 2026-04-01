@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
     const formData = await req.formData();
 
     const postJson = formData.get('post') as string | null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let postData: any = {};
     if (postJson) {
       postData = JSON.parse(postJson);

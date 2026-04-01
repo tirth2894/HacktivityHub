@@ -62,7 +62,6 @@ export default function ActivityPage() {
   const id = session?.user?.id as string
 
   console.log("Viewing profile:", session?.user?.id)
-  const isOwner = session?.user?.id === id
 
   function parseTimestamp(timestamp: any): string {
     if (
@@ -160,6 +159,7 @@ export default function ActivityPage() {
 
 
   useEffect(() => {
+     if (!id) return;
     const fetchReports = async () => {
       try {
         const res = await fetch(`/api/report/viewReport/viewHackerReports/${id}`);
@@ -187,7 +187,7 @@ export default function ActivityPage() {
     };
 
     fetchReports();
-  }, []);
+  }, [id]);
   const filteredReports = allReports
     .filter((r) => filter === "All" || r.status === filter)
     .filter((r) =>

@@ -20,7 +20,6 @@ import {
   Users,
   AlertTriangle,
   Globe,
-  Target,
   Zap,
 } from "lucide-react"
 import Link from "next/link"

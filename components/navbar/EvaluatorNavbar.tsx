@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, User, Menu, X, LucideIcon, Activity, FolderKanban } from "lucide-react";
+import { LayoutDashboard, User, Menu, X,  Activity, FolderKanban } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";

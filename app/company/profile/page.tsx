@@ -1,5 +1,6 @@
 "use client"
-
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Mail, ShieldCheck, Award, FileText, Clock } from "lucide-react"
@@ -80,7 +81,6 @@ interface Company {
 export default function HackerProfile() {
 
   const [company, setCompany] = useState<Company | null>(null)
-  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -114,9 +114,7 @@ export default function HackerProfile() {
     } catch (err: any) {
       console.error("Failed to fetch company profile:", err);
       setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+    } 
   };
 
   useEffect(() => {
@@ -213,9 +211,7 @@ export default function HackerProfile() {
       setMembers(data.members || [])
     } catch (err) {
       console.error("Error fetching team members:", err)
-    } finally {
-      setLoading(false)
-    }
+    } 
   }
 
   // Call once on mount

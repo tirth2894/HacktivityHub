@@ -18,7 +18,6 @@ import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { useEffect, useState } from "react";
 import { Timestamp } from "firebase-admin/firestore";
-import { useSession } from "next-auth/react"
 import { useParams } from "next/navigation"
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -65,20 +64,10 @@ export default function HackerProfile() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
 
-  const { data: session } = useSession()
-  // const { username } = useParams()
-
-  // const currentUserId = session?.user?.id
-  // const isOwner = currentUserId === id
-
-  // console.log("Viewing:", id)
-  // console.log("Logged in as:", currentUserId)
-  // console.log("Is Owner:", isOwner)
    const params = useParams()
   const id = params?.id as string
 
   console.log("Viewing profile:", id)
-  const isOwner = session?.user?.id === id
 
   const handleChangePassword = async () => {
     if (changingPassword) return;
@@ -132,6 +121,7 @@ export default function HackerProfile() {
   }, [hacker]);
 
   useEffect(() => {
+     if (!id) return; 
     const fetchHackerProfile = async () => {
       try {
        const res = await fetch(`/api/hacker/viewHacker/${id}`);
@@ -149,9 +139,10 @@ export default function HackerProfile() {
     };
 
     fetchHackerProfile();
-  }, []);
+  }, [id]);
 
   useEffect(() => {
+    if (!id) return;
     const fetchReports = async () => {
       try {
         const res = await fetch(`/api/report/viewReport/viewHackerReports/${id}`);
@@ -176,7 +167,7 @@ export default function HackerProfile() {
     };
 
     fetchReports();
-  }, []);
+  }, [id]);
 
   const handleUpdateProfile = async () => {
     if (!name || !email || savingProfile) return;

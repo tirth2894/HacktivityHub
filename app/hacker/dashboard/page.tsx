@@ -36,7 +36,6 @@ import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 import { format } from 'date-fns';
 import { useSession } from "next-auth/react"
-import { useParams } from "next/navigation"
 
 type Report = {
   id: number;
@@ -77,9 +76,7 @@ export default function HackerDashboard() {
   const id = session?.user?.id as string
 
   console.log("Viewing profile:", session?.user?.id)
-  const isOwner = session?.user?.id === id
 
- 
   useEffect(() => {
   if (status === "loading") return;
 
@@ -88,7 +85,7 @@ export default function HackerDashboard() {
     return;
   }
 
-}, [session, status]);
+}, [session, status, router]);
   useEffect(() => {
      if (!id) return;
     const fetchProfile = async () => {
@@ -115,8 +112,6 @@ export default function HackerDashboard() {
         setHackerReports(data);
         console.log(data);
 
-        const now = Date.now();
-        const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
 
         const allReports = [...data].sort(
           (a: { updatedAt?: { _seconds: number } }, b: { updatedAt?: { _seconds: number } }) =>

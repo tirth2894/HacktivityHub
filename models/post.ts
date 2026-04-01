@@ -8,7 +8,7 @@ export type Post = {
   referenceType: string; 
   title: string;
   description: string;
-  type: "announcement" | "achievement" | "discussion";
+  type: string;
   tags: string[];
   images: string[];
   likedBy: string[];

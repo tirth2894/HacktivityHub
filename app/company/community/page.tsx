@@ -1,16 +1,19 @@
 "use client";
-
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @next/next/no-img-element */
 import { useState, useRef, useEffect } from "react";
 import {
   ThumbsUp, Share2, MoreHorizontal, Plus, Search, Shield,
-  CheckCircle2, Lock, ChevronDown, X, Tag,
-  Flame, Bug, Trophy, Rocket, DollarSign, Target,
+  CheckCircle2, Lock,  X, Tag,
+    Trophy,  DollarSign, 
   SlidersHorizontal, MessageSquare, Send, Megaphone,
-  Globe, Lock as LockIcon,
+   
 } from "lucide-react";
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
+
 
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -93,19 +96,6 @@ interface Program {
 }
 
 
-
-const getPostStyle = (type: string) => {
-  switch (type) {
-    case "announcement":
-      return "bg-blue-100 text-blue-700";
-    case "general":
-      return "bg-gray-100 text-gray-700";
-    case "achievement":
-      return "bg-green-100 text-green-700";
-    default:
-      return "bg-gray-100 text-gray-700";
-  }
-};
 
 const mapPostTypeToBanner = (type: PostType): BannerType => {
   switch (type) {
@@ -210,7 +200,7 @@ function AchievementBanner({ type, title, reward, severity }: {
 
 // ─── Comment Item ─────────────────────────────────────────────────────────────
 
-function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: string) => void }) {
+function CommentItem({ comment }: { comment: Comment;}) {
   return (
     <div className="flex gap-2.5">
       <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center text-sm font-bold text-primary shrink-0 mt-0.5">
@@ -241,11 +231,10 @@ function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: strin
 
 // ─── Comment Section ──────────────────────────────────────────────────────────
 
-function CommentSection({ postId, comments, onAddComment, onLikeComment }: {
+function CommentSection({ postId, comments, onAddComment }: {
   postId: string;
   comments: Comment[];
   onAddComment: (postId: string, text: string) => void;
-  onLikeComment: (postId: string, commentId: string) => void;
 }) {
   const [text, setText] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -268,7 +257,7 @@ function CommentSection({ postId, comments, onAddComment, onLikeComment }: {
   return (
     <div className="border-t border-border px-4 pt-3 pb-4 space-y-3">
       <div ref={scrollRef} className="space-y-3 max-h-52 overflow-y-auto pr-1" style={{ scrollbarWidth: "thin", scrollbarColor: "hsl(var(--border)) transparent" }}>
-        {comments.map(c => <CommentItem key={c.id} comment={c} onLike={id => onLikeComment(postId, id)} />)}
+        {comments.map(c => <CommentItem key={c.id} comment={c}  />)}
       </div>
       <div className="flex gap-2.5 items-end">
         <div className="flex-1 flex items-end gap-2 bg-muted rounded-2xl px-3 py-2">
@@ -294,7 +283,7 @@ const POST_RULES = [
   "No spam or duplicate program posts",
 ];
 
-const INITIAL_POSTS: Post[] = [];
+
 
 // ─── Post Card ────────────────────────────────────────────────────────────────
 
@@ -391,7 +380,7 @@ function PostCard({ post, onLike, onAddComment, onLikeComment, onToggleComments,
       </div>
 
       {showComments && (
-        <CommentSection postId={post.id} comments={post.comments} onAddComment={onAddComment} onLikeComment={onLikeComment} />
+        <CommentSection postId={post.id} comments={post.comments} onAddComment={onAddComment}  />
       )}
     </article>
   );
@@ -424,7 +413,6 @@ function CreatePostModal({ onClose, programs, fetchPrograms, onPostCreated }: { 
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [reward, setReward] = useState("");
-  const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [tagsInput, setTagsInput] = useState("");
   const [selectedProgram, setSelectedProgram] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -441,11 +429,16 @@ function CreatePostModal({ onClose, programs, fetchPrograms, onPostCreated }: { 
 
   const previewTitle = title.trim() || "Your announcement title will appear here…";
 
-  useEffect(() => {
-    if (announcementType === "announcement" && programs.length === 0) {
-      fetchPrograms();
-    }
-  }, [announcementType]);
+  // useEffect(() => {
+  //   if (announcementType === "announcement" && programs.length === 0) {
+  //     fetchPrograms();
+  //   }
+  // }, [announcementType]);
+useEffect(() => {
+  if (announcementType === "announcement" && programs.length === 0) {
+    fetchPrograms();
+  }
+}, [announcementType, programs.length, fetchPrograms]);
 
   const handleCreatePost = async () => {
     try {
@@ -730,50 +723,87 @@ export default function CompanyCommunityPage() {
       return;
     }
 
-  }, [session, status]);
+  }, [session, status, router]);
 
-  const fetchPosts = async () => {
-    try {
-      const res = await fetch("/api/post/viewPosts");
-      const data = await res.json();
-      console.log(data)
-      if (!res.ok) throw new Error(data.message);
+  const fetchAllComments = useCallback(async (posts: Post[]) => {
+  try {
+    const res = await fetch("/api/post/getComments");
+    const data = await res.json();
 
-      // map backend → frontend structure
-      const mappedPosts: Post[] = data.posts.map((p: any) => ({
-        id: p.postId || p.id,
-        author: {
-          name: p.userName || "Anonymous",
-          avatar: p.userName?.[0] || "A",
-          role: "hacker", // or from backend if stored
-        },
-        type: p.type,
-        banner: mapPostTypeToBanner(p.type),
-        title: p.title,
-        content: p.description,
-        tags: p.tags || [],
-        reward: p.reward,
-        severity: p.severity,
-        likes: p.likedBy?.length || 0,
-        time: formatTime(p.createdAt),
-        liked: id ? p.likedBy?.includes(id) : false,
-        saved: false,
-        comments: [], // add later from backend
-        images: p.images || [],
-      }));
-      console.log(mappedPosts)
-      setPosts(mappedPosts);
+    if (!data.success) return;
 
-      fetchAllComments(mappedPosts);
-    } catch (err) {
-      console.error("Error fetching posts:", err);
-    }
-  };
+    const comments = data.comments;
+    const commentsMap: Record<string, Comment[]> = {};
 
-  useEffect(() => {
-    if (!id) return;
-    fetchPosts();
-  }, [id]);
+    comments.forEach((c: any) => {
+      const formatted: Comment = {
+        id: c.id,
+        author: c.userName || "User",
+        avatar: c.userName?.charAt(0)?.toUpperCase() || "U",
+        text: c.text,
+        time: formatTime(c.createdAt),
+        likes: c.likes || 0,
+        liked: false,
+      };
+
+      if (!commentsMap[c.postId]) {
+        commentsMap[c.postId] = [];
+      }
+      commentsMap[c.postId].push(formatted);
+    });
+
+    const updatedPosts = posts.map(p => ({
+      ...p,
+      comments: commentsMap[p.id] || [],
+    }));
+    
+    setPosts(updatedPosts);
+  } catch (err) {
+    console.error("Error fetching all comments:", err);
+  }
+}, []);
+
+ const fetchPosts = useCallback(async () => {
+  try {
+    const res = await fetch("/api/post/viewPosts");
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.message);
+
+    const mappedPosts: Post[] = data.posts.map((p: any) => ({
+      id: p.postId || p.id,
+      author: {
+        name: p.userName || "Anonymous",
+        avatar: p.userName?.[0] || "A",
+        role: "hacker",
+      },
+      type: p.type,
+      banner: mapPostTypeToBanner(p.type),
+      title: p.title,
+      content: p.description,
+      tags: p.tags || [],
+      reward: p.reward,
+      severity: p.severity,
+      likes: p.likedBy?.length || 0,
+      time: formatTime(p.createdAt),
+      liked: id ? p.likedBy?.includes(id) : false,
+      saved: false,
+      comments: [],
+      images: p.images || [],
+    }));
+
+    setPosts(mappedPosts);
+    fetchAllComments(mappedPosts);
+
+  } catch (err) {
+    console.error("Error fetching posts:", err);
+  }
+}, [id, fetchAllComments]); 
+
+ useEffect(() => {
+  if (!id) return;
+  fetchPosts();
+}, [id, fetchPosts]);
 
 
   const fetchPrograms = useCallback(async () => {
@@ -808,48 +838,7 @@ export default function CompanyCommunityPage() {
   //   fetchPrograms();
   // }, [fetchPrograms]);
 
-  const fetchAllComments = async (posts: Post[]) => {
-    try {
-      const res = await fetch("/api/post/getComments");
-      const data = await res.json();
-
-      if (!data.success) return;
-
-      const comments = data.comments;
-      console.log("Fetched comments:", comments);
-      // 🔥 group comments by postId
-      const commentsMap: Record<string, Comment[]> = {};
-
-      comments.forEach((c: any) => {
-        const formatted: Comment = {
-          id: c.id,
-          author: c.userName || "User",
-          avatar: c.userName?.charAt(0)?.toUpperCase() || "U",
-          text: c.text,
-          time: formatTime(c.createdAt),
-          likes: c.likes || 0,
-          liked: false,
-        };
-
-        if (!commentsMap[c.postId]) {
-          commentsMap[c.postId] = [];
-        }
-
-        commentsMap[c.postId].push(formatted);
-      });
-
-      // 🔥 inject into posts
-      const updatedPosts = posts.map(p => ({
-        ...p,
-        comments: commentsMap[p.id] || [],
-      }));
-      console.log("Posts with comments:", updatedPosts);
-      setPosts(updatedPosts);
-
-    } catch (err) {
-      console.error("Error fetching all comments:", err);
-    }
-  };
+ 
 
   const handleLike = async (id: string) => {
     // optimistic update
@@ -891,14 +880,19 @@ export default function CompanyCommunityPage() {
     }
   };
 
-  const handleToggleComments = async (id: string) => {
-    setOpenComments(prev => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  };
+  const handleToggleComments = (id: string) => {
+  setOpenComments(prev => {
+    const next = new Set(prev);
 
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+
+    return next;
+  });
+};
   const handleAddComment = async (postId: string, text: string) => {
     try {
       const res = await fetch("/api/post/createComment", {

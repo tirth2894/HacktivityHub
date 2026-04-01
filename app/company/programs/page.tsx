@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
@@ -44,17 +45,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { set } from "date-fns";
-import { update } from "firebase/database";
 
 
-
-
-
-interface FirestoreTimestamp {
-  _seconds: number;
-  _nanoseconds: number;
-}
 interface RewardRange {
   min: number;
   max: number;

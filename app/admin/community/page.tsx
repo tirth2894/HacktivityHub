@@ -1,10 +1,13 @@
 "use client";
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @next/next/no-img-element */
 import { useState, useRef, useEffect } from "react";
 import {
   ThumbsUp, Share2, MoreHorizontal, Plus, Search, Shield,
-  CheckCircle2, Clock, Lock, ChevronDown, X, Tag, Link2,
-  Flame, Bug, Trophy, Rocket, DollarSign, Target,
+  CheckCircle2, Lock, X, Tag,
+  Trophy, DollarSign,
   SlidersHorizontal, MessageSquare, Send, Megaphone
 } from "lucide-react";
 import { useSession } from "next-auth/react"
@@ -55,25 +58,7 @@ interface Post {
   images?: string[];
 }
 
-interface ResolvedReport {
-  id: string;
-  title: string;
-  severity: "Critical" | "High" | "Medium" | "Low";
-  program: string;
-  reward: string;
-}
 
-
-// const getBannerType = (severity: string): BannerType => {
-//   const s = severity.toLowerCase();
-
-//   if (s === "critical") return "critical";
-//   if (s === "high") return "high";
-//   if (s === "medium") return "milestone";
-//   if (s === "low") return "milestone";
-
-//   return "milestone";
-// }
 
 const mapPostTypeToBanner = (type: string): BannerType => {
   if (type === "achievement") return "milestone";
@@ -93,8 +78,8 @@ type BannerMeta = {
 
 const BANNER_META: Record<BannerType, BannerMeta> = {
   announcement: { label: "Announcement", pattern: "hex", Icon: Megaphone },
-  general:      { label: "Community Update", pattern: "wave", Icon: MessageSquare },
-  milestone:    { label: "Milestone", pattern: "circuit", Icon: Trophy },
+  general: { label: "Community Update", pattern: "wave", Icon: MessageSquare },
+  milestone: { label: "Milestone", pattern: "circuit", Icon: Trophy },
 };
 
 // ─── Pattern overlay ──────────────────────────────────────────────────────────
@@ -199,7 +184,7 @@ function AchievementBanner({ type, title, reward, severity }: {
 
 // ─── Comment Item ─────────────────────────────────────────────────────────────
 
-function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: string) => void }) {
+function CommentItem({ comment }: { comment: Comment; }) {
   return (
     <div className="flex gap-2.5">
       <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center text-sm font-bold text-primary shrink-0 mt-0.5">
@@ -231,11 +216,10 @@ function CommentItem({ comment, onLike }: { comment: Comment; onLike: (id: strin
 
 // ─── Comment Section ──────────────────────────────────────────────────────────
 
-function CommentSection({ postId, comments, onAddComment, onLikeComment }: {
+function CommentSection({ postId, comments, onAddComment }: {
   postId: string;
   comments: Comment[];
   onAddComment: (postId: string, text: string) => void;
-  onLikeComment: (postId: string, commentId: string) => void;
 }) {
   const [text, setText] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -269,7 +253,7 @@ function CommentSection({ postId, comments, onAddComment, onLikeComment }: {
         style={{ scrollbarWidth: "thin", scrollbarColor: "hsl(var(--border)) transparent" }}
       >
         {comments.map(c => (
-          <CommentItem key={c.id} comment={c} onLike={id => onLikeComment(postId, id)} />
+          <CommentItem key={c.id} comment={c} />
         ))}
       </div>
 
@@ -302,12 +286,6 @@ function CommentSection({ postId, comments, onAddComment, onLikeComment }: {
 // ─── Static data ──────────────────────────────────────────────────────────────
 
 
-const RESOLVED_REPORTS: ResolvedReport[] = [
-  { id: "r1", title: "Reflected XSS in Search Function", severity: "High", program: "Google Web App Security", reward: "$3,200" },
-  { id: "r2", title: "Open Redirect in Login Redirect URL", severity: "Medium", program: "Google App Security", reward: "$800" },
-  { id: "r3", title: "Unauthorized Access to AI Model Metadata", severity: "Critical", program: "Google AI Security", reward: "$12,000" },
-  { id: "r4", title: "Info Disclosure on Web Page", severity: "Low", program: "api research", reward: "$200" },
-];
 
 const POST_RULES = [
   "Only share fully resolved reports",
@@ -319,18 +297,18 @@ const POST_RULES = [
 
 // ─── Severity badge ───────────────────────────────────────────────────────────
 
-function SeverityBadge({ severity }: { severity: string }) {
-  const cls =
-    severity === "Critical" ? "bg-red-500/10 text-red-400" :
-      severity === "High" ? "bg-orange-500/10 text-orange-400" :
-        severity === "Medium" ? "bg-yellow-500/10 text-yellow-400" :
-          "bg-muted text-muted-foreground";
-  return (
-    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${cls}`}>
-      {severity}
-    </span>
-  );
-}
+// function SeverityBadge({ severity }: { severity: string }) {
+//   const cls =
+//     severity === "Critical" ? "bg-red-500/10 text-red-400" :
+//       severity === "High" ? "bg-orange-500/10 text-orange-400" :
+//         severity === "Medium" ? "bg-yellow-500/10 text-yellow-400" :
+//           "bg-muted text-muted-foreground";
+//   return (
+//     <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${cls}`}>
+//       {severity}
+//     </span>
+//   );
+// }
 
 // ─── Post Card ────────────────────────────────────────────────────────────────
 
@@ -377,7 +355,7 @@ function PostCard({
 
       {/* Banner */}
       <div className="px-4 pb-3">
-        <AchievementBanner  type={post.banner}    title={post.title} reward={post.reward} severity={post.severity} />
+        <AchievementBanner type={post.banner} title={post.title} reward={post.reward} severity={post.severity} />
       </div>
 
       {post.images && post.images.length > 0 && (
@@ -449,7 +427,6 @@ function PostCard({
           postId={post.id}
           comments={post.comments}
           onAddComment={onAddComment}
-          onLikeComment={onLikeComment}
         />
       )}
     </article>
@@ -459,17 +436,13 @@ function PostCard({
 // ─── Create Post Modal ────────────────────────────────────────────────────────
 
 function CreatePostModal({ onClose, onPostCreated }: { onClose: () => void; onPostCreated: () => void }) {
-  const [selectedReport, setSelectedReport] = useState<ResolvedReport | null>(null);
   const [content, setContent] = useState("");
-  const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [reward, setReward] = useState("");
-  const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [tagsInput, setTagsInput] = useState("");
-  const [selectedProgram, setSelectedProgram] = useState("");
   const [file, setFile] = useState<File | null>(null);
 
- const bannerType: BannerType = "general";
+  const bannerType: BannerType = "general";
   const previewTitle = title.trim() || "Your announcement title will appear here…";
 
   const handleCreatePost = async () => {
@@ -674,6 +647,7 @@ export default function CommunityPage() {
   const id = session?.user?.id as string
   const currentUserName = session?.user?.name;
   console.log(currentUserName)
+
   useEffect(() => {
     if (status === "loading") return;
 
@@ -682,22 +656,53 @@ export default function CommunityPage() {
       return;
     }
 
-  }, [session, status]);
+  }, [session, status, router]);
 
-  const fetchPosts = async () => {
+const fetchAllComments = useCallback(async (posts: Post[]) => {
+  try {
+    const res = await fetch("/api/post/getComments");
+    const data = await res.json();
+    if (!data.success) return;
+
+    const comments = data.comments;
+    const commentsMap: Record<string, Comment[]> = {};
+
+    comments.forEach((c: any) => {
+      const formatted: Comment = {
+        id: c.id,
+        author: c.userName || "User",
+        avatar: c.userName?.charAt(0)?.toUpperCase() || "U",
+        text: c.text,
+        time: formatTime(c.createdAt),
+        likes: c.likes || 0,
+        liked: false,
+      };
+      if (!commentsMap[c.postId]) commentsMap[c.postId] = [];
+      commentsMap[c.postId].push(formatted);
+    });
+
+    const updatedPosts = posts.map(p => ({
+      ...p,
+      comments: commentsMap[p.id] || [],
+    }));
+    setPosts(updatedPosts);
+  } catch (err) {
+    console.error("Error fetching all comments:", err);
+  }
+}, []);
+
+  const fetchPosts = useCallback(async () => {
     try {
       const res = await fetch("/api/post/viewPosts");
       const data = await res.json();
-      console.log(data)
       if (!res.ok) throw new Error(data.message);
 
-      // map backend → frontend structure
       const mappedPosts: Post[] = data.posts.map((p: any) => ({
         id: p.postId || p.id,
         author: {
           name: p.userName || "Anonymous",
           avatar: p.userName?.[0] || "A",
-          role: "hacker", // or from backend if stored
+          role: "hacker",
         },
         type: p.type,
         banner: mapPostTypeToBanner(p.type),
@@ -710,67 +715,24 @@ export default function CommunityPage() {
         time: formatTime(p.createdAt),
         liked: id ? p.likedBy?.includes(id) : false,
         saved: false,
-        comments: [], // add later from backend
+        comments: [],
         images: p.images || [],
       }));
-      console.log(mappedPosts)
-      setPosts(mappedPosts);
 
+      setPosts(mappedPosts);
       fetchAllComments(mappedPosts);
     } catch (err) {
       console.error("Error fetching posts:", err);
     }
-  };
+  }, [id, fetchAllComments]);
 
   useEffect(() => {
     if (!id) return;
     fetchPosts();
-  }, [id]);
+  }, [id, fetchPosts]);
 
 
-  const fetchAllComments = async (posts: Post[]) => {
-    try {
-      const res = await fetch("/api/post/getComments");
-      const data = await res.json();
-
-      if (!data.success) return;
-
-      const comments = data.comments;
-      console.log("Fetched comments:", comments);
-
-      const commentsMap: Record<string, Comment[]> = {};
-
-      comments.forEach((c: any) => {
-        const formatted: Comment = {
-          id: c.id,
-          author: c.userName || "User",
-          avatar: c.userName?.charAt(0)?.toUpperCase() || "U",
-          text: c.text,
-          time: formatTime(c.createdAt),
-          likes: c.likes || 0,
-          liked: false,
-        };
-
-        if (!commentsMap[c.postId]) {
-          commentsMap[c.postId] = [];
-        }
-
-        commentsMap[c.postId].push(formatted);
-      });
-
-      // 🔥 inject into posts
-      const updatedPosts = posts.map(p => ({
-        ...p,
-        comments: commentsMap[p.id] || [],
-      }));
-      console.log("Posts with comments:", updatedPosts);
-      setPosts(updatedPosts);
-
-    } catch (err) {
-      console.error("Error fetching all comments:", err);
-    }
-  };
-
+ 
 
   const handleLike = async (id: string) => {
     // optimistic update
@@ -812,12 +774,21 @@ export default function CommunityPage() {
     }
   };
 
+ 
+
   const handleToggleComments = (id: string) =>
     setOpenComments(prev => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+
       return next;
     });
+
 
   const handleAddComment = async (postId: string, text: string) => {
     try {

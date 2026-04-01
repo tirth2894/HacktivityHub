@@ -8,7 +8,6 @@ import {
   Users,
   Menu,
   X,
-  LucideIcon,
   Flag,
   FileText,
 } from "lucide-react";

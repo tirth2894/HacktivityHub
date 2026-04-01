@@ -23,7 +23,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs"
-import { ArrowUpDown, Trash2 } from "lucide-react"
+import { ArrowUpDown } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -110,7 +110,6 @@ export default function TeamPage() {
   const [selectedMember, setSelectedMember] = useState<string | null>(null)
   const [selectedReports, setSelectedReports] = useState<string[]>([])
   const [members, setMembers] = useState<TeamMember[]>([])
-  const [loading, setLoading] = useState(true)
   const [reports, setReports] = useState<CompanyReport[]>([])
   const [addDialogOpen, setAddDialogOpen] = useState(false)
   const [formError, setFormError] = useState<string | null>(null);
@@ -181,9 +180,7 @@ export default function TeamPage() {
       setMembers(data.members || [])
     } catch (err) {
       console.error("Error fetching team members:", err)
-    } finally {
-      setLoading(false)
-    }
+    } 
   }
 
   // Call once on mount
@@ -211,9 +208,7 @@ export default function TeamPage() {
       setReports(data);
     } catch (error) {
       console.error('Error fetching company reports:', error);
-    } finally {
-      setLoading(false);
-    }
+    } 
   };
   useEffect(() => {
     fetchCompanyReports();
@@ -228,7 +223,6 @@ export default function TeamPage() {
     if (!sortConfig) return 0;
 
     const { key, direction } = sortConfig;
-    const order = direction === "asc" ? 1 : -1;
 
   const valA = a[key];
 const valB = b[key];

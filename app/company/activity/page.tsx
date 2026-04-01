@@ -1,5 +1,5 @@
 "use client";
-
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { useState } from "react";
 import { useEffect, useRef } from "react";
 import {
@@ -226,6 +226,7 @@ export default function ActivityPage() {
   }, []);
 
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const formatDate = (createdAt: any) => {
     if (!createdAt) return "N/A";
 

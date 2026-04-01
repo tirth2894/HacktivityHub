@@ -1,6 +1,6 @@
 "use client";
-
-import { useParams, useRouter } from "next/navigation"
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import { useParams} from "next/navigation"
 import { useState, useEffect, useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowUpDown, ChevronLeft, ChevronRight, Ghost } from "lucide-react";
-import { Timestamp } from "firebase/firestore";
 
 interface Report {
     id: string;
@@ -58,7 +57,6 @@ export default function ProgramReportPage() {
 
     const [loading, setLoading] = useState(true);
     const params = useParams()
-    const router = useRouter()
     const programId = params?.programId as string
     console.log(programId)
 

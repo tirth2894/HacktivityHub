@@ -53,7 +53,6 @@ export default function LeaderboardPage() {
   const pageSize = 10
   const [leaderboard, setLeaderboard] = useState<Hacker[]>([])
   const currentUser = leaderboard.find((h) => h.isCurrentUser);
-  const otherHackers = leaderboard.filter((h) => !h.isCurrentUser);
   // Filtering by search
   const filteredData = leaderboard.filter((hacker) =>
     hacker.username.toLowerCase().includes(search.toLowerCase())
