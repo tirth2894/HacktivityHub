@@ -15,7 +15,6 @@ import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-
 type BannerType =
   | "general"
   | "announcement"
