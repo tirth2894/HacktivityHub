@@ -281,15 +281,37 @@ export default function ActivityPage() {
 
   };
 
-  const handleVisibilityChange = async (value: string) => {
-    if (!selectedReport) return;
+ const handleVisibilityChange = async (value: string) => {
+  if (!selectedReport) return;
 
-    const updated = {
-      id: selectedReport.id,
-      isPublic: value === "Public",
-    };
-
+  const updated = {
+    id: selectedReport.id,
+    isPublic: value === "Public",
   };
+
+  const res = await updateReport(updated);
+
+  if (res.ok) {
+    try {
+      const formData = new FormData();
+      formData.append("reportId", selectedReport.id);
+      formData.append("type", "system");
+      formData.append(
+        "message",
+        `Changed visibility to ${value} by ${user?.username}.`
+      );
+
+      await fetch("/api/chat/createChat", {
+        method: "POST",
+        body: formData,
+      });
+
+      setNewMessage("");
+    } catch (error) {
+      console.error("Error sending message:", error);
+    }
+  }
+};
 
   const handleMarkAs = async (value: string) => {
     console.log("Marked as:", value);

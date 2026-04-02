@@ -702,7 +702,7 @@ const fetchAllComments = useCallback(async (posts: Post[]) => {
         author: {
           name: p.userName || "Anonymous",
           avatar: p.userName?.[0] || "A",
-          role: "hacker",
+          role: p.role || "user",
         },
         type: p.type,
         banner: mapPostTypeToBanner(p.type),

@@ -769,13 +769,13 @@ export default function CompanyCommunityPage() {
     const data = await res.json();
 
     if (!res.ok) throw new Error(data.message);
-
+console.log(data);
     const mappedPosts: Post[] = data.posts.map((p: any) => ({
       id: p.postId || p.id,
       author: {
         name: p.userName || "Anonymous",
         avatar: p.userName?.[0] || "A",
-        role: "hacker",
+        role: p.role || "user",
       },
       type: p.type,
       banner: mapPostTypeToBanner(p.type),

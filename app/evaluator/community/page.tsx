@@ -711,7 +711,7 @@ const fetchPosts = useCallback(async () => {
       author: {
         name: p.userName || "Anonymous",
         avatar: p.userName?.[0] || "A",
-        role: "hacker",
+        role: p.role || "user",
       },
       type: p.type,
       banner: mapPostTypeToBanner(p.type),

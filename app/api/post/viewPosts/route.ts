@@ -27,8 +27,33 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const snapshot = await query.get();
-    const posts = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+   const snapshot = await query.get();
+
+// 🔹 collect all userIds from posts
+const userIds = snapshot.docs.map(doc => doc.data().userId);
+
+// 🔹 fetch all users in parallel
+const userDocs = await Promise.all(
+  userIds.map(id => db.collection('Users').doc(id).get())
+);
+
+// 🔹 create map: userId -> role
+const userRoleMap: Record<string, string | null> = {};
+
+userDocs.forEach((doc, index) => {
+  const userId = userIds[index];
+  userRoleMap[userId] = doc.exists ? doc.data()?.role || null : null;
+});
+
+// 🔹 attach role to each post
+const posts = snapshot.docs.map((doc) => {
+  const data = doc.data();
+  return {
+    id: doc.id,
+    ...data,
+    role: userRoleMap[data.userId] || null,
+  };
+});
 
     const nextCursor =
       snapshot.docs.length === limit

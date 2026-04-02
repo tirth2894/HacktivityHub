@@ -156,14 +156,11 @@ export default function ProgramPage() {
               <div className="flex flex-wrap gap-2">
                 <ul className="list-disc pl-4 sm:pl-6 space-y-1 sm:space-y-2 text-muted-foreground text-sm sm:text-base">
                   {program.focusAreas
-                    ?.split(/\n\s*\n/)   // 👈 key fix
+                    ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
                     .filter(Boolean)
                     .map((item, i) => (
-                      <li key={i} className="break-words">
-                        {item.trim()}
-                      </li>
+                      <li key={i}>{item.trim()}</li>
                     ))}
-
                 </ul>
               </div>
             </div>
