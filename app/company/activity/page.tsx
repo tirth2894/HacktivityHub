@@ -93,7 +93,7 @@ export default function ActivityPage() {
   const [isPossibleDupOpen, setIsPossibleDupOpen] = useState(false);
   const [possibleDuplicates, setPossibleDuplicates] = useState<ReportPayload[]>([]);
   const [aiDuplicates, setAiDuplicates] = useState<ReportPayload[]>([]);
-const [loadingDuplicates, setLoadingDuplicates] = useState(false);
+  const [loadingDuplicates, setLoadingDuplicates] = useState(false);
 
   useEffect(() => {
     async function fetchUser() {
@@ -402,28 +402,28 @@ const [loadingDuplicates, setLoadingDuplicates] = useState(false);
   };
 
 
-const handlePossibleDuplicate = async () => {
-  if (!selectedReport) return;
-  setIsPossibleDupOpen((prev) => !prev);
+  const handlePossibleDuplicate = async () => {
+    if (!selectedReport) return;
+    setIsPossibleDupOpen((prev) => !prev);
 
-  if (isPossibleDupOpen) return; // closing, no need to fetch
+    if (isPossibleDupOpen) return; // closing, no need to fetch
 
-  const similarIds: string[] = (selectedReport as any).similarReports ?? [];
-console.log("Similar IDs:", similarIds);
-  if (similarIds.length === 0) {
-    setPossibleDuplicates([]);
-    return;
-  }
+    const similarIds: string[] = (selectedReport as any).similarReports ?? [];
+    console.log("Similar IDs:", similarIds);
+    if (similarIds.length === 0) {
+      setPossibleDuplicates([]);
+      return;
+    }
 
-  // match from already loaded reports first
-  const matched = reports.filter((r) => similarIds.includes(r.id));
-  setPossibleDuplicates(matched);
-};
+    // match from already loaded reports first
+    const matched = reports.filter((r) => similarIds.includes(r.id));
+    setPossibleDuplicates(matched);
+  };
 
   useEffect(() => {
-  setIsPossibleDupOpen(false);
-  setPossibleDuplicates([]);
-}, [selectedReport?.id]);
+    setIsPossibleDupOpen(false);
+    setPossibleDuplicates([]);
+  }, [selectedReport?.id]);
 
 
 
@@ -553,8 +553,8 @@ console.log("Similar IDs:", similarIds);
                         <button
                           onClick={handlePossibleDuplicate}
                           className={`text-xs px-3 py-1 rounded-xl border  transition-colors font-medium bg-primary/10 text-primary ${isPossibleDupOpen
-                              ? "bg-blue-50 text-blue-700 border-blue-300 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-700"
-                              : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
+                            ? "bg-blue-50 text-primary border-blue-300 dark:bg-blue-950/30 dark:text-primary dark:border-primary"
+                            : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
                             }`}
                         >
                           Possible Duplicate
@@ -563,53 +563,61 @@ console.log("Similar IDs:", similarIds);
 
                       {/* Duplicate Panel — NOW outside <h2>, inside its own row */}
                       {isPossibleDupOpen && (
-                        <div className="rounded-xl border border-blue-200 bg-blue-50/60 dark:bg-blue-950/20 dark:border-blue-800 p-3 max-w-xl">
-                          {/* Header row */}
-                          <div className="flex items-center justify-between mb-2.5">
-                            <div className="flex items-center gap-2">
-                              <div className="h-2 w-2 rounded-full bg-blue-500" />
-                              <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">
-                                {possibleDuplicates.length > 0
-                                  ? `${possibleDuplicates.length} possible duplicate${possibleDuplicates.length > 1 ? "s" : ""} found`
-                                  : "No possible duplicates found"}
-                              </p>
+                        <div
+                          className="fixed inset-0 z-50 p-2 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+                          onClick={() => setIsPossibleDupOpen(false)}
+                        >
+                          <div
+                            className="rounded-xl border border-primary bg-white dark:bg-blue-950/90 p-4 w-full max-w-md mx-4 shadow-xl"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {/* Header row */}
+                            <div className="flex items-center justify-between mb-3">
+                              <div className="flex items-center gap-2">
+                                <div className="h-2 w-2 rounded-full bg-primary" />
+                                <p className=" font-semibold text-primary">
+                                  {possibleDuplicates.length > 0
+                                    ? `${possibleDuplicates.length} possible duplicate${possibleDuplicates.length > 1 ? "s" : ""} found`
+                                    : "No possible duplicates found"}
+                                </p>
+                              </div>
+                              <button
+                                onClick={() => setIsPossibleDupOpen(false)}
+                                className="text-primary hover:opacity-70 transition-opacity text-2xl leading-none px-1"
+                                aria-label="Close"
+                              >
+                                ×
+                              </button>
                             </div>
-                            <button
-                              onClick={() => setIsPossibleDupOpen(false)}
-                              className="text-blue-400 hover:text-blue-700 dark:hover:text-blue-200 transition-colors text-lg leading-none px-1"
-                              aria-label="Close"
-                            >
-                              ×
-                            </button>
-                          </div>
 
-                          {/* Duplicate cards */}
-                          {possibleDuplicates.length > 0 && (
-                            <div className="space-y-2">
-                              {possibleDuplicates.map((dup) => (
-                                <div
-                                  key={dup.id}
-                                  onClick={() => {
-                                    setSelectedReport(dup);
-                                    setIsPossibleDupOpen(false);
-                                  }}
-                                  className="cursor-pointer rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-blue-950/40 p-2.5 hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/40 transition-all group"
-                                >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <p className="text-sm font-medium truncate text-foreground group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors">
-                                      {dup.title}
+                            {/* Duplicate cards */}
+                            {possibleDuplicates.length > 0 && (
+                              <div className="space-y-2 max-h-72 overflow-y-auto pr-0.5">
+                                {possibleDuplicates.map((dup) => (
+                                  <div
+                                    key={dup.id}
+                                    onClick={() => {
+                                      setSelectedReport(dup);
+                                      setIsPossibleDupOpen(false);
+                                    }}
+                                    className="cursor-pointer rounded-lg border border-primary/40 dark:border-primary/30 bg-blue-50/60 dark:bg-blue-950/40 p-2.5 hover:border-primary hover:bg-blue-50 dark:hover:bg-blue-900/40 transition-all group"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <p className="text-sm font-medium truncate text-foreground group-hover:text-primary dark:group-hover:text-blue-300 transition-colors">
+                                        {dup.title}
+                                      </p>
+                                      <Badge className="text-[10px] px-1.5 py-0.5 bg-primary/10 text-primary whitespace-nowrap flex-shrink-0">
+                                        {dup.status}
+                                      </Badge>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground truncate mt-0.5">
+                                      {dup.description}
                                     </p>
-                                    <Badge className="text-[10px] px-1.5 py-0.5 bg-primary/10 text-primary whitespace-nowrap flex-shrink-0">
-                                      {dup.status}
-                                    </Badge>
                                   </div>
-                                  <p className="text-xs text-muted-foreground truncate mt-0.5">
-                                    {dup.description}
-                                  </p>
-                                </div>
-                              ))}
-                            </div>
-                          )}
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       )}
                     </div>
