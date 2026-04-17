@@ -179,6 +179,61 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // 🔥 STEP 1: Fetch reports of SAME program
+const reportsSnapshot = await db
+  .collection('reports')
+  .where('programId', '==', programId)
+  .get();
+
+// 🔥 STEP 2: Filter by affectedEndpoints
+const filteredReports = reportsSnapshot.docs
+  .map(doc => ({
+    reportid: doc.id,
+    title: doc.data().title,
+    description: doc.data().description,
+    stepsToReproduce: doc.data().stepsToReproduce,
+    bugType: doc.data().bugType,
+    affectedEndpoints: doc.data().affectedEndpoints || []
+  }))
+  .filter(report =>
+    report.affectedEndpoints.some((ep: string) =>
+      affectedEndpointsArray.includes(ep)
+    )
+  );
+
+  let similarReports: string[] | null = null;
+
+if (filteredReports.length > 0) {
+  const aiRes = await fetch("http://127.0.0.1:8000/check-duplicate", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      current: {
+        title,
+        description,
+        stepsToReproduce,
+        bugType
+      },
+      reports: filteredReports
+    })
+  });
+
+  const aiData = await aiRes.json();
+
+  if (aiData.matches && aiData.matches.length > 0) {
+    similarReports = aiData.matches
+      .filter((r: any) => r.score > 0.75)
+      .slice(0, 3)
+      .map((r: any) => r.report_id);
+
+    if (similarReports?.length === 0) {
+      similarReports = null;
+    }
+  }
+}
+console.log("similar reports:", similarReports);
     // Create report document
     const newReport: Partial<Report> = {
       programId,
@@ -195,6 +250,7 @@ export async function POST(req: NextRequest) {
       isPublic,
       bugType,
       affectedEndpoints: affectedEndpointsArray,
+      similarReports,
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
     };

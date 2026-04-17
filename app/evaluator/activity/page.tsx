@@ -44,7 +44,6 @@ interface ReportPayload {
   isPublic: boolean;
   bugType: string;
   handledBy: string[];
-  duplicateOf: string;
   closedAt: {
     _seconds: number;
     _nanoseconds: number;
@@ -64,6 +63,8 @@ interface ReportPayload {
   };
   impact?: string;
   tags?: string[];
+  duplicateOf: string;
+  similarReports?: string[];  // ADD THIS
 }
 
 interface FirestoreTimestamp {
@@ -167,11 +168,14 @@ export default function ActivityPage() {
 
     fetchUser();
   }, []);
-
+  console.log(1)
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const [reports, setReports] = useState<ReportPayload[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [isPossibleDupOpen, setIsPossibleDupOpen] = useState(false);
+  const [possibleDuplicates, setPossibleDuplicates] = useState<ReportPayload[]>([]);
+
   // const filteredReports = filter === "All" ? reports : reports.filter((r) => r.status === filter);
 
   const filteredReports = reports
@@ -463,6 +467,56 @@ export default function ActivityPage() {
       throw error;
     }
   };
+
+
+
+
+  const handlePossibleDuplicate = async () => {
+    if (!selectedReport) return;
+
+    if (isPossibleDupOpen) {
+      setIsPossibleDupOpen(false);
+      return;
+    }
+
+    setIsPossibleDupOpen(true);
+
+    const similarIds: string[] = selectedReport.similarReports ?? [];
+
+    if (similarIds.length === 0) {
+      setPossibleDuplicates([]);
+      return;
+    }
+
+    const matched = reports.filter((r) => similarIds.includes(r.id));
+    const matchedIds = matched.map((r) => r.id);
+    const missingIds = similarIds.filter((id) => !matchedIds.includes(id));
+
+    if (missingIds.length === 0) {
+      setPossibleDuplicates(matched);
+      return;
+    }
+
+    try {
+      const fetchedMissing = await Promise.all(
+        missingIds.map((id) =>
+          fetch(`/api/report/viewReport/${id}`, {
+            credentials: "include",
+          }).then((r) => (r.ok ? r.json() : null))
+        )
+      );
+      const validFetched = fetchedMissing.filter(Boolean) as ReportPayload[];
+      setPossibleDuplicates([...matched, ...validFetched]);
+    } catch (err) {
+      console.error("Failed to fetch similar reports:", err);
+      setPossibleDuplicates(matched);
+    }
+  };
+  useEffect(() => {
+    setIsPossibleDupOpen(false);
+    setPossibleDuplicates([]);
+  }, [selectedReport?.id]);
+
   if (loading) return <p>Loading...</p>;
   return (
     <div className="p-3 sm:p-4 lg:p-6 max-w-7xl min-h-[78vh] bg-background text-foreground">
@@ -570,20 +624,83 @@ export default function ActivityPage() {
               {/* Title & Meta */}
               <div className="border-b p-4 sm:p-6 border-border">
                 <div className="flex justify-between gap-3">
-                  <div className="flex flex-col sm:flex-row sm:items-start gap-2">
-                    <h2 className="text-lg sm:text-xl lg:text-2xl font-bold flex flex-wrap items-center gap-2">
-                      <span className="break-words">{selectedReport.title}</span>
-                      <Badge
-                        className="px-2 py-0.5 sm:py-1 text-xs bg-primary/10 text-primary font-medium whitespace-nowrap"
-                      >
+                  <div className="flex flex-col gap-2">
+                    {/* Title row — badges stay inline with title */}
+                    {/* Title only */}
+                    <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">
+                      {selectedReport.title}
+                    </h2>
+
+                    {/* Badges + button — now on their own line below title */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge className="px-2 py-0.5 text-xs bg-primary/10 text-primary font-medium whitespace-nowrap">
                         {selectedReport.severity}
                       </Badge>
-                      <Badge
-                        className="px-2 py-0.5 sm:py-1 text-xs bg-primary/10 text-primary font-medium whitespace-nowrap"
-                      >
+                      <Badge className="px-2 py-0.5 text-xs bg-primary/10 text-primary font-medium whitespace-nowrap">
                         {selectedReport.status}
                       </Badge>
-                    </h2>
+                      <button
+                        onClick={handlePossibleDuplicate}
+                        className={`text-xs px-3 py-1 rounded-xl border  transition-colors font-medium bg-primary/10 text-primary ${isPossibleDupOpen
+                          ? "bg-blue-50 text-blue-700 border-blue-300 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-700"
+                          : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
+                          }`}
+                      >
+                        Possible Duplicate
+                      </button>
+                    </div>
+
+                    {/* Duplicate Panel — NOW outside <h2>, inside its own row */}
+                    {isPossibleDupOpen && (
+                      <div className="rounded-xl border border-blue-200 bg-blue-50/60 dark:bg-blue-950/20 dark:border-blue-800 p-3 max-w-xl">
+                        {/* Header row */}
+                        <div className="flex items-center justify-between mb-2.5">
+                          <div className="flex items-center gap-2">
+                            <div className="h-2 w-2 rounded-full bg-blue-500" />
+                            <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">
+                              {possibleDuplicates.length > 0
+                                ? `${possibleDuplicates.length} possible duplicate${possibleDuplicates.length > 1 ? "s" : ""} found`
+                                : "No possible duplicates found"}
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => setIsPossibleDupOpen(false)}
+                            className="text-blue-400 hover:text-blue-700 dark:hover:text-blue-200 transition-colors text-lg leading-none px-1"
+                            aria-label="Close"
+                          >
+                            ×
+                          </button>
+                        </div>
+
+                        {/* Duplicate cards */}
+                        {possibleDuplicates.length > 0 && (
+                          <div className="space-y-2">
+                            {possibleDuplicates.map((dup) => (
+                              <div
+                                key={dup.id}
+                                onClick={() => {
+                                  setSelectedReport(dup);
+                                  setIsPossibleDupOpen(false);
+                                }}
+                                className="cursor-pointer rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-blue-950/40 p-2.5 hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/40 transition-all group"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-sm font-medium truncate text-foreground group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors">
+                                    {dup.title}
+                                  </p>
+                                  <Badge className="text-[10px] px-1.5 py-0.5 bg-primary/10 text-primary whitespace-nowrap flex-shrink-0">
+                                    {dup.status}
+                                  </Badge>
+                                </div>
+                                <p className="text-xs text-muted-foreground truncate mt-0.5">
+                                  {dup.description}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -622,27 +739,27 @@ export default function ActivityPage() {
 
                             {/* Mark As */}
                             {selectedReport.status.toLowerCase() === "open" &&
-                            <DropdownMenuSub>
-                              <DropdownMenuSubTrigger>Mark As</DropdownMenuSubTrigger>
-                              <DropdownMenuPortal>
-                                <DropdownMenuSubContent>
-                                  <DropdownMenuItem onClick={() => handleMarkAs("Duplicate")}>Duplicate</DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => handleMarkAs("Not Applicable")}>Not Applicable</DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => handleMarkAs("Informative")}>Informative</DropdownMenuItem>
-                                  <DropdownMenuItem
-                                    onClick={() => {
-                                      setPendingStatus("Resolved");
-                                      setIsResolveDialogOpen(true);
-                                    }}
-                                  >
-                                    Resolved
-                                  </DropdownMenuItem>
+                              <DropdownMenuSub>
+                                <DropdownMenuSubTrigger>Mark As</DropdownMenuSubTrigger>
+                                <DropdownMenuPortal>
+                                  <DropdownMenuSubContent>
+                                    <DropdownMenuItem onClick={() => handleMarkAs("Duplicate")}>Duplicate</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleMarkAs("Not Applicable")}>Not Applicable</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleMarkAs("Informative")}>Informative</DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      onClick={() => {
+                                        setPendingStatus("Resolved");
+                                        setIsResolveDialogOpen(true);
+                                      }}
+                                    >
+                                      Resolved
+                                    </DropdownMenuItem>
 
 
-                                </DropdownMenuSubContent>
-                              </DropdownMenuPortal>
-                            </DropdownMenuSub>
-}
+                                  </DropdownMenuSubContent>
+                                </DropdownMenuPortal>
+                              </DropdownMenuSub>
+                            }
                           </DropdownMenuGroup>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -753,13 +870,13 @@ export default function ActivityPage() {
                   <h3 className="text-base sm:text-lg font-semibold mb-2">Report Details</h3>
 
                   {selectedReport.companyName && (
-                        <div>
-                          <h4 className="font-medium text-sm text-muted-foreground">
-                            Company Name
-                          </h4>
-                          <p className="text-foreground">{selectedReport.companyName}</p>
-                        </div>
-                      )}
+                    <div>
+                      <h4 className="font-medium text-sm text-muted-foreground">
+                        Company Name
+                      </h4>
+                      <p className="text-foreground">{selectedReport.companyName}</p>
+                    </div>
+                  )}
 
                   {selectedReport.programName && (
                     <div>

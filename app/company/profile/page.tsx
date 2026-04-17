@@ -77,7 +77,34 @@ interface Company {
   teamMembers: string[]; // IDs
   topVulnerabilities: any[]; // you can refine later
 }
+const pricing = {
+  silver: {
+    monthly: 499,
+    "6months": 2499, // discounted
+    yearly: 4499,
+  },
+  gold: {
+    monthly: 999,
+    "6months": 4999,
+    yearly: 8999,
+  },
+  platinum: {
+    monthly: 1999,
+    "6months": 9999,
+    yearly: 17999,
+  },
+};
 
+const FeatureItem = ({ text, active = false }: { text: string; active?: boolean }) => (
+  <li className="flex items-center gap-3">
+    <div className={`rounded-full p-1 ${active ? "bg-blue-400/30" : "bg-green-100"}`}>
+      <svg className={`w-3.5 h-3.5 ${active ? "text-white" : "text-green-600"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+    </div>
+    <span className={active ? "text-blue-50 font-medium" : "text-gray-600"}>{text}</span>
+  </li>
+);
 export default function HackerProfile() {
 
   const [company, setCompany] = useState<Company | null>(null)
@@ -92,6 +119,8 @@ export default function HackerProfile() {
   const [members, setMembers] = useState<TeamMember[]>([])
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [isPlanDialogOpen, setIsPlanDialogOpen] = useState(false);
+  const [planDuration, setPlanDuration] = useState<"monthly" | "6months" | "yearly">("monthly");
 
   const fetchCompany = async () => {
     try {
@@ -114,7 +143,7 @@ export default function HackerProfile() {
     } catch (err: any) {
       console.error("Failed to fetch company profile:", err);
       setError(err.message);
-    } 
+    }
   };
 
   useEffect(() => {
@@ -211,7 +240,7 @@ export default function HackerProfile() {
       setMembers(data.members || [])
     } catch (err) {
       console.error("Error fetching team members:", err)
-    } 
+    }
   }
 
   // Call once on mount
@@ -240,7 +269,7 @@ export default function HackerProfile() {
             <p className="text-muted-foreground flex items-center gap-2 text-xs sm:text-sm break-all text-center max-w-full px-2">
               <Mail className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />  {company?.userProfile?.email}
             </p>
-             <Separator className="my-3 sm:my-4 w-full" />
+            <Separator className="my-3 sm:my-4 w-full" />
             <div className="flex flex-wrap justify-center gap-2 mt-2">
               {/* <Badge className="px-3 py-1 flex items-center gap-1 bg-green-500/10 text-green-500 border-green-500/20">
                 <ShieldCheck className="w-4 h-4" /> Verified
@@ -321,6 +350,129 @@ export default function HackerProfile() {
 
                 </DialogFooter>
               </DialogContent>
+            </Dialog>
+            <Dialog open={isPlanDialogOpen} onOpenChange={setIsPlanDialogOpen}>
+              <DialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full py-3 sm:py-4 text-sm sm:text-base"
+                >
+                  Subscription Plan
+                </Button>
+              </DialogTrigger>
+           <DialogContent className="max-w-[95vw] sm:max-w-6xl bg-slate-50/50 backdrop-blur-xl border-none shadow-2xl p-0 max-h-[100vh] overflow-y-auto">
+  <div className="p-2 sm:p-4 lg:p-2">
+    <DialogHeader className="mb-8">
+      <DialogTitle className="text-3xl font-extrabold text-center bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
+        Elevate Your Strategy
+      </DialogTitle>
+      <p className="text-center text-gray-500 mt-2">Select the perfect plan for your program's scale.</p>
+    </DialogHeader>
+
+    {/* 🌟 Refined Toggle */}
+    <div className="flex justify-center mb-10">
+      <div className="flex bg-gray-200/50 p-1.5 rounded-2xl backdrop-blur-sm border border-gray-200">
+        {["monthly", "6months", "yearly"].map((type) => (
+          <button
+            key={type}
+            onClick={() => setPlanDuration(type as "monthly" | "6months" | "yearly")}
+            className={`relative px-6 py-2.5 text-sm font-semibold rounded-xl transition-all duration-300 ${
+              planDuration === type
+                ? "bg-white text-blue-600 shadow-lg scale-105"
+                : "text-gray-500 hover:text-gray-800"
+            }`}
+          >
+            {type === "monthly" && "Monthly"}
+            {type === "6months" && "6 Months"}
+            {type === "yearly" && (
+              <span className="flex items-center gap-2">
+                Yearly
+                <span className="bg-green-100 text-green-600 text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider">
+                  Save 20%
+                </span>
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    {/* 💎 Cards */}
+  {/* 💎 Cards - Adjusted for smaller laptop screens */}
+<div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 items-stretch px-2 pb-4">
+  
+  {/* SILVER */}
+  <Card className="flex flex-col justify-between p-5 lg:p-8 rounded-2xl border-none shadow-sm bg-white/80">
+    <div>
+      <h3 className="text-[10px] uppercase tracking-widest font-bold text-gray-400 mb-1">Starter</h3>
+      <h4 className="text-xl font-bold text-gray-800">Silver</h4>
+      <div className="flex items-baseline my-4">
+        <span className="text-3xl font-black text-gray-900">₹{pricing.silver[planDuration]}</span>
+        <span className="text-gray-400 ml-1 text-xs">/mo</span>
+      </div>
+      <ul className="space-y-3 mb-6">
+        <FeatureItem text="2 Private Programs" />
+        <FeatureItem text="2 Evaluators" />
+        <FeatureItem text="5 Public Programs" />
+        <FeatureItem text="Basic Email Support" />
+      </ul>
+    </div>
+    <Button className="w-full py-5 rounded-xl bg-white border-2 border-gray-900 text-gray-900 hover:bg-gray-900 hover:text-white transition-colors font-bold text-sm">
+      Get Started
+    </Button>
+  </Card>
+
+  {/* GOLD - Removed forced scale, added lg:scale for large screens only */}
+  <Card className="relative flex flex-col justify-between p-5 lg:p-8 rounded-2xl border-none shadow-xl bg-gradient-to-b from-blue-600 to-blue-700 text-white lg:scale-105 z-10">
+    <div className="absolute -top-3 inset-x-0 flex justify-center">
+      <span className="bg-amber-400 text-amber-900 text-[10px] font-black px-3 py-1 rounded-full shadow-lg uppercase">
+        Most Popular
+      </span>
+    </div>
+    <div>
+      <h3 className="text-[10px] uppercase tracking-widest font-bold text-blue-200 mb-1">Professional</h3>
+      <h4 className="text-xl font-bold">Gold</h4>
+      <div className="flex items-baseline my-4">
+        <span className="text-4xl font-black">₹{pricing.gold[planDuration]}</span>
+        <span className="text-blue-100 ml-1 text-xs">/mo</span>
+      </div>
+      <ul className="space-y-3 mb-6">
+        <FeatureItem text="5 Private Programs" active />
+        <FeatureItem text="5 Evaluators" active />
+        <FeatureItem text="10 Public Programs" active />
+        <FeatureItem text="Priority Support" active />
+      </ul>
+    </div>
+    <Button className="w-full py-5 rounded-xl bg-white text-blue-600 hover:bg-blue-50 shadow-lg font-black text-sm">
+      Upgrade Now
+    </Button>
+  </Card>
+
+  {/* PLATINUM */}
+  <Card className="flex flex-col justify-between p-5 lg:p-8 rounded-2xl border-none shadow-sm bg-white/80">
+    <div>
+      <h3 className="text-[10px] uppercase tracking-widest font-bold text-gray-400 mb-1">Enterprise</h3>
+      <h4 className="text-xl font-bold text-gray-800">Platinum</h4>
+      <div className="flex items-baseline my-4">
+        <span className="text-3xl font-black text-gray-900">₹{pricing.platinum[planDuration]}</span>
+        <span className="text-gray-400 ml-1 text-xs">/mo</span>
+      </div>
+      <ul className="space-y-3 mb-6">
+        <FeatureItem text="25 Private Programs" />
+        <FeatureItem text="25 Evaluators" />
+        <FeatureItem text="Unlimited Public" />
+        <FeatureItem text="Dedicated Manager" />
+      </ul>
+    </div>
+    <Button className="w-full py-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">
+      Contact Sales
+    </Button>
+  </Card>
+
+</div>
+  </div>
+</DialogContent>
             </Dialog>
             <Button variant="destructive" size="sm" className="w-full py-3 sm:py-4 gap-2 text-sm sm:text-base" onClick={() => signOut({ callbackUrl: "/" })}>
               Log out

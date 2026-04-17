@@ -58,6 +58,8 @@ interface ReportPayload {
   handledBy: string[];
   duplicateOf: string;
 
+  similarReports?: string[];
+
   createdAt: FirestoreTimestamp;
   updatedAt: FirestoreTimestamp;
 
@@ -86,8 +88,10 @@ export default function ActivityPage() {
   const [rewardPoints, setRewardPoints] = useState("");
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
   const [resolving, setResolving] = useState(false);
-
-
+  const [isPossibleDupOpen, setIsPossibleDupOpen] = useState(false);
+  const [possibleDuplicates, setPossibleDuplicates] = useState<ReportPayload[]>([]);
+  const [aiDuplicates, setAiDuplicates] = useState<ReportPayload[]>([]);
+const [loadingDuplicates, setLoadingDuplicates] = useState(false);
 
   useEffect(() => {
     async function fetchUser() {
@@ -110,7 +114,7 @@ export default function ActivityPage() {
         setUser(data);
       } catch (err) {
         console.error("Fetch failed:", err);
-      } 
+      }
     }
 
     fetchUser();
@@ -226,7 +230,7 @@ export default function ActivityPage() {
   }, []);
 
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const formatDate = (createdAt: any) => {
     if (!createdAt) return "N/A";
 
@@ -281,37 +285,37 @@ export default function ActivityPage() {
 
   };
 
- const handleVisibilityChange = async (value: string) => {
-  if (!selectedReport) return;
+  const handleVisibilityChange = async (value: string) => {
+    if (!selectedReport) return;
 
-  const updated = {
-    id: selectedReport.id,
-    isPublic: value === "Public",
-  };
+    const updated = {
+      id: selectedReport.id,
+      isPublic: value === "Public",
+    };
 
-  const res = await updateReport(updated);
+    const res = await updateReport(updated);
 
-  if (res.ok) {
-    try {
-      const formData = new FormData();
-      formData.append("reportId", selectedReport.id);
-      formData.append("type", "system");
-      formData.append(
-        "message",
-        `Changed visibility to ${value} by ${user?.username}.`
-      );
+    if (res.ok) {
+      try {
+        const formData = new FormData();
+        formData.append("reportId", selectedReport.id);
+        formData.append("type", "system");
+        formData.append(
+          "message",
+          `Changed visibility to ${value} by ${user?.username}.`
+        );
 
-      await fetch("/api/chat/createChat", {
-        method: "POST",
-        body: formData,
-      });
+        await fetch("/api/chat/createChat", {
+          method: "POST",
+          body: formData,
+        });
 
-      setNewMessage("");
-    } catch (error) {
-      console.error("Error sending message:", error);
+        setNewMessage("");
+      } catch (error) {
+        console.error("Error sending message:", error);
+      }
     }
-  }
-};
+  };
 
   const handleMarkAs = async (value: string) => {
     console.log("Marked as:", value);
@@ -394,6 +398,31 @@ export default function ActivityPage() {
       throw error;
     }
   };
+
+
+const handlePossibleDuplicate = async () => {
+  if (!selectedReport) return;
+  setIsPossibleDupOpen((prev) => !prev);
+
+  if (isPossibleDupOpen) return; // closing, no need to fetch
+
+  const similarIds: string[] = (selectedReport as any).similarReports ?? [];
+console.log("Similar IDs:", similarIds);
+  if (similarIds.length === 0) {
+    setPossibleDuplicates([]);
+    return;
+  }
+
+  // match from already loaded reports first
+  const matched = reports.filter((r) => similarIds.includes(r.id));
+  setPossibleDuplicates(matched);
+};
+
+  useEffect(() => {
+  setIsPossibleDupOpen(false);
+  setPossibleDuplicates([]);
+}, [selectedReport?.id]);
+
 
 
 
@@ -504,19 +533,84 @@ export default function ActivityPage() {
               <div className="border-b p-4 sm:p-6 border-border">
                 <div className="flex justify-between gap-3">
                   <div className="flex flex-col sm:flex-row sm:items-start gap-2">
-                    <h2 className="text-lg sm:text-xl lg:text-2xl font-bold flex flex-wrap items-center gap-2">
-                      <span className="break-words">{selectedReport.title}</span>
-                      <Badge
-                        className="px-2 py-0.5 sm:py-1 text-xs bg-primary/10 text-primary font-medium whitespace-nowrap"
-                      >
-                        {selectedReport.severity}
-                      </Badge>
-                      <Badge
-                        className="px-2 py-0.5 sm:py-1 text-xs bg-primary/10 text-primary font-medium whitespace-nowrap"
-                      >
-                        {selectedReport.status}
-                      </Badge>
-                    </h2>
+                    <div className="flex flex-col gap-2">
+                      {/* Title row — badges stay inline with title */}
+                      {/* Title only */}
+                      <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">
+                        {selectedReport.title}
+                      </h2>
+
+                      {/* Badges + button — now on their own line below title */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge className="px-2 py-0.5 text-xs bg-primary/10 text-primary font-medium whitespace-nowrap">
+                          {selectedReport.severity}
+                        </Badge>
+                        <Badge className="px-2 py-0.5 text-xs bg-primary/10 text-primary font-medium whitespace-nowrap">
+                          {selectedReport.status}
+                        </Badge>
+                        <button
+                          onClick={handlePossibleDuplicate}
+                          className={`text-xs px-3 py-1 rounded-xl border  transition-colors font-medium bg-primary/10 text-primary ${isPossibleDupOpen
+                              ? "bg-blue-50 text-blue-700 border-blue-300 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-700"
+                              : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
+                            }`}
+                        >
+                          Possible Duplicate
+                        </button>
+                      </div>
+
+                      {/* Duplicate Panel — NOW outside <h2>, inside its own row */}
+                      {isPossibleDupOpen && (
+                        <div className="rounded-xl border border-blue-200 bg-blue-50/60 dark:bg-blue-950/20 dark:border-blue-800 p-3 max-w-xl">
+                          {/* Header row */}
+                          <div className="flex items-center justify-between mb-2.5">
+                            <div className="flex items-center gap-2">
+                              <div className="h-2 w-2 rounded-full bg-blue-500" />
+                              <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">
+                                {possibleDuplicates.length > 0
+                                  ? `${possibleDuplicates.length} possible duplicate${possibleDuplicates.length > 1 ? "s" : ""} found`
+                                  : "No possible duplicates found"}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => setIsPossibleDupOpen(false)}
+                              className="text-blue-400 hover:text-blue-700 dark:hover:text-blue-200 transition-colors text-lg leading-none px-1"
+                              aria-label="Close"
+                            >
+                              ×
+                            </button>
+                          </div>
+
+                          {/* Duplicate cards */}
+                          {possibleDuplicates.length > 0 && (
+                            <div className="space-y-2">
+                              {possibleDuplicates.map((dup) => (
+                                <div
+                                  key={dup.id}
+                                  onClick={() => {
+                                    setSelectedReport(dup);
+                                    setIsPossibleDupOpen(false);
+                                  }}
+                                  className="cursor-pointer rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-blue-950/40 p-2.5 hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/40 transition-all group"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <p className="text-sm font-medium truncate text-foreground group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors">
+                                      {dup.title}
+                                    </p>
+                                    <Badge className="text-[10px] px-1.5 py-0.5 bg-primary/10 text-primary whitespace-nowrap flex-shrink-0">
+                                      {dup.status}
+                                    </Badge>
+                                  </div>
+                                  <p className="text-xs text-muted-foreground truncate mt-0.5">
+                                    {dup.description}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -782,7 +876,7 @@ export default function ActivityPage() {
                   {selectedReport.affectedEndpoints && (
                     <div>
                       <h4 className="font-medium text-sm text-muted-foreground">
-                        Affected Assets
+                        Affected Endpoint
                       </h4>
                       <ul className="list-disc list-inside text-foreground space-y-1">
                         {selectedReport.affectedEndpoints.map((asset, i) => (
