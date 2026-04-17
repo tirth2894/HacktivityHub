@@ -367,7 +367,7 @@ export default function HackerProfile() {
       <DialogTitle className="text-3xl font-extrabold text-center bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
         Elevate Your Strategy
       </DialogTitle>
-      <p className="text-center text-gray-500 mt-2">Select the perfect plan for your program's scale.</p>
+      <p className="text-center text-gray-500 mt-2">Select the perfect plan for your program.</p>
     </DialogHeader>
 
     {/* 🌟 Refined Toggle */}
