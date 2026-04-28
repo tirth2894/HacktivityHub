@@ -24,6 +24,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Shield,
+  X
 } from "lucide-react";
 import Link from "next/link";
 import { useSession } from "next-auth/react"
@@ -108,6 +109,35 @@ export default function Page() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [hackerReports, setHackerReports] = useState<Report[]>([]);
+
+  const [summaryModal, setSummaryModal] = useState<{
+  open: boolean;
+  summary: string;
+  loading: boolean;
+}>({ open: false, summary: "", loading: false });
+
+const fetchSummary = async (e: React.MouseEvent, report: Report) => {
+  e.preventDefault();
+  e.stopPropagation();
+  setSummaryModal({ open: true, summary: "", loading: true });
+  try {
+    const res = await fetch("http://127.0.0.1:8000/generate-summary", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: report.title ?? "",
+        bugType: report.bugType ?? "",
+        description: report.description ?? "",
+        stepsToReproduce: report.stepsToReproduce ?? "",
+      }),
+    });
+    const data = await res.json();
+    console.log(data)
+    setSummaryModal({ open: true, summary: data.summary, loading: false });
+  } catch {
+    setSummaryModal({ open: true, summary: "Could not generate summary.", loading: false });
+  }
+};
 
   useEffect(() => {
       if (!id) return;
@@ -313,6 +343,12 @@ export default function Page() {
                       <Calendar className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
                       <span className="truncate">{report.createdAt?.toLocaleString()}</span>
                     </div>
+                    <button
+                      onClick={(e) => fetchSummary(e, report)}
+                      className="text-xs text-primary underline hover:opacity-70 whitespace-nowrap"
+                    >
+                      View Summary
+                    </button>
                   </div>
                 </Card>
               </Link>
@@ -396,6 +432,12 @@ export default function Page() {
                         {report.updatedAt?.toLocaleString()}
                       </span>
                     </div>
+                     <button
+                      onClick={(e) => fetchSummary(e, report)}
+                      className="text-xs text-primary underline hover:opacity-70 whitespace-nowrap"
+                    >
+                      View Summary
+                    </button>
                   </div>
                 </Card>
               </Link>
@@ -439,6 +481,29 @@ export default function Page() {
           </div>
         </TabsContent>
       </Tabs>
+      {/* Summary Modal */}
+      {summaryModal.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-black/40">
+          <div className="bg-card rounded-2xl shadow-xl p-6 w-full max-w-md mx-4">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-primary">AI Summary</h2>
+              <button onClick={() => setSummaryModal({ open: false, summary: "", loading: false })}>
+                <X className="h-5 w-5 text-muted-foreground hover:text-foreground" />
+              </button>
+            </div>
+            {summaryModal.loading ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+              </div>
+            ) : (
+              <p className="text-sm text-foreground leading-relaxed">{summaryModal.summary}</p>
+            )}
+          </div>
+        </div>
+      )}
     </div>
+    
   );
+  
 }
+

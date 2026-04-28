@@ -43,6 +43,8 @@ export default function ProgramsPage() {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState("public");
+ const [recommendedPrograms, setRecommendedPrograms] = useState<Program[]>([]);
+  const [loadingRecommendation, setLoadingRecommendation] = useState(false);
 
   useEffect(() => {
     const fetchPrograms = async () => {
@@ -65,6 +67,39 @@ export default function ProgramsPage() {
     fetchPrograms();
   }, []);
 
+ useEffect(() => {
+  const fetchRecommendation = async () => {
+    try {
+      setLoadingRecommendation(true);
+      const res = await fetch('/api/program/viewProgram/recommendedPrograms');
+      if (!res.ok) return;
+
+      const data = await res.json();
+      console.log(data);
+
+    if (data?.recommendations?.length > 0) {
+  const recommendedIds: string[] = data.recommendations.map(
+    (r: { programId: string; score: number }) => r.programId
+  );
+
+  const matched = recommendedIds
+    .map((id) => programs.find((p) => p.programId === id))
+    .filter(Boolean) as Program[];
+
+  setRecommendedPrograms(matched); // store all 3
+}
+    } catch (err) {
+      console.log('Recommendation error:', err);
+    } finally {
+      setLoadingRecommendation(false);
+    }
+  };
+
+  // Only run after programs are loaded
+  if (programs.length > 0) {
+    fetchRecommendation();
+  }
+}, [programs]); // depend on programs
 
   // Filter programs based on search term
   const filteredPrograms = programs.filter(
@@ -80,8 +115,15 @@ export default function ProgramsPage() {
   const privatePrograms = filteredPrograms.filter(
     (p) => p.visibility === "Private"
   );
-  const activePrograms =
-    activeTab === "private" ? privatePrograms : publicPrograms;
+  let activePrograms: Program[] = [];
+
+  if (activeTab === "public") {
+    activePrograms = publicPrograms;
+  } else if (activeTab === "private") {
+    activePrograms = privatePrograms;
+ } else if (activeTab === "recommended") {
+  activePrograms = recommendedPrograms; // was: recommendedProgram ? [recommendedProgram] : []
+}
 
   // const totalPages = Math.ceil(filteredPrograms.length / ITEMS_PER_PAGE);
   // const startIndex = (page - 1) * ITEMS_PER_PAGE;
@@ -95,7 +137,7 @@ export default function ProgramsPage() {
 
   const currentPrograms = activePrograms.slice(startIndex, endIndex);
 
- 
+
 
   return (
     <div className="p-3 sm:p-4 lg:p-6 max-w-7xl mx-auto space-y-4 sm:space-y-6 lg:space-y-8">
@@ -123,9 +165,10 @@ export default function ProgramsPage() {
           setPage(1); // reset page
         }}
       >
-        <TabsList className="mb-4 w-[300px]">
+        <TabsList className="mb-4 w-full grid grid-cols-3">
           <TabsTrigger value="public">Public Programs</TabsTrigger>
           <TabsTrigger value="private">Private Programs</TabsTrigger>
+          <TabsTrigger value="recommended">Recommended Programs</TabsTrigger>
         </TabsList>
 
         {/* PUBLIC TAB */}
@@ -221,6 +264,53 @@ export default function ProgramsPage() {
             )}
           </div>
         </TabsContent>
+
+        {/* RECOMMENDED TAB */}
+<TabsContent value="recommended">
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+    {recommendedPrograms.length > 0 ? (
+      recommendedPrograms.map((program) => (
+        <Link
+          href={`program/${program.programId}`}
+          key={program.programId}
+          className="h-full"
+        >
+          <Card className="h-full flex flex-col bg-card hover:text-primary text-card-foreground  transition-all cursor-pointer hover:shadow-md">
+
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xl font-semibold line-clamp-1">
+                {program.title}
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">
+                by {program.companyName}
+              </p>
+            </CardHeader>
+
+            <CardContent className="flex flex-col justify-between flex-grow">
+              <p className="text-foreground mb-4 line-clamp-2">
+                {program.description}
+              </p>
+
+              <ul className="list-disc pl-6 text-muted-foreground space-y-1 line-clamp-3 overflow-hidden">
+                {program.focusAreas
+                  ?.split(/(?:\d+\.\s*|[,;\n]\s*|\s{2,})/g)
+                  .filter(Boolean)
+                  .map((item, i) => (
+                    <li key={i}>{item.trim()}</li>
+                  ))}
+              </ul>
+            </CardContent>
+
+          </Card>
+        </Link>
+      ))
+    ) : (
+      <div className="col-span-full text-center py-10 text-muted-foreground">
+        No recommendation available.
+      </div>
+    )}
+  </div>
+</TabsContent>
       </Tabs>
 
 
