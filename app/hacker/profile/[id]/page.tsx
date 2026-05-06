@@ -45,8 +45,38 @@ type Report = {
   status: string;
   programName?: string; // optional to map program/company names
 };
+
+const pricing = {
+  silver: {
+    monthly: 499,
+    "6months": 2499,
+    yearly: 4499,
+  },
+  gold: {
+    monthly: 999,
+    "6months": 4999,
+    yearly: 8999,
+  },
+  platinum: {
+    monthly: 1999,
+    "6months": 9999,
+    yearly: 17999,
+  },
+};
+
+const FeatureItem = ({ text, active = false }: { text: string; active?: boolean }) => (
+  <li className="flex items-center gap-3">
+    <div className={`rounded-full p-1 ${active ? "bg-blue-400/30" : "bg-green-100"}`}>
+      <svg className={`w-3.5 h-3.5 ${active ? "text-white" : "text-green-600"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+    </div>
+    <span className={active ? "text-blue-50 font-medium" : "text-gray-600"}>{text}</span>
+  </li>
+);
+
 export default function HackerProfile() {
-  
+
   const [hacker, setHacker] = useState<HackerProfile | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [loading, setLoading] = useState(true);
@@ -63,8 +93,19 @@ export default function HackerProfile() {
   const [isChangePasswordDialogOpen, setIsChangePasswordDialogOpen] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
+  const [isPlanDialogOpen, setIsPlanDialogOpen] = useState(false);
+  const [planDuration, setPlanDuration] = useState<"monthly" | "6months" | "yearly">("monthly");
+  const [currentPlan, setCurrentPlan] = useState<{
+    plan: string | null;
+    duration: string | null;
+    active: boolean;
+  }>({
+    plan: null,
+    duration: null,
+    active: false,
+  });
 
-   const params = useParams()
+  const params = useParams()
   const id = params?.id as string
 
   console.log("Viewing profile:", id)
@@ -81,7 +122,7 @@ export default function HackerProfile() {
     }
 
     try {
-       setChangingPassword(true);
+      setChangingPassword(true);
       const res = await fetch('/api/user/updateUser', {
         method: 'PATCH',
         headers: {
@@ -108,8 +149,8 @@ export default function HackerProfile() {
     } catch (err: any) {
       alert(err.message || "Something went wrong");
     } finally {
-    setChangingPassword(false);
-  }
+      setChangingPassword(false);
+    }
   };
 
 
@@ -121,10 +162,10 @@ export default function HackerProfile() {
   }, [hacker]);
 
   useEffect(() => {
-     if (!id) return; 
+    if (!id) return;
     const fetchHackerProfile = async () => {
       try {
-       const res = await fetch(`/api/hacker/viewHacker/${id}`);
+        const res = await fetch(`/api/hacker/viewHacker/${id}`);
         if (!res.ok) throw new Error("Failed to fetch hacker profile");
 
         const data = await res.json();
@@ -168,6 +209,23 @@ export default function HackerProfile() {
 
     fetchReports();
   }, [id]);
+
+ const fetchPlan = async () => {
+  try {
+    const res = await fetch("/api/subscription/viewSubscription");
+    const data = await res.json();
+console.log(data)
+    if (res.ok) {
+      setCurrentPlan(data);
+    }
+  } catch (err) {
+    console.log(err);
+  }
+};
+
+useEffect(() => {
+  fetchPlan();
+}, []);
 
   const handleUpdateProfile = async () => {
     if (!name || !email || savingProfile) return;
@@ -236,6 +294,35 @@ export default function HackerProfile() {
   }, {});
   const hasSpecialThanks = Object.keys(specialThanks).length > 0;
 
+
+  const handleSubscribe = async (plan: "silver" | "gold" | "platinum") => {
+    try {
+      const res = await fetch("/api/subscription/createSubscription", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          plan,
+          duration: planDuration,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message);
+      }
+
+      alert("Subscription activated!");
+      fetchPlan()
+
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+
   return (
     <div className="container mx-auto py-4 sm:py-6 px-3 sm:px-4 lg:px-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6 space-y-2 sm:space-y-0">
@@ -254,24 +341,24 @@ export default function HackerProfile() {
               {hacker?.username || "Anonymous"}
             </h2>
             <p className="text-muted-foreground flex items-center gap-2 text-xs sm:text-sm break-all text-center max-w-full px-2">
-               {hacker?.isOwner && <Mail className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" /> }
+              {hacker?.isOwner && <Mail className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />}
               {hacker?.isOwner && <span className="truncate">{hacker?.email || "No email"}</span>}
             </p>
 
             <Separator className="my-3 sm:my-4 w-full" />
             <div className="flex flex-wrap justify-center gap-2 mb-2 w-full px-2">
               {hacker?.badges[0] && <Badge className="px-2 sm:px-3 py-1 flex items-center gap-1 bg-green-500/10 text-green-500 border-green-500/20 text-xs sm:text-sm">
-                <ShieldCheck className="w-3 h-3 sm:w-4 sm:h-4" /> 
+                <ShieldCheck className="w-3 h-3 sm:w-4 sm:h-4" />
                 <span className="truncate">{hacker?.badges[0]}</span>
               </Badge>}
               {hacker?.badges[1] && <Badge className="px-2 sm:px-3 py-1 flex items-center gap-1 bg-amber-500/10 text-amber-500 border-amber-500/20 text-xs sm:text-sm">
-                <Trophy className="w-3 h-3 sm:w-4 sm:h-4" /> 
+                <Trophy className="w-3 h-3 sm:w-4 sm:h-4" />
                 <span className="truncate">{hacker?.badges[1]}</span>
               </Badge>}
             </div>
           </div>
           <div className="flex flex-col gap-3 sm:gap-4 mt-auto w-full">
-             {hacker?.isOwner && <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            {hacker?.isOwner && <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="w-full py-3 sm:py-4 gap-2 text-sm sm:text-base">
                   Edit Profile
@@ -287,7 +374,7 @@ export default function HackerProfile() {
                     <Input id="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder={hacker?.username || "Neo"} 
+                      placeholder={hacker?.username || "Neo"}
                       className="mt-1 text-sm sm:text-base" />
                   </div>
                   <div>
@@ -296,7 +383,7 @@ export default function HackerProfile() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder={hacker?.email || "neo@hackmail.com"} 
+                      placeholder={hacker?.email || "neo@hackmail.com"}
                       className="mt-1 text-sm sm:text-base" />
                   </div>
                 </div>
@@ -307,7 +394,7 @@ export default function HackerProfile() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>}
-             {hacker?.isOwner && <Dialog open={isChangePasswordDialogOpen} onOpenChange={setIsChangePasswordDialogOpen}>
+            {hacker?.isOwner && <Dialog open={isChangePasswordDialogOpen} onOpenChange={setIsChangePasswordDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="w-full py-3 sm:py-4 gap-2 text-sm sm:text-base">
                   Change Password
@@ -320,26 +407,26 @@ export default function HackerProfile() {
                 <div className="grid gap-3 sm:gap-4 py-3 sm:py-4">
                   <div>
                     <Label htmlFor="current-password" className="text-sm sm:text-base">Current Password</Label>
-                    <Input id="current-password" 
-                      type="password" 
-                      placeholder="••••••••" 
-                      className="mt-1 text-sm sm:text-base" 
+                    <Input id="current-password"
+                      type="password"
+                      placeholder="••••••••"
+                      className="mt-1 text-sm sm:text-base"
                       onChange={(e) => setCurrentPassword(e.target.value)} />
                   </div>
                   <div>
                     <Label htmlFor="new-password" className="text-sm sm:text-base">New Password</Label>
-                    <Input id="new-password" 
-                      type="password" 
-                      placeholder="••••••••" 
-                      className="mt-1 text-sm sm:text-base" 
+                    <Input id="new-password"
+                      type="password"
+                      placeholder="••••••••"
+                      className="mt-1 text-sm sm:text-base"
                       onChange={(e) => setNewPassword(e.target.value)} />
                   </div>
                   <div>
                     <Label htmlFor="confirm-password" className="text-sm sm:text-base">Confirm Password</Label>
-                    <Input id="confirm-password" 
-                      type="password" 
-                      placeholder="••••••••" 
-                      className="mt-1 text-sm sm:text-base" 
+                    <Input id="confirm-password"
+                      type="password"
+                      placeholder="••••••••"
+                      className="mt-1 text-sm sm:text-base"
                       onChange={(e) => setConfirmPassword(e.target.value)} />
                   </div>
                 </div>
@@ -350,7 +437,176 @@ export default function HackerProfile() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>}
-             {hacker?.isOwner && (
+
+            {hacker?.isOwner && (
+              <Dialog open={isPlanDialogOpen} onOpenChange={setIsPlanDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full py-3 sm:py-4 text-sm sm:text-base"
+                  >
+                    Subscription Plan
+                  </Button>
+                </DialogTrigger>
+
+                <DialogContent className="max-w-[95vw] sm:max-w-6xl bg-slate-50/50 backdrop-blur-xl border-none shadow-2xl p-0 max-h-[100vh] overflow-y-auto">
+                  <div className="p-2 sm:p-4 lg:p-2">
+                    <DialogHeader className="mb-8">
+                      <DialogTitle className="text-3xl font-extrabold text-center bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
+                        Elevate Your Strategy
+                      </DialogTitle>
+                      <p className="text-center text-gray-500 mt-2">
+                        Select the perfect plan for your program.
+                      </p>
+                    </DialogHeader>
+
+                    {/* Toggle */}
+                    <div className="flex items-center justify-between mb-10 flex-wrap gap-4 m-5">
+
+                      {/* CENTER (Toggle Buttons) */}
+                      <div className="flex bg-gray-200/50 p-1.5 rounded-2xl backdrop-blur-sm border border-gray-200">
+                        {["monthly", "6months", "yearly"].map((type) => (
+                          <button
+                            key={type}
+                            onClick={() => setPlanDuration(type as any)}
+                            className={`relative px-6 py-2.5 text-sm font-semibold rounded-xl transition-all duration-300 ${planDuration === type
+                                ? "bg-white text-blue-600 shadow-lg scale-105"
+                                : "text-gray-500 hover:text-gray-800"
+                              }`}
+                          >
+                            {type === "monthly" && "Monthly"}
+                            {type === "6months" && "6 Months"}
+                            {type === "yearly" && (
+                              <span className="flex items-center gap-2">
+                                Yearly
+                                <span className="bg-green-100 text-green-600 text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider">
+                                  Save 20%
+                                </span>
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* RIGHT SIDE (Current Plan) */}
+                      <div className="text-right">
+                        <p className="text-xs text-gray-500">Current Plan</p>
+                        <p className="text-sm font-bold text-blue-600">
+                          {currentPlan?.active
+                            ? `${currentPlan.plan?.toUpperCase()} (${currentPlan.duration})`
+                            : "No Active Plan"}
+                        </p>
+                      </div>
+
+                    </div>
+
+                    {/* Cards */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 items-stretch px-2 pb-4">
+
+                      {/* SILVER */}
+                      <Card className="flex flex-col justify-between p-6 lg:p-8 rounded-2xl border-none shadow-sm bg-white/80">
+                        <div>
+                          <h3 className="text-[10px] uppercase tracking-widest font-bold text-gray-400 mb-1">
+                            Starter
+                          </h3>
+                          <h4 className="text-xl font-bold text-gray-800">Silver</h4>
+
+                          <div className="flex items-baseline my-5">
+                            <span className="text-3xl font-black text-gray-900">
+                              ₹{pricing.silver[planDuration]}
+                            </span>
+                            <span className="text-gray-400 ml-1 text-xs">/mo</span>
+                          </div>
+
+                          <ul className="space-y-3 mb-8">
+                            <FeatureItem text="10 Reports / Month" />
+                            <FeatureItem text="Basic Platform Access" />
+                            <FeatureItem text="Community Support" />
+                          </ul>
+                        </div>
+
+                        <Button
+                          onClick={() => handleSubscribe("silver")}
+                          className="w-full py-5 rounded-xl bg-white border-2 border-gray-900 text-gray-900 hover:bg-gray-900 hover:text-white transition-colors font-bold text-sm"
+                        >
+                          Get Started
+                        </Button>
+                      </Card>
+
+                      {/* GOLD */}
+                      <Card className="relative flex flex-col justify-between p-6 lg:p-8 rounded-2xl border-none shadow-xl bg-gradient-to-b from-blue-600 to-blue-700 text-white lg:scale-105 z-10">
+                        <div className="absolute -top-3 inset-x-0 flex justify-center">
+                          <span className="bg-amber-400 text-amber-900 text-[10px] font-black px-3 py-1 rounded-full shadow-lg uppercase">
+                            Most Popular
+                          </span>
+                        </div>
+
+                        <div>
+                          <h3 className="text-[10px] uppercase tracking-widest font-bold text-blue-200 mb-1">
+                            Professional
+                          </h3>
+                          <h4 className="text-xl font-bold">Gold</h4>
+
+                          <div className="flex items-baseline my-5">
+                            <span className="text-4xl font-black">
+                              ₹{pricing.gold[planDuration]}
+                            </span>
+                            <span className="text-blue-100 ml-1 text-xs">/mo</span>
+                          </div>
+
+                          <ul className="space-y-3 mb-8">
+                            <FeatureItem text="25 Reports / Month" active />
+                            <FeatureItem text="Faster Review Priority" active />
+                            <FeatureItem text="Priority Support" active />
+                          </ul>
+                        </div>
+
+                        <Button
+                          onClick={() => handleSubscribe("gold")}
+                          className="w-full py-5 rounded-xl bg-white text-blue-600 hover:bg-blue-50 shadow-lg font-black text-sm"
+                        >
+                          Upgrade Now
+                        </Button>
+                      </Card>
+
+                      {/* PLATINUM */}
+                      <Card className="flex flex-col justify-between p-6 lg:p-8 rounded-2xl border-none shadow-sm bg-white/80">
+                        <div>
+                          <h3 className="text-[10px] uppercase tracking-widest font-bold text-gray-400 mb-1">
+                            Elite
+                          </h3>
+                          <h4 className="text-xl font-bold text-gray-800">Platinum</h4>
+
+                          <div className="flex items-baseline my-5">
+                            <span className="text-3xl font-black text-gray-900">
+                              ₹{pricing.platinum[planDuration]}
+                            </span>
+                            <span className="text-gray-400 ml-1 text-xs">/mo</span>
+                          </div>
+
+                          <ul className="space-y-3 mb-8">
+                            <FeatureItem text="Unlimited Reports" />
+                            <FeatureItem text="Top Priority Review" />
+                            <FeatureItem text="Direct Support Access" />
+                          </ul>
+                        </div>
+
+                        <Button
+                          onClick={() => handleSubscribe("platinum")}
+                          className="w-full py-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm"
+                        >
+                          Go Premium
+                        </Button>
+                      </Card>
+
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            )}
+
+            {hacker?.isOwner && (
               <Button variant="destructive" size="sm" className="w-full py-3 sm:py-4 gap-2 text-sm sm:text-base" onClick={() => signOut({ callbackUrl: "/" })} >
                 Log out
               </Button>

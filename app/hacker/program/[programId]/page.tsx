@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlusCircle, Search, ChevronLeft, Link } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
+import { useSession } from 'next-auth/react';
 
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -80,6 +81,81 @@ export default function ProgramPage() {
       fetchProgram();
     }
   }, [programId]);
+ const { data: session, status } = useSession()
+
+  const id = session?.user?.id as string
+ const handleSubmitBug = async () => {
+  try {
+    let plan = "free"; //  default plan
+
+    // 🔹 1. Try fetching subscription
+    const subRes = await fetch("/api/subscription/viewSubscription");
+
+    if (subRes.ok) {
+      const subData = await subRes.json();
+
+      // if subscription exists
+      if (subData?.active) {
+        const expiry = new Date(subData.expiresAt._seconds * 1000);
+
+        // ✅ only valid if NOT expired
+        if (expiry > new Date()) {
+          plan = subData.plan?.toLowerCase(); // silver / gold / platinum
+        }
+      }
+    }
+
+    // 🔹 2. Fetch hacker reports
+    const repRes = await fetch(`/api/report/viewReport/viewHackerReports/${id}`);
+    const reports = await repRes.json();
+
+    if (!repRes.ok) {
+      return alert("Failed to fetch reports");
+    }
+
+    // 🔹 3. Filter THIS program + THIS month
+    const now = new Date();
+
+    const filteredReports = reports.filter((r: any) => {
+      const created = new Date(r.createdAt._seconds * 1000);
+
+      return (
+        r.programId === programId &&
+        created.getMonth() === now.getMonth() &&
+        created.getFullYear() === now.getFullYear()
+      );
+    });
+
+    console.log("Reports this month (program):", filteredReports.length);
+
+    // 🔹 4. Plan limits (UPDATED)
+    const limits: Record<string, number> = {
+      free: 5,
+      silver: 10,
+      gold: 25,
+      platinum: Infinity,
+    };
+
+    const limit = limits[plan] ?? 5; // fallback safety
+
+    if (filteredReports.length >= limit) {
+      return alert(
+        plan === "free"
+          ? "Free limit reached (5/month). Upgrade your plan "
+          : "Report limit reached for your plan this month"
+      );
+    }
+
+    // ✅ Allowed → redirect
+    router.push(
+      `/hacker/program/${programId}/reportform?companyId=${program?.companyId}&companyName=${encodeURIComponent(program?.companyName || "")}`
+    );
+
+  } catch (err) {
+    console.log(err);
+    alert("Something went wrong");
+  }
+};
   if (loading) {
     return (
       <div className="container mx-auto p-6 text-center">
@@ -125,20 +201,14 @@ export default function ProgramPage() {
 
           {/* Redirect to dedicated bug report form page */}
           <Button
-            size="lg"
-            className={`bg-primary text-primary-foreground hover:bg-primary/90 w-full sm:w-auto text-sm sm:text-base
-    ${program.status.toLowerCase() === "paused" ? "opacity-50 cursor-not-allowed" : ""}
-  `}
-            disabled={program.status.toLowerCase() === "paused"}
-            onClick={() =>
-              router.push(
-                `/hacker/program/${programId}/reportform?companyId=${program.companyId}&companyName=${encodeURIComponent(program.companyName)}`
-              )
-            }
-          >
+  size="lg"
+  disabled={program.status.toLowerCase() === "paused"}
+  onClick={handleSubmitBug}
+>
+  Submit Bug
             <PlusCircle className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
-            Submit Bug
-          </Button>
+
+</Button>
         </div>
       </div>
 
