@@ -21,6 +21,7 @@ import {
   Share2,
   ChevronLeft,
   ExternalLink,
+  X
 } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
 import { useState, useEffect } from "react"
@@ -51,6 +52,7 @@ type Report = {
   impact: string
   stepsToReproduce: string[] | string
   disclosureDate?: string
+  bugType: string
 }
 
 
@@ -97,6 +99,36 @@ export default function ReportDetailPage() {
       fetchReport();
     }
   }, [reportId]);
+
+  const [summaryModal, setSummaryModal] = useState<{
+    open: boolean;
+    summary: string;
+    loading: boolean;
+  }>({ open: false, summary: "", loading: false });
+
+
+  const fetchSummary = async (e: React.MouseEvent, report: Report) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSummaryModal({ open: true, summary: "", loading: true });
+    try {
+      const res = await fetch("http://127.0.0.1:8000/generate-summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: report.title ?? "",
+          bugType: report.bugType ?? "",
+          description: report.description ?? "",
+          stepsToReproduce: report.stepsToReproduce ?? "",
+        }),
+      });
+      const data = await res.json();
+      console.log(data)
+      setSummaryModal({ open: true, summary: data.summary, loading: false });
+    } catch {
+      setSummaryModal({ open: true, summary: "Could not generate summary.", loading: false });
+    }
+  };
 
   if (loading) return <div>Loading...</div>;
   if (error) return <div className="text-red-500">Error: {error}</div>;
@@ -151,6 +183,7 @@ export default function ReportDetailPage() {
                 <CardTitle className="text-xl sm:text-2xl lg:text-3xl font-bold break-words">
                   {report.title}
                 </CardTitle>
+
                 <Badge
                   className="text-xs sm:text-sm px-2 py-0.5 sm:py-1 bg-primary/10 text-primary font-medium w-fit"
                 >
@@ -168,9 +201,14 @@ export default function ReportDetailPage() {
                 </Badge>
               </div>
 
-              
-            </div>
 
+            </div>
+            <button
+              onClick={(e) => fetchSummary(e, report)}
+              className="flex items-center gap-1.5 w-fit text-xs text-primary bg-primary/10 hover:bg-primary/15 border border-primary/20 rounded-md px-2.5 py-1 transition-colors"
+            >
+              ✦ AI summary
+            </button>
             {/* Meta information */}
             <div className="flex flex-wrap gap-3 sm:gap-4 text-muted-foreground text-xs sm:text-sm">
               <div className="flex items-center gap-1">
@@ -300,6 +338,26 @@ export default function ReportDetailPage() {
           </div>
         </CardContent>
       </Card>
+      {/* Summary Modal */}
+      {summaryModal.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-black/40">
+          <div className="bg-card rounded-2xl shadow-xl p-6 w-full max-w-md mx-4">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-primary">AI Summary</h2>
+              <button onClick={() => setSummaryModal({ open: false, summary: "", loading: false })}>
+                <X className="h-5 w-5 text-muted-foreground hover:text-foreground" />
+              </button>
+            </div>
+            {summaryModal.loading ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+              </div>
+            ) : (
+              <p className="text-sm text-foreground leading-relaxed">{summaryModal.summary}</p>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
