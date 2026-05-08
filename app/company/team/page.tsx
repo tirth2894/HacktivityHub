@@ -14,7 +14,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog"
 import {
@@ -80,23 +79,23 @@ export interface CompanyReport {
   isPublic: boolean;
 
   createdAt: {
-        _seconds: number;
-        _nanoseconds: number;
-    };
+    _seconds: number;
+    _nanoseconds: number;
+  };
   updatedAt: {
-        _seconds: number;
-        _nanoseconds: number;
-    };
+    _seconds: number;
+    _nanoseconds: number;
+  };
 }
 
 export default function TeamPage() {
   // const [team, setTeam] = useState(initialTeam)
   // const [reports] = useState(initialReports)
   const [search, setSearch] = useState("")
- const [sortConfig, setSortConfig] = useState<{
-  key: keyof TeamMember
-  direction: "asc" | "desc"
-} | null>(null);
+  const [sortConfig, setSortConfig] = useState<{
+    key: keyof TeamMember
+    direction: "asc" | "desc"
+  } | null>(null);
 
   const [newMember, setNewMember] = useState({
     name: "",
@@ -115,7 +114,7 @@ export default function TeamPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [assigning, setAssigning] = useState(false);
-
+  const [plan, setPlan] = useState<string>("silver")
 
   const handleAddMember = async () => {
     const { name, email, password, confirmPassword } = newMember;
@@ -180,7 +179,7 @@ export default function TeamPage() {
       setMembers(data.members || [])
     } catch (err) {
       console.error("Error fetching team members:", err)
-    } 
+    }
   }
 
   // Call once on mount
@@ -208,7 +207,7 @@ export default function TeamPage() {
       setReports(data);
     } catch (error) {
       console.error('Error fetching company reports:', error);
-    } 
+    }
   };
   useEffect(() => {
     fetchCompanyReports();
@@ -224,23 +223,23 @@ export default function TeamPage() {
 
     const { key, direction } = sortConfig;
 
-  const valA = a[key];
-const valB = b[key];
+    const valA = a[key];
+    const valB = b[key];
 
-if (typeof valA === "number" && typeof valB === "number") {
-  return direction === "asc" ? valA - valB : valB - valA;
-}
+    if (typeof valA === "number" && typeof valB === "number") {
+      return direction === "asc" ? valA - valB : valB - valA;
+    }
 
-if (typeof valA === "string" && typeof valB === "string") {
-  return direction === "asc"
-    ? valA.localeCompare(valB)
-    : valB.localeCompare(valA);
-}
+    if (typeof valA === "string" && typeof valB === "string") {
+      return direction === "asc"
+        ? valA.localeCompare(valB)
+        : valB.localeCompare(valA);
+    }
 
-return 0;
+    return 0;
   });
 
- const requestSort = (key: keyof TeamMember) => {
+  const requestSort = (key: keyof TeamMember) => {
     let direction: "asc" | "desc" = "asc"
     if (
       sortConfig &&
@@ -252,7 +251,7 @@ return 0;
     setSortConfig({ key, direction })
   }
 
- const renderHeader = (label: string, key?: keyof TeamMember)  => (
+  const renderHeader = (label: string, key?: keyof TeamMember) => (
     <th
       className={`p-2 ${key ? "cursor-pointer select-none" : ""}`}
       onClick={key ? () => requestSort(key) : undefined}
@@ -358,33 +357,63 @@ return 0;
     }
   };
 
-  // const handleDeleteEvaluator = async (memberId: string) => {
-  //   if (!confirm("Are you sure you want to delete this evaluator?")) return;
 
-  //   try {
-  //     const res = await fetch("/api/evaluators/updateTeam", {
-  //       method: "POST",
-  //       headers: { "Content-Type": "application/json" },
-  //       body: JSON.stringify({
-  //         evaluatorId: memberId,
-  //         newStatus: "deleted",
-  //       }),
-  //       credentials: "include",
-  //     });
+  const fetchSubscription = async () => {
+    try {
+      const res = await fetch("/api/subscription/viewSubscription")
 
-  //     const data = await res.json();
-  //     if (!res.ok) {
-  //       console.error("Error deleting evaluator:", data.error);
-  //       return;
-  //     }
+      if (!res.ok) {
+        setPlan("silver")
+        return
+      }
 
-  //     setMembers((prev) => prev.filter((m) => m.id !== memberId));
-  //   } catch (error) {
-  //     console.error("Error deleting evaluator:", error);
-  //   }
-  // };
+      const data = await res.json()
 
-  // if (loading) return <p>Loading team members...</p>
+      // 🚨 If no subscription at all
+      if (!data || !data.active || !data.expiresAt) {
+        setPlan("silver")
+        return
+      }
+
+      // safe expiry handling
+      const expiry = data.expiresAt?._seconds
+        ? new Date(data.expiresAt._seconds * 1000)
+        : null
+
+      // if expiry missing → treat as silver
+      if (!expiry) {
+        setPlan("silver")
+        return
+      }
+
+      // expired → silver
+      if (expiry <= new Date()) {
+        setPlan("silver")
+        return
+      }
+
+      // valid → use plan (fallback silver)
+      setPlan((data.plan || "silver").toLowerCase())
+
+    } catch (err) {
+      console.log(err)
+      setPlan("silver")
+    }
+  }
+  useEffect(() => {
+    fetchSubscription()
+  }, [])
+
+  const evaluatorLimit: Record<string, number> = {
+    silver: 5,
+    gold: 10,
+    platinum: Infinity,
+  }
+
+  const canAddEvaluator = () => {
+    const limit = evaluatorLimit[plan] ?? evaluatorLimit.silver
+    return members.length < limit
+  }
 
   return (
     <div className="container mx-auto py-3 sm:py-4 md:py-6 px-3 sm:px-4 lg:px-6">
@@ -431,11 +460,23 @@ return 0;
         />
 
         <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-primary text-primary-foreground hover:opacity-90 w-full sm:w-auto text-sm">
-              + Add Evaluator
-            </Button>
-          </DialogTrigger>
+         <Button
+  onClick={() => {
+    if (!canAddEvaluator()) {
+      alert(
+        plan === "silver"
+          ? "Silver plan allows only 5 evaluators. Upgrade your plan."
+          : "Evaluator limit reached for your plan."
+      )
+      return
+    }
+
+    setAddDialogOpen(true)
+  }}
+  className="bg-primary text-primary-foreground hover:opacity-90 w-full sm:w-auto text-sm"
+>
+  + Add Evaluator
+</Button>
           <DialogContent className="max-w-[90vw] sm:max-w-md mx-4">
             <DialogHeader>
               <DialogTitle className="text-lg sm:text-xl">Add Evaluator</DialogTitle>

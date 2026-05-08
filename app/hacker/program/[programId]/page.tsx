@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @typescript-eslint/no-unused-vars */
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -86,24 +87,23 @@ export default function ProgramPage() {
   const id = session?.user?.id as string
  const handleSubmitBug = async () => {
   try {
-    let plan = "free"; //  default plan
+   let plan: "silver" | "gold" | "platinum" = "silver";
 
-    // 🔹 1. Try fetching subscription
-    const subRes = await fetch("/api/subscription/viewSubscription");
+// 🔹 1. Try fetching subscription
+try {
+  const subRes = await fetch("/api/subscription/viewSubscription");
 
-    if (subRes.ok) {
-      const subData = await subRes.json();
+  if (subRes.ok) {
+    const subData = await subRes.json();
 
-      // if subscription exists
-      if (subData?.active) {
-        const expiry = new Date(subData.expiresAt._seconds * 1000);
-
-        // ✅ only valid if NOT expired
-        if (expiry > new Date()) {
-          plan = subData.plan?.toLowerCase(); // silver / gold / platinum
-        }
-      }
+    // ONLY override if active subscription exists
+    if (subData?.active && subData?.plan) {
+      plan = subData.plan.toLowerCase();
     }
+  }
+} catch (err) {
+  console.log("Subscription fetch failed, defaulting to silver");
+}
 
     // 🔹 2. Fetch hacker reports
     const repRes = await fetch(`/api/report/viewReport/viewHackerReports/${id}`);
@@ -130,21 +130,24 @@ export default function ProgramPage() {
 
     // 🔹 4. Plan limits (UPDATED)
     const limits: Record<string, number> = {
-      free: 5,
       silver: 10,
       gold: 25,
       platinum: Infinity,
     };
 
-    const limit = limits[plan] ?? 5; // fallback safety
+    const limit = limits[plan] ?? limits.silver;
 
     if (filteredReports.length >= limit) {
-      return alert(
-        plan === "free"
-          ? "Free limit reached (5/month). Upgrade your plan "
-          : "Report limit reached for your plan this month"
-      );
-    }
+  if (plan === "silver") {
+    return alert("Free (Silver) plan limit reached: 10 reports per month");
+  }
+
+  if (plan === "gold") {
+    return alert("Gold plan limit reached: 25 reports per month");
+  }
+
+  return alert("Plan limit reached for this month");
+}
 
     // ✅ Allowed → redirect
     router.push(

@@ -48,19 +48,19 @@ type Report = {
 
 const pricing = {
   silver: {
-    monthly: 499,
-    "6months": 2499,
-    yearly: 4499,
+    monthly: 0,
+    "6months": 0,
+    yearly: 0,
   },
   gold: {
-    monthly: 999,
-    "6months": 4999,
-    yearly: 8999,
+    monthly: 299,
+    "6months":899,
+    yearly: 1299,
   },
   platinum: {
-    monthly: 1999,
-    "6months": 9999,
-    yearly: 17999,
+    monthly: 499,
+    "6months": 999,
+    yearly: 1499,
   },
 };
 
@@ -210,22 +210,22 @@ export default function HackerProfile() {
     fetchReports();
   }, [id]);
 
- const fetchPlan = async () => {
-  try {
-    const res = await fetch("/api/subscription/viewSubscription");
-    const data = await res.json();
-console.log(data)
-    if (res.ok) {
-      setCurrentPlan(data);
+  const fetchPlan = async () => {
+    try {
+      const res = await fetch("/api/subscription/viewSubscription");
+      const data = await res.json();
+      console.log(data)
+      if (res.ok) {
+        setCurrentPlan(data);
+      }
+    } catch (err) {
+      console.log(err);
     }
-  } catch (err) {
-    console.log(err);
-  }
-};
+  };
 
-useEffect(() => {
-  fetchPlan();
-}, []);
+  useEffect(() => {
+    fetchPlan();
+  }, []);
 
   const handleUpdateProfile = async () => {
     if (!name || !email || savingProfile) return;
@@ -321,6 +321,7 @@ useEffect(() => {
       alert(err.message);
     }
   };
+
 
 
   return (
@@ -471,8 +472,8 @@ useEffect(() => {
                             key={type}
                             onClick={() => setPlanDuration(type as any)}
                             className={`relative px-6 py-2.5 text-sm font-semibold rounded-xl transition-all duration-300 ${planDuration === type
-                                ? "bg-white text-blue-600 shadow-lg scale-105"
-                                : "text-gray-500 hover:text-gray-800"
+                              ? "bg-white text-blue-600 shadow-lg scale-105"
+                              : "text-gray-500 hover:text-gray-800"
                               }`}
                           >
                             {type === "monthly" && "Monthly"}
@@ -495,7 +496,7 @@ useEffect(() => {
                         <p className="text-sm font-bold text-blue-600">
                           {currentPlan?.active
                             ? `${currentPlan.plan?.toUpperCase()} (${currentPlan.duration})`
-                            : "No Active Plan"}
+                            : "SILVER (DEFAULT)"}
                         </p>
                       </div>
 
@@ -514,24 +515,24 @@ useEffect(() => {
 
                           <div className="flex items-baseline my-5">
                             <span className="text-3xl font-black text-gray-900">
-                              ₹{pricing.silver[planDuration]}
-                            </span>
-                            <span className="text-gray-400 ml-1 text-xs">/mo</span>
+  Free
+</span>
+                            {/* <span className="text-gray-400 ml-1 text-xs">/mo</span> */}
                           </div>
 
                           <ul className="space-y-3 mb-8">
                             <FeatureItem text="10 Reports / Month" />
-                            <FeatureItem text="Basic Platform Access" />
-                            <FeatureItem text="Community Support" />
+                            {/* <FeatureItem text="Basic Platform Access" />
+                            <FeatureItem text="Community Support" /> */}
                           </ul>
                         </div>
 
                         <Button
-                          onClick={() => handleSubscribe("silver")}
-                          className="w-full py-5 rounded-xl bg-white border-2 border-gray-900 text-gray-900 hover:bg-gray-900 hover:text-white transition-colors font-bold text-sm"
-                        >
-                          Get Started
-                        </Button>
+  disabled
+  className="w-full py-5 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-not-allowed"
+>
+  Current Plan
+</Button>
                       </Card>
 
                       {/* GOLD */}
@@ -557,8 +558,8 @@ useEffect(() => {
 
                           <ul className="space-y-3 mb-8">
                             <FeatureItem text="25 Reports / Month" active />
-                            <FeatureItem text="Faster Review Priority" active />
-                            <FeatureItem text="Priority Support" active />
+                            {/* <FeatureItem text="Faster Review Priority" active />
+                            <FeatureItem text="Priority Support" active /> */}
                           </ul>
                         </div>
 
@@ -587,8 +588,8 @@ useEffect(() => {
 
                           <ul className="space-y-3 mb-8">
                             <FeatureItem text="Unlimited Reports" />
-                            <FeatureItem text="Top Priority Review" />
-                            <FeatureItem text="Direct Support Access" />
+                            {/* <FeatureItem text="Top Priority Review" />
+                            <FeatureItem text="Direct Support Access" /> */}
                           </ul>
                         </div>
 

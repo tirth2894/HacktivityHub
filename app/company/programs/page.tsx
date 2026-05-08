@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-unused-vars */
 
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
@@ -33,7 +34,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { useCallback } from "react";
 import { Label } from "@/components/ui/label";
@@ -96,6 +96,21 @@ interface Hacker {
   isCurrentUser: boolean
   rank: number
 }
+const PLAN_RULES = {
+  silver: {
+    public: 5,
+    private: 2,
+  },
+  gold: {
+    public: 10,
+    private: 5,
+  },
+  platinum: {
+    public: Infinity,
+    private: 25,
+  },
+};
+
 export default function ProgramsPage() {
 
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -144,9 +159,48 @@ export default function ProgramsPage() {
   const [hackers, setHackers] = useState<Hacker[]>([])
   const [isHackerDialogOpen, setIsHackerDialogOpen] = useState(false);
   const [selectedHackers, setSelectedHackers] = useState<Hacker[]>([]);
+  const [plan, setPlan] = useState<string>("silver");
+  
 
+  const fetchSubscription = async () => {
+    try {
+      const res = await fetch("/api/subscription/viewSubscription", {
+        method: "GET",
+        credentials: "same-origin",
+      });
 
+      if (!res.ok) return "silver";
 
+      const data = await res.json();
+      console.log("Subscription data:", data);
+      const plan = (data?.plan || "silver").toLowerCase();
+
+      const validPlans = ["silver", "gold", "platinum"];
+
+      if (!validPlans.includes(plan)) return "silver";
+
+      // expiry safety
+      const expiry = data?.expiresAt?._seconds
+        ? new Date(data.expiresAt._seconds * 1000)
+        : null;
+
+      if (!expiry || expiry <= new Date()) return "silver";
+
+      return plan;
+    } catch (err) {
+      console.log(err);
+      return "silver";
+    }
+  };
+
+  useEffect(() => {
+    const load = async () => {
+      const subPlan = await fetchSubscription();
+      setPlan(subPlan as "silver" | "gold" | "platinum");
+    };
+
+    load();
+  }, []);
 
   const fetchPrograms = useCallback(async () => {
     try {
@@ -182,6 +236,31 @@ export default function ProgramsPage() {
     fetchPrograms();
   }, [fetchPrograms]);
 
+
+  const handleOpenAddProgram = () => {
+    const rules = PLAN_RULES[plan as keyof typeof PLAN_RULES];
+    const publicCount = programs.filter((p) => p.visibility?.toLowerCase() === "public").length;
+    const privateCount = programs.filter((p) => p.visibility?.toLowerCase() === "private").length;
+
+    const publicFull = publicCount >= rules.public;
+    const privateFull = privateCount >= rules.private;
+    // console.log(`Plan: ${plan}, Public: ${publicCount}/${rules.public}, Private: ${privateCount}/${rules.private}`);
+    console.log(publicFull, privateFull)
+    // Both full — block entirely
+    if (publicCount >= rules.public && privateCount >= rules.private) {
+      alert(`Program limit reached for ${plan} plan. Please upgrade.`);
+      return;
+    }
+
+    // Default visibility based on what's available
+    if (!publicFull) {
+      setAddForm((prev) => ({ ...prev, visibility: "Public" }));
+    } else {
+      setAddForm((prev) => ({ ...prev, visibility: "Private" }));
+    }
+
+    setIsAddDialogOpen(true);
+  };
   const handleAddProgram = async () => {
     if (addingProgram) return;
 
@@ -481,12 +560,13 @@ export default function ProgramsPage() {
 
           {/* Add Program Button */}
           <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="bg-primary hover:bg-primary/90 text-white w-full sm:w-auto text-sm">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Program
-              </Button>
-            </DialogTrigger>
+            <Button
+              className="bg-primary hover:bg-primary/90 text-white w-full sm:w-auto text-sm"
+              onClick={handleOpenAddProgram}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Program
+            </Button>
             <DialogContent className="max-w-[95vw] sm:max-w-lg max-h-[90vh] overflow-y-auto bg-card text-foreground mx-4">
               <DialogHeader>
                 <DialogTitle className="text-lg sm:text-xl font-semibold text-primary">
@@ -656,9 +736,27 @@ export default function ProgramsPage() {
                       <div className="flex-1">
                         <Select
                           value={addForm.visibility}
-                          onValueChange={(value) =>
-                            setAddForm((prev) => ({ ...prev, visibility: value }))
-                          }
+                          onValueChange={(value) => {
+                            const rules = PLAN_RULES[plan as keyof typeof PLAN_RULES];
+
+                            if (value === "Private") {
+                              const privateCount = programs.filter((p) => p.visibility?.toLowerCase() === "private").length;
+                              if (privateCount >= rules.private) {
+                                alert(`Private program limit reached for ${plan} plan. You can only add a Public program.`);
+                                return;
+                              }
+                            }
+
+                            if (value === "Public") {
+                              const publicCount = programs.filter((p) => p.visibility?.toLowerCase() === "public").length;
+                              if (publicCount >= rules.public) {
+                                alert(`Public program limit reached for ${plan} plan. You can only add a Private program.`);
+                                return;
+                              }
+                            }
+
+                            setAddForm((prev) => ({ ...prev, visibility: value }));
+                          }}
                         >
                           <SelectTrigger className="text-sm w-full">
                             <SelectValue placeholder="Select Visibility" />
@@ -671,17 +769,16 @@ export default function ProgramsPage() {
                       </div>
 
                       {/* Reserve space for button */}
-                      <div className="w-[120px]">
+                      {addForm.visibility === "Private" && (
                         <Button
                           type="button"
                           variant="outline"
                           onClick={handleAddHackers}
-                          className={`text-xs sm:text-sm w-full ${addForm.visibility === "Private" ? "visible" : "invisible"
-                            }`}
+                          className="text-xs sm:text-sm w-full"
                         >
                           Add Hackers
                         </Button>
-                      </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1119,9 +1216,33 @@ export default function ProgramsPage() {
                     <Label className="mb-1 block text-sm">Visibility</Label>
                     <Select
                       value={editForm.visibility}
-                      onValueChange={(value) =>
-                        setEditForm((prev) => ({ ...prev, visibility: value }))
-                      }
+                     onValueChange={(value) => {
+  const rules = PLAN_RULES[plan as keyof typeof PLAN_RULES];
+  const currentVisibility = selectedProgram?.visibility?.toLowerCase();
+
+  if (value === "Private") {
+    // Exclude current program from count since we're editing it
+    const privateCount = programs.filter(
+      (p) => p.visibility?.toLowerCase() === "private" && p.programId !== selectedProgram?.programId
+    ).length;
+    if (privateCount >= rules.private) {
+      alert(`Private program limit reached for ${plan} plan.`);
+      return;
+    }
+  }
+
+  if (value === "Public") {
+    const publicCount = programs.filter(
+      (p) => p.visibility?.toLowerCase() === "public" && p.programId !== selectedProgram?.programId
+    ).length;
+    if (publicCount >= rules.public) {
+      alert(`Public program limit reached for ${plan} plan.`);
+      return;
+    }
+  }
+
+  setEditForm((prev) => ({ ...prev, visibility: value }));
+}}
                     >
                       <SelectTrigger className="text-sm">
                         <SelectValue placeholder="Select Visibility" />

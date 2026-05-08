@@ -66,8 +66,8 @@ export async function POST(req: NextRequest) {
 }
 
         // 🧠 4. CALCULATE EXPIRY
-        const now = new Date();
-        let expiry = new Date();
+        // const now = new Date();
+        const expiry = new Date();
 
         if (duration === "monthly") {
             expiry.setMonth(expiry.getMonth() + 1);
