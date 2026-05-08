@@ -68,7 +68,6 @@ const mapPostTypeToBanner = (type: string): BannerType => {
 };
 
 // ─── Banner config ────────────────────────────────────────────────────────────
-
 type BannerMeta = {
   label: string;
   pattern: "dots" | "grid" | "hex" | "circuit" | "wave";
